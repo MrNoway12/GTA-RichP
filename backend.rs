@@ -90,7 +90,7 @@ fn set_startup(enabled: bool) -> Result<(), String> {
         }
         let (key, _) = hkcu.create_subkey(run_key)
             .map_err(|e| format!("Cannot open the Windows startup registry key: {e}"))?;
-        let command = format!("\\\"{}\\\"", app.display());
+        let command = format!("\"{}\"", app.display());
         key.set_value("GTA RP by Sam", &command)
             .map_err(|e| format!("Windows could not save the startup entry: {e}"))?;
     } else {
