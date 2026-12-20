@@ -124,6 +124,7 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
     let mut file = File::create(destination)
         .map_err(|e| format!("Could not create update archive: {e}"))?;
     let mut hasher = Sha256::new();
+    let expected = release.sha256.as_ref().ok_or_else(|| "GitHub did not provide a SHA-256 digest for this update package.".to_string())?;
     let mut reader = response.into_reader();
     let mut buffer = [0u8; 32 * 1024];
     loop {
@@ -136,12 +137,10 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
     }
     file.sync_all().map_err(|e| format!("Could not flush update archive: {e}"))?;
 
-    if let Some(expected) = &release.sha256 {
-        let actual = format!("{:x}", hasher.finalize());
-        if &actual != expected {
-            let _ = std::fs::remove_file(destination);
-            return Err("Update package integrity check failed (SHA-256 mismatch).".into());
-        }
+    let actual = format!("{:x}", hasher.finalize());
+    if &actual != expected {
+        let _ = std::fs::remove_file(destination);
+        return Err("Update package integrity check failed (SHA-256 mismatch).".into());
     }
     Ok(())
 }
