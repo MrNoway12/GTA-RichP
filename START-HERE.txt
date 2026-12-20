@@ -1,0 +1,5 @@
+GTA RP by Sam v0.3.4
+
+Run build-release.bat on Windows with Rust installed.
+The language selector is in Settings. Click CHANGE to cycle through the seven languages.
+Your selection is saved automatically.
