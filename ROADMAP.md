@@ -15,7 +15,7 @@ Focus: refine the existing Qt interface without introducing major new features.
 
 **Goal:** make the existing application feel consistent and finished.
 
-## v0.4.4 — Update Channel Selector
+## v0.4.5 — Update Channel Selector
 
 Focus: give users control over which releases the built-in updater follows.
 
@@ -52,3 +52,10 @@ Planned features:
 ## Product boundaries
 
 The current application detects the VODKA process and reports its presence through Discord Rich Presence. It does not currently read GTA VI game telemetry, missions, player location or in-game activity. Any future game-state features require a reliable and permitted data source; the roadmap does not assume those capabilities exist.
+
+
+## v0.4.4 — Maintenance release
+
+- Prevent update prompts when the installed version is already the latest stable release.
+- Fix Start with Windows by using direct current-user registry access rather than invoking reg.exe from the backend service.
+- Restore the complete v0.4.3 patch notes in the in-app release history.
