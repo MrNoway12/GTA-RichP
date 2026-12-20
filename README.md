@@ -6,6 +6,8 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 
 ## Development version: v0.5.0-beta.1
 
+The first beta package is an integration build for validating the Beta update channel and Beta-only branding. Custom Rich Presence remains planned v0.5.0 feature work; it is not represented as complete in this initial package.
+
 The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.0 builds.
 
 **v0.4.5 introduces the first integration of the Stable and Beta update channels.**
