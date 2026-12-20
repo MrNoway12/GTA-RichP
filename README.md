@@ -4,11 +4,19 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.2
+## Current version: v0.4.3
 
-**v0.4.2 is the current stable release.**
+**v0.4.3 is the current stable release.**
 
-### What's new in v0.4.2
+### What's new in v0.4.3
+
+- Polished the dashboard and overall Qt interface styling.
+- Removed unwanted widget background bars for a cleaner layout.
+- Rebuilt Patch Notes as a scrollable view so cards remain readable when resizing the window.
+- Added clear red (waiting) and blue (detected) rectangular game-status badges.
+- Removed the extra activity text from the Discord Presence preview.
+
+### Included from v0.4.2
 
 - Complete interface redesign using Qt 6.
 - Live VODKA process detection and Discord Rich Presence status.
@@ -39,7 +47,7 @@ The roadmap below records the current development direction. Planned features an
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.4.3** | GUI polish | Clean up the dashboard; improve spacing, alignment, typography, buttons, cards and navigation; fix layout issues across all seven languages; improve window resizing; resolve remaining GUI bugs. |
+| **v0.4.3** | GUI polish | Released: cleaner widget styling, scrollable Patch Notes, readable cards while resizing, red/blue rectangular game-status badges, and a simplified Presence preview. |
 | **v0.4.4** | Update channel selector | Add a compact selector at the bottom of the sidebar for **Stable**, **Beta** and **Older versions**. Stable remains the default. Clearly identify beta builds, show version numbers and release dates for older versions, preserve user settings when changing versions, and add compatibility checks and rollback protection. |
 | **v0.5.0** | Custom Rich Presence | Add configurable status text, details and state; custom presence images where supported; multiple presence profiles; a live preview; and the ability to save and load configurations. |
 
@@ -52,7 +60,7 @@ The roadmap below records the current development direction. Planned features an
 
 ## Building on Windows
 
-The v0.4.2 application uses a Qt 6 frontend and a Rust backend/updater.
+The v0.4.3 application uses a Qt 6 frontend and a Rust backend/updater.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -82,6 +90,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
 | v0.4.1 | Improved Presence panel layout and spacing. |
 | v0.4.2 | Official Qt 6 interface release, connected Rust backend, updated controls and settings, and full-package OTA installer. |
+| v0.4.3 | GUI polish: cleaner styling, scrollable Patch Notes, improved game-status badges, and simplified Presence preview. |
 
 ## Credits
 
