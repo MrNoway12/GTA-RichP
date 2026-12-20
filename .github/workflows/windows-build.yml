@@ -42,6 +42,8 @@ jobs:
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+          New-Item -ItemType Directory -Force "release" | Out-Null
           $package = "release/GTA-RP-by-Sam-v$version"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
@@ -53,5 +55,5 @@ jobs:
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v0.4.5-beta.1-portable
-          path: release/GTA-RP-by-Sam-v0.4.5-beta.1-portable.zip
+          name: GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable
+          path: release/GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable.zip
