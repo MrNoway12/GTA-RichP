@@ -94,6 +94,15 @@ class Window final : public QMainWindow {
     bool exiting = false;
     qint64 startedAt = 0;
 
+    QString text(const QString &source) const { return translated(language, source); }
+    void rebuildLanguage() {
+        const int current = pages->currentIndex();
+        while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
+        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes());
+        const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
+        for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
+        selectPage(current);
+    }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
         socket.connectToHost(QHostAddress::LocalHost, 39142);
@@ -128,11 +137,11 @@ class Window final : public QMainWindow {
         const bool connected = s.value("discord_connected").toBool();
         const bool enabled = s.value("presence_enabled").toBool();
         startedAt = s.value("started_at").toVariant().toLongLong();
-        if (heroState) heroState->setText(tr(running ? "Game detected" : "Waiting for game"));
-        if (gameState) gameState->setText(running ? tr("Session monitoring active") : tr("Not detected"));
-        if (discordState) discordState->setText(connected ? "Connected / Live" : tr("Waiting for Discord desktop"));
-        if (presenceBadge) presenceBadge->setText(enabled ? tr("Presence enabled") : tr("Presence paused"));
-        if (presenceToggle) presenceToggle->setText(enabled ? tr("Pause presence") : tr("Resume presence"));
+        if (heroState) heroState->setText(text(running ? "Game detected" : "Waiting for game"));
+        if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
+        if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
+        if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
+        if (presenceToggle) presenceToggle->setText(enabled ? text("Pause presence") : text("Resume presence"));
         if (startupCheck && startupCheck->isChecked()!=s.value("start_with_windows").toBool()) {
             startupCheck->blockSignals(true); startupCheck->setChecked(s.value("start_with_windows").toBool()); startupCheck->blockSignals(false);
         }
@@ -153,29 +162,29 @@ class Window final : public QMainWindow {
         root->setContentsMargins(34,30,34,28); root->setSpacing(22);
         root->addWidget(label("OVERVIEW  /  YOUR GTA VI COMPANION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         auto *heading=new QHBoxLayout; auto *titles=new QVBoxLayout;
-        titles->addWidget(label(tr("Welcome back."),"font-size:29px;font-weight:700;color:#F2F7F8;"));
-        titles->addWidget(label(tr("Your session status and Discord presence at a glance."),"font-size:13px;color:#8FA4AD;"));
+        titles->addWidget(label(text("Welcome back."),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        titles->addWidget(label(text("Your session status and Discord presence at a glance."),"font-size:13px;color:#8FA4AD;"));
         heading->addLayout(titles); heading->addStretch();
-        auto *ready=new QLabel(tr("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
+        auto *ready=new QLabel(text("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
         auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
-        auto *top=new QHBoxLayout; top->addWidget(label(tr("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
-        heroState=new QLabel(tr("Waiting for game")); heroState->setObjectName("mutedPill"); top->addWidget(heroState); hl->addLayout(top);
+        auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
+        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("mutedPill"); top->addWidget(heroState); hl->addLayout(top);
         hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
-        hl->addWidget(label(tr("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
+        hl->addWidget(label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
         auto *row=new QHBoxLayout; row->setSpacing(16);
         auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
-        gl->addWidget(label(tr("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        gl->addWidget(label(text("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         gl->addWidget(label("VODKA.EXE","font-size:18px;font-weight:650;color:#F2F7F8;"));
-        gameState=label(tr("Not detected"),"font-size:12px;color:#9CAFB6;"); gl->addWidget(gameState);
+        gameState=label(text("Not detected"),"font-size:12px;color:#9CAFB6;"); gl->addWidget(gameState);
         auto *discord=card(); auto *dl=new QVBoxLayout(discord); dl->setContentsMargins(22,20,22,20); dl->setSpacing(10);
-        dl->addWidget(label(tr("DISCORD RICH PRESENCE"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        dl->addWidget(label(text("DISCORD RICH PRESENCE"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         dl->addWidget(label("Discord connection","font-size:18px;font-weight:650;color:#F2F7F8;"));
-        discordState=label(tr("Waiting for Discord desktop"),"font-size:12px;color:#9CAFB6;"); dl->addWidget(discordState);
+        discordState=label(text("Waiting for Discord desktop"),"font-size:12px;color:#9CAFB6;"); dl->addWidget(discordState);
         row->addWidget(game); row->addWidget(discord); root->addLayout(row);
         auto *bottom=card(); auto *bl=new QHBoxLayout(bottom); bl->setContentsMargins(22,16,22,16);
         auto *copy=new QVBoxLayout; copy->addWidget(label("PRESENCE CONTROL","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         copy->addWidget(label("Your Discord status is ready when the game launches.","font-size:12px;color:#B4C4C9;"));
-        bl->addLayout(copy); bl->addStretch(); presenceBadge=new QLabel(tr("Presence enabled")); presenceBadge->setObjectName("livePill"); bl->addWidget(presenceBadge);
+        bl->addLayout(copy); bl->addStretch(); presenceBadge=new QLabel(text("Presence enabled")); presenceBadge->setObjectName("livePill"); bl->addWidget(presenceBadge);
         root->addWidget(bottom); root->addStretch(); root->addWidget(label("GTA RP BY SAM     •     STANDALONE COMPANION","font-size:9px;color:#607780;letter-spacing:1.2px;"));
         return page;
     }
@@ -183,7 +192,7 @@ class Window final : public QMainWindow {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
         l->addWidget(label("PRESENCE  /  DISCORD","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         l->addWidget(label("Rich Presence","font-size:29px;font-weight:700;color:#F2F7F8;"));
-        l->addWidget(label(tr("Check what Discord displays while VODKA is running."),"font-size:13px;color:#8FA4AD;"));
+        l->addWidget(label(text("Check what Discord displays while VODKA is running."),"font-size:13px;color:#8FA4AD;"));
         auto *preview=card(); auto *pl=new QVBoxLayout(preview); pl->setContentsMargins(24,22,24,22); pl->setSpacing(12);
         pl->addWidget(label("PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         pl->addWidget(label("Grand Theft Auto VI","font-size:20px;font-weight:650;color:#F2F7F8;"));
@@ -192,24 +201,24 @@ class Window final : public QMainWindow {
         auto *controls=card(); auto *cl=new QHBoxLayout(controls); cl->setContentsMargins(22,18,22,18);
         auto *desc=new QVBoxLayout; desc->addWidget(label("Presence status","font-size:14px;font-weight:600;color:#F2F7F8;"));
         desc->addWidget(label("Pause or resume the Discord activity display.","font-size:12px;color:#8FA4AD;"));
-        cl->addLayout(desc); cl->addStretch(); presenceToggle=action(tr("Pause presence"),true); cl->addWidget(presenceToggle);
+        cl->addLayout(desc); cl->addStretch(); presenceToggle=action(text("Pause presence"),true); cl->addWidget(presenceToggle);
         connect(presenceToggle,&QPushButton::clicked,this,[this]{auto r=request("toggle_presence");if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());applyState();});
         l->addWidget(controls); l->addStretch(); return page;
     }
     QWidget *makeSettings() {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
         l->addWidget(label("SETTINGS  /  APPLICATION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label(tr("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        l->addWidget(label(text("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         auto *c=card(); auto *cl=new QVBoxLayout(c); cl->setContentsMargins(22,20,22,20); cl->setSpacing(16);
         auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
-        ll->addWidget(label(tr("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
-        ll->addWidget(label(tr("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
+        ll->addWidget(label(text("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
+        ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
         lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
-        startupCheck=new QCheckBox(tr("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
-        auto *updates=action(tr("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
+        startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
+        auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
-            else {language=index; QMessageBox::information(this,"GTA RP by Sam","Language preference saved. Some labels update after restarting the application.");}
+            else {language=index; rebuildLanguage();}
         });
         connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){auto r=request("set_startup",enabled);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());});
         connect(updates,&QPushButton::clicked,this,[this]{
@@ -228,7 +237,7 @@ class Window final : public QMainWindow {
     QWidget *makeNotes() {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(14);
         l->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label(tr("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        l->addWidget(label(text("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         const QList<QPair<QString,QString>> notes={
             {"v0.4.2  ·  Qt interface","New modern interface connected to the existing Rust service. Live process and Discord status, working controls, settings, system startup, tray support and integrated OTA updates."},
             {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
@@ -263,6 +272,8 @@ public:
         setWindowTitle("GTA RP by Sam");setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
         resize(1120,760);setMinimumSize(900,650);
         if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
+        const auto initialState=request("get_state");
+        if(initialState.value("ok").toBool()) language=initialState.value("data").toObject().value("language").toInt();
         auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
         auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
@@ -271,7 +282,7 @@ public:
         brandText->addWidget(label("BY SAM  /  v0.4.2","font-size:9px;color:#7F969F;letter-spacing:1px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
-        pages=new QStackedWidget;const QStringList names={tr("Home"),tr("Presence"),tr("Settings"),tr("Patch notes")};
+        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
         st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
@@ -298,7 +309,7 @@ public:
         )");
         setupTray();
         connect(&pollTimer,&QTimer::timeout,this,[this]{applyState();});pollTimer.start(1000);applyState();
-        auto initial=request("get_state");if(initial.value("ok").toBool()){language=initial.value("data").toObject().value("language").toInt();languageCombo->setCurrentIndex(language);}
+        if(languageCombo) languageCombo->setCurrentIndex(language);
     }
 };
 
