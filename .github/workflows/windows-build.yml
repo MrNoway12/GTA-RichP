@@ -18,10 +18,11 @@ jobs:
       - name: Run tests
         run: cargo test --release
       - name: Build application
-        run: cargo build --release --bin gta-rp-by-sam
+        run: cargo build --release --bins
       - name: Build output
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force target/release/config | Out-Null
           Copy-Item config/settings.json target/release/config/settings.json
           Copy-Item icon.ico target/release/icon.ico
+          Copy-Item target/release/gta-rp-updater.exe target/release/gta-rp-updater.exe
