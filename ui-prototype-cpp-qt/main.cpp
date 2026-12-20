@@ -12,6 +12,7 @@
 #include <QGraphicsDropShadowEffect>
 #include <QSizePolicy>
 #include <QFontDatabase>
+#include <QStyle>
 
 namespace {
 const QString accent = "#35D6C5";
