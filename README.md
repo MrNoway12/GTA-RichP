@@ -20,13 +20,6 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 - **Settings preservation:** User settings remain untouched during updates.
 - **Regression tests:** Added tests for icon retention and missing-icon rejection.
 
-### What's new in v0.4.6
-
-- **Embedded Windows application icon:** The GTA RP icon is now compiled into the Qt executable, so Windows can display it even when the external icon file is unavailable.
-- **Protected update package:** The updater now requires `icon.ico` in every update archive and installs it alongside the application.
-- **User settings preserved:** The updater continues to leave `config/settings.json` untouched.
-- **Regression tests:** Added tests to verify that updates retain the icon and reject packages that omit it.
-
 ### Included from previous releases
 
 - Complete interface redesign using Qt 6.
