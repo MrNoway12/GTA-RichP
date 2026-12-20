@@ -1,4 +1,4 @@
-name: Publish v0.4.3-hotfix1 release
+name: Publish v0.4.4 release
 
 on:
   workflow_dispatch:
@@ -39,30 +39,30 @@ jobs:
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          $package = "release/GTA-RP-by-Sam-v0.4.3-hotfix1"
+          $package = "release/GTA-RP-by-Sam-v0.4.4"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.3-hotfix1-portable.zip"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.4-portable.zip"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.3-hotfix1
-          name: GTA RP by Sam v0.4.3-hotfix1
+          tag_name: v0.4.4
+          name: GTA RP by Sam v0.4.4
           target_commitish: main
           draft: false
           prerelease: false
           generate_release_notes: true
           body: |
-            GTA RP by Sam — v0.4.3-hotfix1
+            GTA RP by Sam — v0.4.4
 
-            ## Hotfixes
-            - Use a unique temporary folder for every OTA updater helper, preventing collisions when Windows still holds a previous helper executable open.
-            - Correct Windows startup registry quoting and validate the application executable path.
-            - Show actionable Windows error details when Start with Windows fails, and revert the checkbox to its previous state.
+            ## Fixes and improvements
+            - Compare the latest stable release against the installed application version, avoiding redundant update prompts when already up to date.
+            - Manage Start with Windows directly through the current-user registry API, avoiding shell-command timeouts.
+            - Restore the full v0.4.3 GUI polish notes in the in-app Patch Notes history.
 
             ## Included features
             - Qt 6 dashboard, navigation, Presence and Settings interface.
@@ -81,4 +81,4 @@ jobs:
 
             Platform: Windows 10 / Windows 11.
             Runs with VODKA 0.8.1.
-          files: release/GTA-RP-by-Sam-v0.4.3-hotfix1-portable.zip
+          files: release/GTA-RP-by-Sam-v0.4.4-portable.zip
