@@ -139,7 +139,7 @@ class Window final : public QMainWindow {
         const bool connected = s.value("discord_connected").toBool();
         const bool enabled = s.value("presence_enabled").toBool();
         startedAt = s.value("started_at").toVariant().toLongLong();
-        if (heroState) { heroState->setText(text(running ? "Game detected" : "Waiting for game")); heroState->setProperty("gameRunning", running); heroState->style()->unpolish(heroState); heroState->style()->polish(heroState); }
+        if (heroState) { heroState->setText(text(running ? "Game detected" : "Waiting for game")); heroState->setStyleSheet(running ? "background:#183B63;color:#8CC5FF;border:1px solid #2D6092;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;" : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); }
         if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
         if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
@@ -170,7 +170,7 @@ class Window final : public QMainWindow {
         auto *ready=new QLabel(text("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
         auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
         auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
-        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setProperty("gameRunning", false); top->addWidget(heroState); hl->addLayout(top);
+        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
         hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
         hl->addWidget(label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
         auto *row=new QHBoxLayout; row->setSpacing(16);
@@ -319,7 +319,7 @@ public:
             #sidebarStatus { background:#111F27; border:1px solid #203640; border-radius:10px; }
             #card { background:#111E26; border:1px solid #20343E; border-radius:13px; }
             #livePill { background:#153B35; color:#62E0B8; border:1px solid #245C4D; border-radius:10px; padding:7px 10px; font-size:9px; font-weight:700; letter-spacing:1px; }
-            #mutedPill { background:#1A2B33; color:#9EB1B8; border:1px solid #2B414B; border-radius:10px; padding:7px 10px; font-size:9px; font-weight:700; letter-spacing:1px; }\n            #gameState { border-radius:10px; padding:7px 10px; font-size:9px; font-weight:700; letter-spacing:1px; }\n            #gameState[gameRunning="false"] { background:#3A2028; color:#FF8795; border:1px solid #713B48; }\n            #gameState[gameRunning="true"] { background:#183B63; color:#8CC5FF; border:1px solid #2D6092; }
+            #mutedPill { background:#1A2B33; color:#9EB1B8; border:1px solid #2B414B; border-radius:10px; padding:7px 10px; font-size:9px; font-weight:700; letter-spacing:1px; }
             QPushButton { background:#1A2B34; color:#C8D6DA; border:1px solid #2A414B; border-radius:8px; padding:10px 15px; font-size:11px; font-weight:650; }
             QPushButton:hover { background:#223B44; border-color:#3D6B70; }
             QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
