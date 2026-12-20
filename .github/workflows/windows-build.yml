@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - v0.4.0-ota-dev
+      - v0.4.1-ota-dev
   pull_request:
     branches:
       - main
@@ -22,14 +22,14 @@ jobs:
       - name: Assemble portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.0/config | Out-Null
-          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.0/
-          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.0/
-          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.0/
-          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.0/config/
-          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.0 -DestinationPath release/GTA-RP-by-Sam-v0.4.0-portable.zip
+          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.1/config | Out-Null
+          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.1/
+          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.1/
+          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.1/
+          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.1/config/
+          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.1 -DestinationPath release/GTA-RP-by-Sam-v0.4.1-portable.zip
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v0.4.0-portable
-          path: release/GTA-RP-by-Sam-v0.4.0-portable.zip
+          name: GTA-RP-by-Sam-v0.4.1-portable
+          path: release/GTA-RP-by-Sam-v0.4.1-portable.zip
