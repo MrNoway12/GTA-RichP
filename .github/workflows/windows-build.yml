@@ -17,12 +17,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Run tests
         run: cargo test --release
-      - name: Build application
+      - name: Build application and updater
         run: cargo build --release --bins
-      - name: Build output
+      - name: Assemble portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force target/release/config | Out-Null
-          Copy-Item config/settings.json target/release/config/settings.json
-          Copy-Item icon.ico target/release/icon.ico
-          Copy-Item target/release/gta-rp-updater.exe target/release/gta-rp-updater.exe
+          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.0/config | Out-Null
+          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.0/
+          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.0/
+          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.0/
+          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.0/config/
+          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.0 -DestinationPath release/GTA-RP-by-Sam-v0.4.0-portable.zip
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-RP-by-Sam-v0.4.0-portable
+          path: release/GTA-RP-by-Sam-v0.4.0-portable.zip
