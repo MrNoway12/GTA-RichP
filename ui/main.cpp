@@ -240,7 +240,7 @@ class Window final : public QMainWindow {
         l->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         l->addWidget(label(text("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         const QList<QPair<QString,QString>> notes={
-            {"v0.4.2  ·  Qt interface","Complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater now replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
+            {"v0.4.2  ·  Official release","Released: complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater now replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
             {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
             {"v0.4.0  ·  In-app updates","Added GitHub update checks, verified downloads, in-place installation and rollback handling."},
             {"v0.3.5  ·  Patch notes","Redesigned release notes with clearer cards, improved readability and translated history."},
