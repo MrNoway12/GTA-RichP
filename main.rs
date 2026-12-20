@@ -182,7 +182,8 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  else if PAGE.load(Ordering::Relaxed)==0 && y>500 && x<180 {ENABLED.store(!ENABLED.load(Ordering::Relaxed),Ordering::Relaxed);}
  else if PAGE.load(Ordering::Relaxed)==0 && y>500 && x>=194 && x<340 {ShellExecuteW(hwnd,wide("open").as_ptr(),wide("https://discord.com/app").as_ptr(),ptr::null(),ptr::null(),SW_SHOWNORMAL);}
  else if PAGE.load(Ordering::Relaxed)==2 && y>195 && y<255 {let next=(LANGUAGE.load(Ordering::Relaxed)+1)%7;if save_language(next).is_ok(){LANGUAGE.store(next,Ordering::Relaxed);}}
- else if PAGE.load(Ordering::Relaxed)==2 && y>275 && y<335 {let next=!START_WITH_WINDOWS.load(Ordering::Relaxed);if set_startup(next).is_ok(){START_WITH_WINDOWS.store(next,Ordering::Relaxed);}}\n else if PAGE.load(Ordering::Relaxed)==2 && y>470 && y<535 {start_update_check(hwnd,true);}
+ else if PAGE.load(Ordering::Relaxed)==2 && y>275 && y<335 {let next=!START_WITH_WINDOWS.load(Ordering::Relaxed);if set_startup(next).is_ok(){START_WITH_WINDOWS.store(next,Ordering::Relaxed);}} 
+ else if PAGE.load(Ordering::Relaxed)==2 && y>470 && y<535 {start_update_check(hwnd,true);}
  InvalidateRect(hwnd,ptr::null(),0);0},
  WM_PAINT=>{let mut ps:PAINTSTRUCT=std::mem::zeroed();let paint_hdc=BeginPaint(hwnd,&mut ps);let mut rc:RECT=std::mem::zeroed();GetClientRect(hwnd,&mut rc);let w=rc.right;let hdc_mem=CreateCompatibleDC(paint_hdc);let bitmap=CreateCompatibleBitmap(paint_hdc,rc.right.max(1),rc.bottom.max(1));let old_bitmap=SelectObject(hdc_mem,bitmap as _);let h=hdc_mem;let page=PAGE.load(Ordering::Relaxed);let s=UI.get().and_then(|v|v.lock().ok().map(|g|g.clone())).unwrap_or_default();
  rect(h,0,0,w,rc.bottom,BG);rect(h,0,0,w,76,FRAME);rect(h,0,74,w,76,ACCENT);
