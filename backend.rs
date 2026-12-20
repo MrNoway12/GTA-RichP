@@ -77,7 +77,7 @@ fn set_startup(enabled: bool) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let result = if enabled {
         Command::new("reg").args(["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/t", "REG_SZ", "/d"])
-            .arg(format!("\"{}\" --backend-service", exe.display())).arg("/f").output()
+            .arg(format!("\"{}\" ", exe.parent().unwrap_or(&PathBuf::from(".")).join("gta-rp-by-sam.exe").display())).arg("/f").output()
     } else {
         Command::new("reg").args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/f"]).output()
     }.map_err(|e| e.to_string())?;
