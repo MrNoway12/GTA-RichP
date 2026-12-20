@@ -25,6 +25,7 @@
 #include <QMenu>
 #include <QCloseEvent>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QDateTime>
 #include <QStyle>
 #include <QFileInfo>
@@ -221,6 +222,7 @@ class Window final : public QMainWindow {
         lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
+        auto *olderVersions=action("Browse older versions"); cl->addWidget(olderVersions,0,Qt::AlignLeft);
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label("Update channel","font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
@@ -243,6 +245,23 @@ class Window final : public QMainWindow {
             } else {
                 QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
             }
+        });
+        connect(olderVersions,&QPushButton::clicked,this,[this]{
+            auto response=request("list_releases");
+            if(!response.value("ok").toBool()){QMessageBox::warning(this,"Version history",response.value("error").toString());return;}
+            const auto releases=response.value("data").toObject().value("releases").toArray();
+            QStringList choices; QHash<QString,QString> tags;
+            for(const auto &item:releases){const auto r=item.toObject();const QString tag=r.value("tag").toString();
+                const QString name=r.value("name").toString(); const QString label=(name.isEmpty()?tag:name+" ("+tag+")");
+                choices.append(label); tags.insert(label,tag);}
+            if(choices.isEmpty()){QMessageBox::information(this,"Version history","No downloadable releases are available yet.");return;}
+            bool accepted=false; const QString choice=QInputDialog::getItem(this,"Older versions","Choose a release to install:",choices,0,false,&accepted);
+            if(!accepted || !tags.contains(choice)) return;
+            const QString tag=tags.value(choice);
+            if(QMessageBox::question(this,"Install selected version","Install "+tag+"? This may replace your current version. Your settings will be preserved.")!=QMessageBox::Yes)return;
+            auto installed=request("install_version",tag);
+            if(installed.value("ok").toBool()){QMessageBox::information(this,"Version installer",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+            else QMessageBox::critical(this,"Installation failed",installed.value("error").toString());
         });
         connect(updates,&QPushButton::clicked,this,[this]{
             auto r=request("check_update");
