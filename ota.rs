@@ -158,7 +158,7 @@ mod tests {
     fn compares_release_and_hotfix_versions() {
         assert!(is_newer("v0.4.0", "v0.3.5-hotfix1"));
         assert!(is_newer("v0.3.5-hotfix2", "v0.3.5-hotfix1"));
-        assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5"));
+        assert!(is_newer("v0.3.5-hotfix1", "v0.3.5"));
         assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5-hotfix1"));
         assert!(!is_newer("not-a-version", "v0.3.5"));
     }
