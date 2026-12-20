@@ -87,6 +87,7 @@ class Window final : public QMainWindow {
     QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};
     QPushButton *presenceToggle{};
     QComboBox *languageCombo{};
+    QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
     QSystemTrayIcon *tray{};
     QTimer pollTimer;
@@ -220,6 +221,15 @@ class Window final : public QMainWindow {
         lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
+        auto *channelRow=new QHBoxLayout;
+        channelRow->addWidget(label("Update channel","font-size:13px;font-weight:600;color:#F2F7F8;"));
+        channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
+        channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
+        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
+            auto r=request("set_channel",index==1 ? "beta" : "stable");
+            if(!r.value("ok").toBool()) QMessageBox::warning(this,"Update channel",r.value("error").toString());
+            else QMessageBox::information(this,"Update channel",index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected.");
+        });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
             else {language=index; rebuildLanguage();}
@@ -303,7 +313,12 @@ protected:
     }
 public:
     Window() {
-        setWindowTitle("GTA RP by Sam");setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
+        setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
+#ifdef GTA_RP_BETA
+        setWindowTitle("GTA RP by Sam [BETA]");
+#else
+        setWindowTitle("GTA RP by Sam");
+#endif
         resize(1120,760);setMinimumSize(900,650);
         if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
         const auto initialState=request("get_state");
@@ -313,7 +328,10 @@ public:
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
         auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label("BY SAM  /  v0.4.4","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brandText->addWidget(label("BY SAM  /  v0.4.5","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+#ifdef GTA_RP_BETA
+        auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
+#endif
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
@@ -342,6 +360,8 @@ public:
             QCheckBox::indicator { width:17px; height:17px; }
         )");
         setupTray();
+        const auto channelState=request("get_state").value("data").toObject();
+        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{applyState();});pollTimer.start(1000);applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
