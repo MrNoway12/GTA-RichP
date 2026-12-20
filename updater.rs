@@ -1,6 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{env, fs, path::{Path, PathBuf}, process::Command, thread, time::Duration};
+use std::{env, fs, path::{Path, PathBuf}, process::Command};
 use zip::ZipArchive;
 
 #[cfg(windows)]
@@ -47,7 +47,7 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn install(install_dir: &Path, archive: &Path) -> Result<(), String> {
+fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     if !install_dir.join("config/settings.json").is_file() {
         return Err("The existing config/settings.json is missing; update was stopped.".into());
     }
@@ -97,6 +97,17 @@ fn install(install_dir: &Path, archive: &Path) -> Result<(), String> {
     let _ = fs::remove_dir_all(&staging);
     let _ = fs::remove_dir_all(&backup);
     Ok(())
+}
+
+fn rollback(install_dir: &Path, backup: &Path) {
+    for name in ["gta-rp-by-sam.exe", "icon.ico"] {
+        let current = install_dir.join(name);
+        let saved = backup.join(name);
+        if saved.exists() {
+            let _ = fs::remove_file(&current);
+            let _ = fs::copy(saved, current);
+        }
+    }
 }
 
 fn run() -> Result<(), String> {
