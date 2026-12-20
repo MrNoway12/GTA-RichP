@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - v0.4.1-ota-dev
+      - v0.4.2-qt-integration
   pull_request:
     branches:
       - main
@@ -15,21 +15,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run tests
+      - name: Run Rust tests
         run: cargo test --release
-      - name: Build application and updater
-        run: cargo build --release --bins
-      - name: Assemble portable package
+      - name: Build Rust backend and updater
+        run: cargo build --release --bin gta-rp-backend --bin gta-rp-updater
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.2"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+      - name: Configure Qt application
+        run: cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+      - name: Build Qt application
+        run: cmake --build build-ui --config Release
+      - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.1/config | Out-Null
-          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.1/
-          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.1/
-          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.1/
-          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.1/config/
-          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.1 -DestinationPath release/GTA-RP-by-Sam-v0.4.1-portable.zip
+          $exe = "build-ui/Release/gta-rp-by-sam.exe"
+          if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          $package = "release/GTA-RP-by-Sam-v0.4.2"
+          New-Item -ItemType Directory -Force "$package/config" | Out-Null
+          Copy-Item "build-ui/Release/*" $package -Recurse
+          Copy-Item "target/release/gta-rp-backend.exe" $package
+          Copy-Item "target/release/gta-rp-updater.exe" $package
+          Copy-Item "icon.ico" $package
+          Copy-Item "config/settings.json" "$package/config/"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.2-portable.zip"
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v0.4.1-portable
-          path: release/GTA-RP-by-Sam-v0.4.1-portable.zip
+          name: GTA-RP-by-Sam-v0.4.2-portable
+          path: release/GTA-RP-by-Sam-v0.4.2-portable.zip

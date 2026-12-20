@@ -1,0 +1,207 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod ota;
+
+use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
+use serde::{Deserialize, Serialize};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    net::{TcpListener, TcpStream},
+    path::PathBuf,
+    process::Command,
+    sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
+    thread,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+use sysinfo::System;
+
+const ADDRESS: &str = "127.0.0.1:39142";
+const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
+static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+
+#[derive(Deserialize, Clone)]
+struct Settings {
+    discord_application_id: String,
+    process_names: Vec<String>,
+    poll_interval_seconds: u64,
+    details: String,
+    state: String,
+    large_image_key: String,
+    large_image_text: String,
+}
+#[derive(Default, Clone, Serialize)]
+struct BackendState {
+    game_running: bool,
+    discord_connected: bool,
+    started_at: Option<i64>,
+    message: String,
+    presence_enabled: bool,
+    language: usize,
+    start_with_windows: bool,
+    version: String,
+}
+#[derive(Deserialize)]
+struct Request {
+    command: String,
+    value: Option<serde_json::Value>,
+}
+
+fn app_dir() -> Result<PathBuf, String> {
+    std::env::current_exe().map_err(|e| e.to_string())?
+        .parent().map(PathBuf::from).ok_or_else(|| "Missing application directory".into())
+}
+fn settings_path() -> Result<PathBuf, String> { Ok(app_dir()?.join("config/settings.json")) }
+fn load_settings() -> Result<Settings, String> {
+    let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
+    serde_json::from_str(&raw).map_err(|e| e.to_string())
+}
+fn read_preferences() -> (usize, bool) {
+    let language = fs::read_to_string(settings_path().unwrap_or_default()).ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.get("language").and_then(|x| x.as_u64())).unwrap_or(0).min(6) as usize;
+    let startup = Command::new("reg").args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam"])
+        .output().map(|o| o.status.success()).unwrap_or(false);
+    (language, startup)
+}
+fn save_language(index: usize) -> Result<(), String> {
+    if index > 6 { return Err("Invalid language selection.".into()); }
+    let path = settings_path()?;
+    let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    value["language"] = serde_json::Value::from(index);
+    fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+fn set_startup(enabled: bool) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let result = if enabled {
+        Command::new("reg").args(["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/t", "REG_SZ", "/d"])
+            .arg(format!("\"{}\" ", exe.parent().unwrap_or(&PathBuf::from(".")).join("gta-rp-by-sam.exe").display())).arg("/f").output()
+    } else {
+        Command::new("reg").args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/f"]).output()
+    }.map_err(|e| e.to_string())?;
+    if result.status.success() || (!enabled && String::from_utf8_lossy(&result.stderr).contains("unable to find")) { Ok(()) }
+    else { Err(String::from_utf8_lossy(&result.stderr).trim().to_string()) }
+}
+fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
+    thread::spawn(move || {
+        let mut sys = System::new();
+        let mut rpc: Option<DiscordIpcClient> = None;
+        let mut started_at: Option<i64> = None;
+        let mut was_running = false;
+        loop {
+            sys.refresh_processes();
+            let running = sys.processes().values().any(|p|
+                cfg.process_names.iter().any(|n| p.name().eq_ignore_ascii_case(n)));
+            if running && !was_running {
+                started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
+            }
+            let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let mut connected = false;
+            let message;
+            if !enabled {
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                message = "Presence paused".to_string();
+            } else if running {
+                if rpc.is_none() {
+                    if let Ok(mut client) = DiscordIpcClient::new(&cfg.discord_application_id) {
+                        if client.connect().is_ok() { rpc = Some(client); }
+                    }
+                }
+                if let Some(client) = rpc.as_mut() {
+                    let activity = Activity::new().details(&cfg.details).state(&cfg.state)
+                        .assets(Assets::new().large_image(&cfg.large_image_key).large_text(&cfg.large_image_text))
+                        .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
+                    if client.set_activity(activity).is_ok() { connected = true; }
+                    else { let _ = client.close(); rpc = None; }
+                }
+                message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
+            } else {
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                started_at = None;
+                message = "Waiting for VODKA / GTA VI".to_string();
+            }
+            if let Ok(mut current) = state.lock() {
+                current.game_running = running;
+                current.discord_connected = connected;
+                current.started_at = started_at;
+                current.message = message;
+                current.presence_enabled = enabled;
+            }
+            was_running = running;
+            thread::sleep(Duration::from_secs(cfg.poll_interval_seconds.max(2)));
+        }
+    });
+}
+fn install_update() -> Result<String, String> {
+    let release = ota::latest_release()?;
+    if !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
+        return Ok(format!("You are already using the latest version ({})", env!("CARGO_PKG_VERSION")));
+    }
+    let dir = app_dir()?;
+    let archive = dir.join(format!(".gta-rp-update-{}.zip", release.tag.replace(|c: char| !c.is_ascii_alphanumeric(), "_")));
+    ota::download_verified(&release, &archive)?;
+    let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}", std::process::id()));
+    fs::create_dir_all(&helper_dir).map_err(|e| e.to_string())?;
+    let helper = helper_dir.join("gta-rp-updater.exe");
+    ota::extract_updater(&archive, &helper)?;
+    Command::new(helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
+        .spawn().map_err(|e| format!("Could not start updater: {e}"))?;
+    Ok(format!("Installing {}. The application will restart automatically.", release.tag))
+}
+fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
+    let payload = match result {
+        Ok(value) => serde_json::json!({"ok":true,"data":value}),
+        Err(error) => serde_json::json!({"ok":false,"error":error}),
+    };
+    let _ = writeln!(stream, "{}", payload);
+    let _ = stream.flush();
+}
+fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
+    let cloned = match stream.try_clone() { Ok(v) => v, Err(_) => return };
+    let mut line = String::new();
+    if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
+    let request: Request = match serde_json::from_str(&line) {
+        Ok(v) => v, Err(e) => { respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
+    };
+    let result = match request.command.as_str() {
+        "get_state" => state.lock().map(|s| serde_json::to_value(&*s).unwrap_or_default()).map_err(|e| e.to_string()),
+        "toggle_presence" => {
+            let enabled = !PRESENCE_ENABLED.load(Ordering::Relaxed);
+            PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
+            Ok(serde_json::json!({"presence_enabled":enabled}))
+        }
+        "set_language" => {
+            let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
+            index.and_then(|i| save_language(i).map(|_| { if let Ok(mut s)=state.lock(){s.language=i;} serde_json::json!({"language":i,"name":LANGUAGES[i]}) }))
+        }
+        "set_startup" => {
+            let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Startup value is missing.".to_string());
+            enabled.and_then(|v| set_startup(v).map(|_| {if let Ok(mut s)=state.lock(){s.start_with_windows=v;}serde_json::json!({"start_with_windows":v})}))
+        }
+        "check_update" => ota::latest_release().map(|r| serde_json::json!({
+            "tag":r.tag,"name":r.name,"url":r.page_url,
+            "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
+        })),
+        "install_update" => install_update().map(|message| serde_json::json!({"message":message})),
+        "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
+        _ => Err("Unknown backend command.".into()),
+    };
+    respond(&mut stream, result);
+}
+fn main() {
+    if !std::env::args().any(|a| a == "--backend-service") { return; }
+    let cfg = match load_settings() { Ok(v) => v, Err(_) => return };
+    let (language, startup) = read_preferences();
+    let state = Arc::new(Mutex::new(BackendState {
+        presence_enabled: true, language, start_with_windows: startup,
+        version: env!("CARGO_PKG_VERSION").to_string(), ..Default::default()
+    }));
+    start_worker(cfg, state.clone());
+    let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
+    for stream in listener.incoming().flatten() {
+        let shared = state.clone();
+        thread::spawn(move || handle(stream, shared));
+    }
+}
