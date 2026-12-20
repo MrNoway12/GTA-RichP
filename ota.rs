@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use std::io::Read;
 
-const RELEASE_API: &str = "https://api.github.com/repos/SamLaStreet/GTA-RP-by-Sam/releases/latest";
+const RELEASE_API: &str = "https://api.github.com/repos/SamLaStreet/GTA-RP-by-Sam/releases";
 const USER_AGENT: &str = "GTA-RP-by-Sam";
 
 #[derive(Debug, Clone)]
@@ -12,6 +12,7 @@ pub struct ReleaseInfo {
     pub asset_name: String,
     pub asset_url: String,
     pub sha256: Option<String>,
+    pub published_at: String,
 }
 
 #[derive(Deserialize)]
@@ -21,6 +22,7 @@ struct GithubRelease {
     html_url: String,
     draft: bool,
     prerelease: bool,
+    published_at: Option<String>,
     assets: Vec<GithubAsset>,
 }
 
@@ -31,44 +33,35 @@ struct GithubAsset {
     digest: Option<String>,
 }
 
-/// Checks the latest published stable GitHub release. Drafts and prereleases are
-/// rejected even if GitHub's "latest" endpoint is ever configured unexpectedly.
-pub fn latest_release() -> Result<ReleaseInfo, String> {
-    let response = ureq::get(RELEASE_API)
-        .set("User-Agent", USER_AGENT)
-        .set("Accept", "application/vnd.github+json")
-        .call()
+/// Lists published stable and prerelease packages, newest first.
+pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
+    let response = ureq::get(RELEASE_API).set("User-Agent", USER_AGENT)
+        .set("Accept", "application/vnd.github+json").call()
         .map_err(|e| format!("GitHub release check failed: {e}"))?;
-
     let mut body = String::new();
     response.into_reader().read_to_string(&mut body)
         .map_err(|e| format!("Could not read GitHub response: {e}"))?;
-    let release: GithubRelease = serde_json::from_str(&body)
-        .map_err(|e| format!("Invalid GitHub release response: {e}"))?;
-
-    if release.draft || release.prerelease {
-        return Err("The latest GitHub release is not a stable release.".into());
-    }
-
-    let asset = release.assets.iter()
-        .find(|a| a.name.ends_with("-portable.zip"))
-        .ok_or_else(|| "The latest stable release has no portable ZIP package.".to_string())?;
-
-    let sha256 = asset.digest.as_deref()
-        .and_then(|d| d.strip_prefix("sha256:"))
-        .map(|s| s.to_ascii_lowercase())
-        .ok_or_else(|| "GitHub did not provide a SHA-256 digest for this update package.".to_string())?;
-
-    Ok(ReleaseInfo {
-        tag: release.tag_name,
-        name: release.name.unwrap_or_default(),
-        page_url: release.html_url,
-        asset_name: asset.name.clone(),
-        asset_url: asset.browser_download_url.clone(),
-        sha256: Some(sha256),
-    })
+    let all: Vec<GithubRelease> = serde_json::from_str(&body)
+        .map_err(|e| format!("Invalid GitHub releases response: {e}"))?;
+    Ok(all.into_iter().filter_map(|release| {
+        if release.draft { return None; }
+        let asset = release.assets.iter().find(|item| item.name.ends_with("-portable.zip"))?;
+        let sha256 = asset.digest.as_deref().and_then(|d| d.strip_prefix("sha256:")).map(|v| v.to_ascii_lowercase());
+        Some(ReleaseInfo { tag: release.tag_name, name: release.name.unwrap_or_default(),
+            page_url: release.html_url, asset_name: asset.name.clone(), asset_url: asset.browser_download_url.clone(),
+            sha256, published_at: release.published_at.unwrap_or_default() })
+    }).collect())
 }
-
+pub fn latest_release(channel: &str) -> Result<ReleaseInfo, String> {
+    releases()?.into_iter().find(|r| {
+        let beta = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
+        if channel == "beta" { beta } else { !beta }
+    }).ok_or_else(|| format!("No published {} release with a portable ZIP package is available.", channel))
+}
+pub fn release_by_tag(tag: &str) -> Result<ReleaseInfo, String> {
+    releases()?.into_iter().find(|r| r.tag == tag)
+        .ok_or_else(|| format!("Release {tag} is unavailable or has no portable ZIP package."))
+}
 /// Extracts only the updater helper from the downloaded portable ZIP.
 /// This lets installations from pre-OTA versions update without already having
 /// an updater executable beside the main application.
@@ -97,23 +90,24 @@ pub fn extract_updater(archive_path: &std::path::Path, destination: &std::path::
 /// Supports the project's public tags, including v0.3.5-hotfix1.
 /// Returns true only when the remote version is newer.
 pub fn is_newer(remote: &str, installed: &str) -> bool {
-    fn parse(value: &str) -> Option<(u64, u64, u64, u64)> {
-        let v = value.trim().strip_prefix('v').unwrap_or(value.trim());
-        let (base, hotfix) = match v.split_once("-hotfix") {
-            Some((base, suffix)) => (base, suffix.parse::<u64>().ok()?),
-            None => (v, 0),
-        };
-        let mut parts = base.split('.');
-        let major = parts.next()?.parse().ok()?;
-        let minor = parts.next()?.parse().ok()?;
-        let patch = parts.next()?.parse().ok()?;
-        if parts.next().is_some() { return None; }
-        Some((major, minor, patch, hotfix))
+    fn parse(value: &str) -> Option<(u64,u64,u64,u8,u64)> {
+        let value=value.trim().strip_prefix("v").unwrap_or(value.trim());
+        let (base, suffix)=value.split_once("-").map(|(a,b)|(a,Some(b))).unwrap_or((value,None));
+        let mut parts=base.split(".");
+        let major=parts.next()?.parse().ok()?;
+        let minor=parts.next()?.parse().ok()?;
+        let patch=parts.next()?.parse().ok()?;
+        if parts.next().is_some(){return None;}
+        match suffix {
+            Some(s) if s.starts_with("beta.") => Some((major,minor,patch,0,s[5..].parse().ok()?)),
+            Some(s) if s.starts_with("alpha.") => Some((major,minor,patch,0,s[6..].parse().ok()?)),
+            Some(s) if s.starts_with("rc.") => Some((major,minor,patch,0,s[3..].parse().ok()?)),
+            Some(s) if s.starts_with("hotfix") => Some((major,minor,patch,2,s[6..].parse().ok()?)),
+            None => Some((major,minor,patch,1,0)),
+            _ => None,
+        }
     }
-    match (parse(remote), parse(installed)) {
-        (Some(r), Some(i)) => r > i,
-        _ => false,
-    }
+    match (parse(remote),parse(installed)){(Some(r),Some(i))=>r>i,_=>false}
 }
 
 /// Downloads the release archive to the supplied path and verifies GitHub's
@@ -130,6 +124,7 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
     let mut file = File::create(destination)
         .map_err(|e| format!("Could not create update archive: {e}"))?;
     let mut hasher = Sha256::new();
+    let expected = release.sha256.as_ref().ok_or_else(|| "GitHub did not provide a SHA-256 digest for this update package.".to_string())?;
     let mut reader = response.into_reader();
     let mut buffer = [0u8; 32 * 1024];
     loop {
@@ -142,12 +137,10 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
     }
     file.sync_all().map_err(|e| format!("Could not flush update archive: {e}"))?;
 
-    if let Some(expected) = &release.sha256 {
-        let actual = format!("{:x}", hasher.finalize());
-        if &actual != expected {
-            let _ = std::fs::remove_file(destination);
-            return Err("Update package integrity check failed (SHA-256 mismatch).".into());
-        }
+    let actual = format!("{:x}", hasher.finalize());
+    if &actual != expected {
+        let _ = std::fs::remove_file(destination);
+        return Err("Update package integrity check failed (SHA-256 mismatch).".into());
     }
     Ok(())
 }
@@ -163,5 +156,9 @@ mod tests {
         assert!(is_newer("v0.3.5-hotfix1", "v0.3.5"));
         assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5-hotfix1"));
         assert!(!is_newer("not-a-version", "v0.3.5"));
+        assert!(is_newer("v0.4.5-beta.1", "v0.4.4"));
+        assert!(is_newer("v0.4.5", "v0.4.5-beta.1"));
+        assert!(is_newer("v0.5.0-beta.2", "v0.5.0-beta.1"));
+        assert!(!is_newer("v0.4.5-beta.1", "v0.4.5"));
     }
 }

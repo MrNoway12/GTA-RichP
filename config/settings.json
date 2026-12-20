@@ -12,5 +12,6 @@
   "state": "Exploring Leonida",
   "large_image_key": "gta6",
   "large_image_text": "Grand Theft Auto VI",
-  "language": 0
+  "language": 0,
+  "update_channel": "stable"
 }

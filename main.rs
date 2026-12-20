@@ -156,7 +156,7 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  fn start_update_check(hwnd:HWND, manual:bool) {
   let window=hwnd as isize;
   thread::spawn(move || {
-   let release=match ota::latest_release(){Ok(v)=>v,Err(e)=>{
+   let release=match ota::latest_release("stable"){Ok(v)=>v,Err(e)=>{
     if manual {unsafe{MessageBoxW(window as HWND,wide(&e).as_ptr(),wide("GTA RP by Sam").as_ptr(),MB_OK|MB_ICONWARNING);}}
     return;
    }};

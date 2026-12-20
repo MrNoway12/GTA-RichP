@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QJsonValue>
 #include <QHostAddress>
 #include <QThread>
@@ -25,6 +26,7 @@
 #include <QMenu>
 #include <QCloseEvent>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QDateTime>
 #include <QStyle>
 #include <QFileInfo>
@@ -87,6 +89,7 @@ class Window final : public QMainWindow {
     QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};
     QPushButton *presenceToggle{};
     QComboBox *languageCombo{};
+    QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
     QSystemTrayIcon *tray{};
     QTimer pollTimer;
@@ -103,6 +106,7 @@ class Window final : public QMainWindow {
         const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
+        if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         selectPage(current);
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
@@ -220,6 +224,16 @@ class Window final : public QMainWindow {
         lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
+        auto *olderVersions=action("Browse older versions"); cl->addWidget(olderVersions,0,Qt::AlignLeft);
+        auto *channelRow=new QHBoxLayout;
+        channelRow->addWidget(label("Update channel","font-size:13px;font-weight:600;color:#F2F7F8;"));
+        channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
+        channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
+        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
+            auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
+            if(!r.value("ok").toBool()) QMessageBox::warning(this,"Update channel",r.value("error").toString());
+            else QMessageBox::information(this,"Update channel",index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected.");
+        });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
             else {language=index; rebuildLanguage();}
@@ -233,6 +247,23 @@ class Window final : public QMainWindow {
             } else {
                 QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
             }
+        });
+        connect(olderVersions,&QPushButton::clicked,this,[this]{
+            auto response=request("list_releases");
+            if(!response.value("ok").toBool()){QMessageBox::warning(this,"Version history",response.value("error").toString());return;}
+            const auto releases=response.value("data").toObject().value("releases").toArray();
+            QStringList choices; QHash<QString,QString> tags;
+            for(const auto &item:releases){const auto r=item.toObject();const QString tag=r.value("tag").toString();
+                const QString name=r.value("name").toString(); const QString label=(name.isEmpty()?tag:name+" ("+tag+")");
+                choices.append(label); tags.insert(label,tag);}
+            if(choices.isEmpty()){QMessageBox::information(this,"Version history","No downloadable releases are available yet.");return;}
+            bool accepted=false; const QString choice=QInputDialog::getItem(this,"Older versions","Choose a release to install:",choices,0,false,&accepted);
+            if(!accepted || !tags.contains(choice)) return;
+            const QString tag=tags.value(choice);
+            if(QMessageBox::question(this,"Install selected version","Install "+tag+"? This may replace your current version. Your settings will be preserved.")!=QMessageBox::Yes)return;
+            auto installed=request("install_version",tag);
+            if(installed.value("ok").toBool()){QMessageBox::information(this,"Version installer",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+            else QMessageBox::critical(this,"Installation failed",installed.value("error").toString());
         });
         connect(updates,&QPushButton::clicked,this,[this]{
             auto r=request("check_update");
@@ -303,7 +334,12 @@ protected:
     }
 public:
     Window() {
-        setWindowTitle("GTA RP by Sam");setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
+        setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
+#ifdef GTA_RP_BETA
+        setWindowTitle("GTA RP by Sam [BETA]");
+#else
+        setWindowTitle("GTA RP by Sam");
+#endif
         resize(1120,760);setMinimumSize(900,650);
         if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
         const auto initialState=request("get_state");
@@ -313,8 +349,12 @@ public:
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
         auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label("BY SAM  /  v0.4.4","font-size:9px;color:#7F969F;letter-spacing:1px;"));
-        brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
+        brandText->addWidget(label("BY SAM  /  v0.4.5","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
+#ifdef GTA_RP_BETA
+        auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
+#endif
+        brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
@@ -342,6 +382,8 @@ public:
             QCheckBox::indicator { width:17px; height:17px; }
         )");
         setupTray();
+        const auto channelState=request("get_state").value("data").toObject();
+        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{applyState();});pollTimer.start(1000);applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }

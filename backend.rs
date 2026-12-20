@@ -42,6 +42,7 @@ struct BackendState {
     language: usize,
     start_with_windows: bool,
     version: String,
+    update_channel: String,
 }
 #[derive(Deserialize)]
 struct Request {
@@ -58,15 +59,25 @@ fn load_settings() -> Result<Settings, String> {
     let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
     serde_json::from_str(&raw).map_err(|e| e.to_string())
 }
-fn read_preferences() -> (usize, bool) {
-    let language = fs::read_to_string(settings_path().unwrap_or_default()).ok()
-        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-        .and_then(|v| v.get("language").and_then(|x| x.as_u64())).unwrap_or(0).min(6) as usize;
+fn read_preferences() -> (usize, bool, String) {
+    let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+    let language = value.get("language").and_then(|x| x.as_u64()).unwrap_or(0).min(6) as usize;
+    let channel = value.get("update_channel").and_then(|x| x.as_str())
+        .filter(|x| *x == "stable" || *x == "beta").unwrap_or("stable").to_string();
     let startup = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
-        .and_then(|key| key.get_value::<String, _>("GTA RP by Sam"))
-        .is_ok();
-    (language, startup)
+        .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
+    (language, startup, channel)
+}
+fn save_channel(channel: &str) -> Result<(), String> {
+    if channel != "stable" && channel != "beta" { return Err("Invalid update channel.".into()); }
+    let path = settings_path()?;
+    let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    value["update_channel"] = serde_json::Value::from(channel);
+    fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
 }
 fn save_language(index: usize) -> Result<(), String> {
     if index > 6 { return Err("Invalid language selection.".into()); }
@@ -156,9 +167,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
         }
     });
 }
-fn install_update() -> Result<String, String> {
-    let release = ota::latest_release()?;
-    if !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
+fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
+    let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
+    if !allow_downgrade && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
         return Ok(format!("You are already using the latest version ({})", env!("CARGO_PKG_VERSION")));
     }
     let dir = app_dir()?;
@@ -206,11 +217,32 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
             let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Startup value is missing.".to_string());
             enabled.and_then(|v| set_startup(v).map(|_| {if let Ok(mut s)=state.lock(){s.start_with_windows=v;}serde_json::json!({"start_with_windows":v})}))
         }
-        "check_update" => ota::latest_release().map(|r| serde_json::json!({
-            "tag":r.tag,"name":r.name,"url":r.page_url,
-            "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
-        })),
-        "install_update" => install_update().map(|message| serde_json::json!({"message":message})),
+        "set_channel" => {
+            let channel = request.value.and_then(|v| v.as_str().map(str::to_string))
+                .ok_or_else(|| "Update channel is missing.".to_string());
+            channel.and_then(|value| save_channel(&value).map(|_| {
+                if let Ok(mut current)=state.lock(){current.update_channel=value.clone();}
+                serde_json::json!({"update_channel":value})
+            }))
+        }
+        "list_releases" => ota::releases().map(|items| serde_json::json!({"releases":items.iter().map(|r| serde_json::json!({
+            "tag":r.tag,"name":r.name,"published_at":r.published_at,
+            "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
+        })).collect::<Vec<_>>()})),
+        "check_update" => {
+            let channel=state.lock().map(|s|s.update_channel.clone()).unwrap_or_else(|_|"stable".into());
+            ota::latest_release(&channel).map(|r| serde_json::json!({
+                "tag":r.tag,"name":r.name,"url":r.page_url,
+                "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
+            }))
+        }
+        "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
+        "install_version" => {
+            let tag=request.value.and_then(|v|v.as_str().map(str::to_string))
+                .ok_or_else(|| "Version tag is missing.".to_string());
+            tag.and_then(|value|install_update(Some(&value),true))
+                .map(|message|serde_json::json!({"message":message}))
+        },
         "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
         _ => Err("Unknown backend command.".into()),
     };
@@ -219,10 +251,10 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
 fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
     let cfg = match load_settings() { Ok(v) => v, Err(_) => return };
-    let (language, startup) = read_preferences();
+    let (language, startup, channel) = read_preferences();
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, language, start_with_windows: startup,
-        version: env!("CARGO_PKG_VERSION").to_string(), ..Default::default()
+        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel, ..Default::default()
     }));
     start_worker(cfg, state.clone());
     let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
