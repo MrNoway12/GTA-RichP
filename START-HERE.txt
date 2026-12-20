@@ -1,5 +1,20 @@
-GTA RP by Sam v0.3.4
+GTA RP by Sam — v0.4.0 development build
 
-Run build-release.bat on Windows with Rust installed.
-The language selector is in Settings. Click CHANGE to cycle through the seven languages.
-Your selection is saved automatically.
+PORTABLE BUILD
+1. Download and extract the v0.4.0 portable ZIP.
+2. Keep gta-rp-by-sam.exe, gta-rp-updater.exe, icon.ico and the config folder together.
+3. Run gta-rp-by-sam.exe.
+
+UPDATES
+The app checks for a newer published stable GitHub release when it starts.
+You can also open Settings and select Check for Updates.
+If an update is available, choose whether to install it now or later.
+The updater downloads the portable release, verifies its SHA-256 digest and updates the current folder. Your config and language preference are kept.
+Close the app normally while an update is installing; the updater handles restarting it.
+If installation or restart fails, the updater attempts to restore the previous executable and icon.
+
+NOTES
+- This is a development build. The current stable release is v0.3.5-hotfix1.
+- Keep the portable folder in a location where your Windows account can write files.
+- Do not delete the config folder; it contains your saved settings.
+- Seven languages are available in Settings.
