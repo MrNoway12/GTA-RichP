@@ -101,7 +101,7 @@ class Window final : public QMainWindow {
         pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes());
         const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
-        if(languageCombo) languageCombo->setCurrentIndex(language);
+        if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         selectPage(current);
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
@@ -310,7 +310,7 @@ public:
         )");
         setupTray();
         connect(&pollTimer,&QTimer::timeout,this,[this]{applyState();});pollTimer.start(1000);applyState();
-        if(languageCombo) languageCombo->setCurrentIndex(language);
+        if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
 };
 
