@@ -1,12 +1,9 @@
-name: Publish v0.4.4 release
+name: Publish tagged release
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - .github/workflows/publish-release.yml
+    tags:
+      - "v*"
 
 permissions:
   contents: write
@@ -15,8 +12,15 @@ jobs:
   publish:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+      - name: Validate release tag and version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
+          $tag = "${{ github.ref_name }}"
+          if ($tag -ne "v$version") { throw "Tag $tag does not match Cargo.toml version $version." }
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Run Rust tests
         run: cargo test --release
       - name: Build Rust backend and updater
@@ -29,7 +33,10 @@ jobs:
           target: desktop
           arch: win64_msvc2022_64
       - name: Configure Qt application
-        run: cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+        shell: pwsh
+        run: |
+          $beta = if ("${{ github.ref_name }}" -match '-(beta|alpha|rc)') { "ON" } else { "OFF" }
+          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta
       - name: Build Qt application
         run: cmake --build build-ui --config Release
       - name: Bundle Qt runtime and assemble portable package
@@ -39,46 +46,33 @@ jobs:
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          $package = "release/GTA-RP-by-Sam-v0.4.4"
+          $package = "release/GTA-RP-by-Sam-v$env:APP_VERSION"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.4-portable.zip"
+          if ("${{ github.ref_name }}" -match '-(beta|alpha|rc)') {
+            $settingsPath = "$package/config/settings.json"
+            $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
+            $settings.update_channel = "beta"
+            $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
+          }
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v$env:APP_VERSION-portable.zip"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.4
-          name: GTA RP by Sam v0.4.4
-          target_commitish: main
+          tag_name: ${{ github.ref_name }}
+          name: GTA RP by Sam v${{ env.APP_VERSION }}
           draft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
           generate_release_notes: true
           body: |
-            GTA RP by Sam — v0.4.4
+            GTA RP by Sam v${{ env.APP_VERSION }}
 
-            ## Fixes and improvements
-            - Compare the latest stable release against the installed application version, avoiding redundant update prompts when already up to date.
-            - Manage Start with Windows directly through the current-user registry API, avoiding shell-command timeouts.
-            - Restore the full v0.4.3 GUI polish notes in the in-app Patch Notes history.
+            This release was built and tested by the Windows release pipeline.
 
-            ## Included features
-            - Qt 6 dashboard, navigation, Presence and Settings interface.
-            - Live VODKA process and Discord Rich Presence status.
-            - Pause/resume controls, seven saved languages, Windows startup and system tray behaviour.
-            - Integrated stable-release OTA update checks and installation.
-
-            ## Preserved
-            - Existing Discord Rich Presence configuration and process detection.
-            - Portable installation and settings file.
-            - SHA-256 verified OTA downloads, in-place update and rollback helper.
-
-            ## Installation
-            Download the Windows portable ZIP, extract it, and run gta-rp-by-sam.exe.
-            No Rust, Cargo or Qt installation is required.
-
-            Platform: Windows 10 / Windows 11.
-            Runs with VODKA 0.8.1.
-          files: release/GTA-RP-by-Sam-v0.4.4-portable.zip
+            Download the portable ZIP, extract it, and run gta-rp-by-sam.exe.
+            User settings are stored separately and preserved by the updater.
+          files: release/GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable.zip
