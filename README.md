@@ -2,67 +2,38 @@
 
 **A lightweight Discord Rich Presence companion for GTA VI on Windows.**
 
-GTA RP by Sam is an independent companion application that displays your GTA VI gaming activity through Discord Rich Presence.
+GTA RP by Sam is an independent companion application that displays your GTA VI gaming activity through Discord Rich Presence. It detects the VODKA process and provides a clean, multilingual interface.
 
-Designed with simplicity and performance in mind, it offers a clean interface, automatic VODKA detection and multilingual support.
+## Current Development Version: v0.4.0
 
----
+v0.4.0 introduces an in-app updater that checks the latest published stable GitHub release, offers the update, verifies the downloaded portable package using its SHA-256 digest, and installs it in the existing application folder. Settings and language preferences are preserved. The updater includes rollback protection if installation or restart fails.
 
-## Current Version: v0.3.5-hotfix1
+Updates are checked automatically at startup. You can also check manually from Settings. The updater only installs published stable releases; prereleases and drafts are ignored.
 
-### Features
+**Important:** v0.4.0 is under development on the `v0.4.0-ota-dev` branch. The current stable release remains **v0.3.5-hotfix1**. Do not treat this development branch as a production release until testing is complete.
+
+## Features
 
 - Discord Rich Presence integration.
 - Automatic VODKA process detection.
-- Seven supported languages.
-- Instant language switching.
-- Saved language preferences.
-- Custom GTA VI application icon.
-- Custom system tray icon.
-- Minimize to system tray.
-- Left-click tray icon to reopen the application.
-- Right-click tray menu with Exit option.
+- Seven supported languages: English, French, Spanish, German, Russian, Chinese and Japanese.
+- Instant language switching with saved preferences.
+- Custom GTA VI application and system tray icons.
+- Minimize to system tray; left-click to reopen and right-click for Exit.
 - Windows startup option.
-- Resizable application window.
-- Dark-themed interface.
-- Improved Patch Notes layout and readability.
-- Smooth Patch Notes scrolling with flickering improvements.
+- Resizable dark-themed interface.
+- Readable, scrollable Patch Notes.
+- v0.4.0: GitHub-based update checks, verified portable downloads, in-place installation and rollback handling.
 
----
+## Building on Windows
 
-## Supported Languages
-
-The application currently supports:
-
-- English
-- French
-- Spanish
-- German
-- Russian
-- Chinese
-- Japanese
-
-Language selection is available in Settings and is saved between sessions.
-
----
-
-## Installation and Building
-
-**Requirements:**
+Requirements:
 - Windows 10 or Windows 11.
 - Rust toolchain installed.
 
-**Build instructions:**
+Run `build-release.bat`. The script builds both application binaries and assembles a portable folder and ZIP under the release output directory. The portable package contains the main application, updater helper, icon and settings configuration.
 
-1. Download or clone this repository.
-2. Extract the project if downloaded as a ZIP.
-3. Run `build-release.bat`.
-4. Wait for compilation to finish.
-5. Find the executable in `target\release`.
-
-See `START-HERE.txt` for additional instructions.
-
----
+The GitHub Actions Windows workflow also runs the Rust test suite, builds both binaries and uploads a portable ZIP artifact.
 
 ## Release History
 
@@ -80,22 +51,7 @@ See `START-HERE.txt` for additional instructions.
 | v0.3.4-hotfix1 | Fixed GTA VI system tray branding. |
 | v0.3.5 | Redesigned Patch Notes with larger text and translations. |
 | v0.3.5-hotfix1 | Improved Patch Notes scrolling and reduced flickering. |
-
----
-
-## Project Roadmap
-
-Future development will focus on:
-
-- Improving reliability and stability.
-- Simplifying installation and updates.
-- Improving Discord Rich Presence.
-- Additional quality-of-life improvements.
-- Exploring gameplay recognition for a future v1.0 release.
-
-Performance remains a priority.
-
----
+| v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
 
 ## Credits
 
@@ -103,12 +59,6 @@ Performance remains a priority.
 
 Developed with the assistance of AI.
 
----
-
 ## Disclaimer
 
-GTA RP by Sam is an independent fan-made project.
-
-It is not affiliated with, endorsed by, or sponsored by Rockstar Games, Take-Two Interactive or Discord.
-
-Grand Theft Auto and related trademarks belong to their respective owners.
+GTA RP by Sam is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games, Take-Two Interactive or Discord. Grand Theft Auto and related trademarks belong to their respective owners.

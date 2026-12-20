@@ -1,5 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod ota;
+
 use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
 use serde::Deserialize;
 use std::{fs, sync::{atomic::{AtomicBool, AtomicI32, AtomicIsize, Ordering}, Arc, Mutex, OnceLock}, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
@@ -37,7 +39,7 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  was=running;thread::sleep(Duration::from_secs(cfg.poll_interval_seconds.max(2))); }}); }
 
 #[cfg(windows)] mod gui {
- use super::*; use std::{ffi::OsStr,os::windows::ffi::OsStrExt,ptr};
+ use super::*; use std::{ffi::OsStr,os::windows::ffi::OsStrExt,ptr,process::Command};
  use winapi::shared::{minwindef::{LPARAM,LRESULT,UINT,WPARAM},windef::{HDC,HWND,RECT,HICON}};
  use winapi::um::{libloaderapi::GetModuleHandleW,shellapi::{ShellExecuteW,Shell_NotifyIconW,NOTIFYICONDATAW,NIM_ADD,NIM_DELETE,NIF_ICON,NIF_MESSAGE,NIF_TIP},wingdi::{CreateFontW,CreateSolidBrush,DeleteObject,SelectObject,SetBkMode,SetTextColor,TextOutW,CreateCompatibleDC,CreateCompatibleBitmap,BitBlt,DeleteDC,SRCCOPY,TRANSPARENT},winuser::*,winreg::{RegCreateKeyExW,RegSetValueExW,RegDeleteValueW,RegOpenKeyExW,RegQueryValueExW,RegCloseKey,HKEY_CURRENT_USER},winnt::{KEY_SET_VALUE,KEY_QUERY_VALUE,REG_SZ,REG_OPTION_NON_VOLATILE}};
  const BG:u32=0x000B1017; const FRAME:u32=0x00081016; const PANEL:u32=0x0014212B; const SURFACE:u32=0x001C2D39; const ACCENT:u32=0x0038DCCB; const FG:u32=0x00F2F6F8; const MUTED:u32=0x0096AAB5; const OK:u32=0x006BCB8B; const WARN:u32=0x0045B8E8;
@@ -79,6 +81,7 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
    (1,"PRESENCE PAUSED")=>"PRÉSENCE EN PAUSE",(2,"PRESENCE PAUSED")=>"PRESENCIA EN PAUSA",(3,"PRESENCE PAUSED")=>"PRÄSENZ PAUSIERT",(4,"PRESENCE PAUSED")=>"СТАТУС ПРИОСТАНОВЛЕН",(5,"PRESENCE PAUSED")=>"状态已暂停",(6,"PRESENCE PAUSED")=>"プレゼンス一時停止",
    (1,"Control what Discord displays while VODKA is running.")=>"Contrôlez ce que Discord affiche lorsque VODKA est en cours d’exécution.",(2,"Control what Discord displays while VODKA is running.")=>"Controla lo que muestra Discord mientras VODKA está en ejecución.",(3,"Control what Discord displays while VODKA is running.")=>"Steuere die Discord-Anzeige, während VODKA läuft.",(4,"Control what Discord displays while VODKA is running.")=>"Управляйте отображением Discord во время работы VODKA.",(5,"Control what Discord displays while VODKA is running.")=>"控制 VODKA 运行时 Discord 显示的内容。",(6,"Control what Discord displays while VODKA is running.")=>"VODKA実行中にDiscordに表示する内容を管理します。",
    (1,"RELEASE NOTES  /  CHANGE HISTORY")=>"NOTES DE VERSION  /  HISTORIQUE",
+   (1,"CHECK FOR UPDATES")=>"RECHERCHER DES MISES À JOUR",(2,"CHECK FOR UPDATES")=>"BUSCAR ACTUALIZACIONES",(3,"CHECK FOR UPDATES")=>"NACH UPDATES SUCHEN",(4,"CHECK FOR UPDATES")=>"ПРОВЕРИТЬ ОБНОВЛЕНИЯ",(5,"CHECK FOR UPDATES")=>"检查更新",(6,"CHECK FOR UPDATES")=>"更新を確認",
    (1,"LANGUAGE")=>"LANGUE",(2,"LANGUAGE")=>"IDIOMA",(3,"LANGUAGE")=>"SPRACHE",(4,"LANGUAGE")=>"ЯЗЫК",(5,"LANGUAGE")=>"语言",(6,"LANGUAGE")=>"言語",
    (1,"START WITH WINDOWS")=>"DÉMARRER AVEC WINDOWS",(2,"START WITH WINDOWS")=>"INICIAR CON WINDOWS",(3,"START WITH WINDOWS")=>"MIT WINDOWS STARTEN",(4,"START WITH WINDOWS")=>"ЗАПУСК С WINDOWS",(5,"START WITH WINDOWS")=>"随 Windows 启动",(6,"START WITH WINDOWS")=>"Windows起動時に実行",
    (1,"Enabled — starts when you sign in")=>"Activé — démarre à la connexion",(2,"Enabled — starts when you sign in")=>"Activado — inicia al iniciar sesión",(3,"Enabled — starts when you sign in")=>"Aktiviert — Start bei Anmeldung",(4,"Enabled — starts when you sign in")=>"Включено — запуск при входе",(5,"Enabled — starts when you sign in")=>"已启用 — 登录时启动",(6,"Enabled — starts when you sign in")=>"有効 — サインイン時に起動",
@@ -94,7 +97,9 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  }
  fn note_tr(lang:i32,s:&str)->String {
   let value=match (lang,s) {
-   (1,"A clearer look at every update. Scroll to explore the full history.")=>"Une présentation plus claire de chaque mise à jour. Faites défiler pour consulter l’historique complet.",
+   (1,"Automatic update checks, verified downloads, and safer installation.")=>"Vérification automatique des mises à jour, téléchargements vérifiés et installation plus sûre.",(2,"Automatic update checks, verified downloads, and safer installation.")=>"Comprobación automática de actualizaciones, descargas verificadas e instalación más segura.",(3,"Automatic update checks, verified downloads, and safer installation.")=>"Automatische Update-Prüfung, verifizierte Downloads und sicherere Installation.",(4,"Automatic update checks, verified downloads, and safer installation.")=>"Автоматическая проверка обновлений, проверка загрузок и более безопасная установка.",(5,"Automatic update checks, verified downloads, and safer installation.")=>"自动检查更新、验证下载文件并更安全地安装。",(6,"Automatic update checks, verified downloads, and safer installation.")=>"アップデートの自動確認、ダウンロード検証、安全なインストール。",
+   (1,"OVER-THE-AIR UPDATER")=>"MISE À JOUR EN LIGNE",(2,"OVER-THE-AIR UPDATER")=>"ACTUALIZADOR EN LÍNEA",(3,"OVER-THE-AIR UPDATER")=>"ONLINE-UPDATER",(4,"OVER-THE-AIR UPDATER")=>"ОНЛАЙН-ОБНОВЛЕНИЕ",(5,"OVER-THE-AIR UPDATER")=>"在线更新器",(6,"OVER-THE-AIR UPDATER")=>"オンラインアップデーター",
+   (1,"Automatic update checks, verified downloads, and safer installation.")=>"Une présentation plus claire de chaque mise à jour. Faites défiler pour consulter l’historique complet.",
    (2,"A clearer look at every update. Scroll to explore the full history.")=>"Una presentación más clara de cada actualización. Desplázate para ver todo el historial.",
    (3,"A clearer look at every update. Scroll to explore the full history.")=>"Alle Updates übersichtlich dargestellt. Scrolle durch den vollständigen Versionsverlauf.",
    (4,"A clearer look at every update. Scroll to explore the full history.")=>"Все обновления в удобном формате. Прокрутите, чтобы просмотреть всю историю.",
@@ -146,15 +151,43 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  }
  unsafe fn remove_tray(){let raw=TRAY_HWND.load(Ordering::Relaxed);if raw!=0{let mut data=make_tray_data(raw as HWND);Shell_NotifyIconW(NIM_DELETE,&mut data);TRAY_HWND.store(0,Ordering::Relaxed);}}
  unsafe fn startup_enabled()->bool{let key_path=wide(RUN_KEY);let value_name=wide(RUN_VALUE);let mut key=std::ptr::null_mut();if RegOpenKeyExW(HKEY_CURRENT_USER,key_path.as_ptr(),0,KEY_QUERY_VALUE,&mut key)!=0{return false}let mut size=0u32;let result=RegQueryValueExW(key,value_name.as_ptr(),std::ptr::null_mut(),std::ptr::null_mut(),std::ptr::null_mut(),&mut size);RegCloseKey(key);result==0}
+ fn start_update_check(hwnd:HWND, manual:bool) {
+  let window=hwnd as isize;
+  thread::spawn(move || {
+   let release=match ota::latest_release(){Ok(v)=>v,Err(e)=>{
+    if manual {unsafe{MessageBoxW(window as HWND,wide(&e).as_ptr(),wide("GTA RP by Sam").as_ptr(),MB_OK|MB_ICONWARNING);}}
+    return;
+   }};
+   if !ota::is_newer(&release.tag,env!("CARGO_PKG_VERSION")) {
+    if manual {unsafe{MessageBoxW(window as HWND,wide("You're already using the latest version.").as_ptr(),wide("GTA RP by Sam").as_ptr(),MB_OK|MB_ICONINFORMATION);}}
+    return;
+   }
+   let prompt=format!("Version {} is available.\n\nWould you like to download and install it now?",release.tag);
+   let answer=unsafe{MessageBoxW(window as HWND,wide(&prompt).as_ptr(),wide("GTA RP by Sam — Update available").as_ptr(),MB_YESNO|MB_ICONINFORMATION)};
+   if answer!=IDYES{return;}
+   let exe=match std::env::current_exe(){Ok(v)=>v,Err(_)=>return};
+   let dir=match exe.parent(){Some(v)=>v.to_path_buf(),None=>return};
+   let archive=dir.join(format!(".gta-rp-update-{}.zip",release.tag.replace(|c:char|!c.is_ascii_alphanumeric(),"_")));
+   if let Err(e)=ota::download_verified(&release,&archive){unsafe{MessageBoxW(window as HWND,wide(&e).as_ptr(),wide("GTA RP by Sam — Update failed").as_ptr(),MB_OK|MB_ICONERROR);}return;}
+   let helper_dir=std::env::temp_dir().join(format!("gta-rp-updater-{}",std::process::id()));
+   if let Err(e)=std::fs::create_dir_all(&helper_dir).map_err(|e|e.to_string()).and_then(|_|ota::extract_updater(&archive,&helper_dir.join("gta-rp-updater.exe"))){let _=std::fs::remove_file(&archive);unsafe{MessageBoxW(window as HWND,wide(&e).as_ptr(),wide("GTA RP by Sam — Update failed").as_ptr(),MB_OK|MB_ICONERROR);}return;}
+   let updater=helper_dir.join("gta-rp-updater.exe");
+   let pid=std::process::id().to_string();
+   let launched=Command::new(updater).arg(pid).arg(&dir).arg(&archive).spawn();
+   if let Err(e)=launched {unsafe{MessageBoxW(window as HWND,wide(&format!("Could not start updater: {e}")).as_ptr(),wide("GTA RP by Sam").as_ptr(),MB_OK|MB_ICONERROR);}return;}
+   unsafe{PostMessageW(window as HWND,WM_COMMAND,ID_TRAY_EXIT as WPARAM,0);}
+  });
+ }
  unsafe fn show_tray_menu(hwnd:HWND){let menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,ID_TRAY_OPEN,wide("Open GTA RP by Sam").as_ptr());AppendMenuW(menu,MF_STRING,ID_TRAY_EXIT,wide("Exit").as_ptr());let mut pt=std::mem::zeroed();GetCursorPos(&mut pt);SetForegroundWindow(hwnd);TrackPopupMenu(menu,TPM_RIGHTBUTTON,pt.x,pt.y,0,hwnd,std::ptr::null());DestroyMenu(menu);}
  unsafe extern "system" fn proc(hwnd:HWND,msg:UINT,w:WPARAM,l:LPARAM)->LRESULT{match msg{
- WM_CREATE=>{SetTimer(hwnd,TIMER,1000,None);add_tray(hwnd);0}, WM_CLOSE=>{ShowWindow(hwnd,SW_HIDE);0}, WM_TRAYICON=>{if l as UINT==WM_LBUTTONUP || l as UINT==WM_LBUTTONDBLCLK {ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);} else if l as UINT==WM_RBUTTONUP {show_tray_menu(hwnd);} 0}, WM_COMMAND=>{match (w as usize)&0xffff {ID_TRAY_OPEN=>{ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);},ID_TRAY_EXIT=>{DestroyWindow(hwnd);},_=>{}} 0}, WM_GETMINMAXINFO=>{let m=&mut *(l as *mut MINMAXINFO);m.ptMinTrackSize.x=760;m.ptMinTrackSize.y=560;0}, WM_SIZE=>{InvalidateRect(hwnd,ptr::null(),0);0}, WM_MOUSEWHEEL=>{let delta=((w>>16) as i16) as i32;let next=(NOTES_SCROLL.load(Ordering::Relaxed)-delta.signum()*72).clamp(0,520);NOTES_SCROLL.store(next,Ordering::Relaxed);InvalidateRect(hwnd,ptr::null(),0);0}, WM_TIMER=>{InvalidateRect(hwnd,ptr::null(),0);0},
+ WM_CREATE=>{SetTimer(hwnd,TIMER,1000,None);add_tray(hwnd);0}, WM_CLOSE=>{ShowWindow(hwnd,SW_HIDE);0}, WM_TRAYICON=>{if l as UINT==WM_LBUTTONUP || l as UINT==WM_LBUTTONDBLCLK {ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);} else if l as UINT==WM_RBUTTONUP {show_tray_menu(hwnd);} 0}, WM_COMMAND=>{match (w as usize)&0xffff {ID_TRAY_OPEN=>{ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);},ID_TRAY_EXIT=>{DestroyWindow(hwnd);},_=>{}} 0}, WM_GETMINMAXINFO=>{let m=&mut *(l as *mut MINMAXINFO);m.ptMinTrackSize.x=760;m.ptMinTrackSize.y=560;0}, WM_SIZE=>{InvalidateRect(hwnd,ptr::null(),0);0}, WM_MOUSEWHEEL=>{let delta=((w>>16) as i16) as i32;let next=(NOTES_SCROLL.load(Ordering::Relaxed)-delta.signum()*72).clamp(0,2000);NOTES_SCROLL.store(next,Ordering::Relaxed);InvalidateRect(hwnd,ptr::null(),0);0}, WM_TIMER=>{InvalidateRect(hwnd,ptr::null(),0);0},
  WM_LBUTTONUP=>{let x=(l as u32&0xffff) as i32;let y=((l as u32>>16)&0xffff) as i32;
  if y<76 {let mut rc:RECT=std::mem::zeroed();GetClientRect(hwnd,&mut rc);let nav_left=(rc.right*28/100).max(220);let nav_span=(rc.right-32-nav_left).max(360);let rel=x-nav_left-10;let p=if rel<0{-1}else{((rel*4)/nav_span).clamp(0,3)};if p>=0{PAGE.store(p,std::sync::atomic::Ordering::Relaxed);}}
  else if PAGE.load(Ordering::Relaxed)==0 && y>500 && x<180 {ENABLED.store(!ENABLED.load(Ordering::Relaxed),Ordering::Relaxed);}
  else if PAGE.load(Ordering::Relaxed)==0 && y>500 && x>=194 && x<340 {ShellExecuteW(hwnd,wide("open").as_ptr(),wide("https://discord.com/app").as_ptr(),ptr::null(),ptr::null(),SW_SHOWNORMAL);}
  else if PAGE.load(Ordering::Relaxed)==2 && y>195 && y<255 {let next=(LANGUAGE.load(Ordering::Relaxed)+1)%7;if save_language(next).is_ok(){LANGUAGE.store(next,Ordering::Relaxed);}}
- else if PAGE.load(Ordering::Relaxed)==2 && y>275 && y<335 {let next=!START_WITH_WINDOWS.load(Ordering::Relaxed);if set_startup(next).is_ok(){START_WITH_WINDOWS.store(next,Ordering::Relaxed);}}
+ else if PAGE.load(Ordering::Relaxed)==2 && y>275 && y<335 {let next=!START_WITH_WINDOWS.load(Ordering::Relaxed);if set_startup(next).is_ok(){START_WITH_WINDOWS.store(next,Ordering::Relaxed);}} 
+ else if PAGE.load(Ordering::Relaxed)==2 && y>470 && y<535 {start_update_check(hwnd,true);}
  InvalidateRect(hwnd,ptr::null(),0);0},
  WM_PAINT=>{let mut ps:PAINTSTRUCT=std::mem::zeroed();let paint_hdc=BeginPaint(hwnd,&mut ps);let mut rc:RECT=std::mem::zeroed();GetClientRect(hwnd,&mut rc);let w=rc.right;let hdc_mem=CreateCompatibleDC(paint_hdc);let bitmap=CreateCompatibleBitmap(paint_hdc,rc.right.max(1),rc.bottom.max(1));let old_bitmap=SelectObject(hdc_mem,bitmap as _);let h=hdc_mem;let page=PAGE.load(Ordering::Relaxed);let s=UI.get().and_then(|v|v.lock().ok().map(|g|g.clone())).unwrap_or_default();
  rect(h,0,0,w,rc.bottom,BG);rect(h,0,0,w,76,FRAME);rect(h,0,74,w,76,ACCENT);
@@ -165,9 +198,9 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  0=>{txt(h,30,111,"OVERVIEW  /  YOUR GTA VI COMPANION",MUTED,10,true);txt(h,30,145,"Welcome back.",FG,26,true);txt(h,30,172,"Your session status and Discord presence at a glance.",MUTED,13,false);
  rect(h,28,200,w-28,348,PANEL);txt(h,50,225,"GAME SESSION",MUTED,10,true);txt(h,50,261,if s.game_running{"GAME DETECTED"}else{"WAITING FOR GAME"},if s.game_running{OK}else{FG},21,true);txt(h,50,293,if s.game_running{"VODKA.EXE detected — session monitoring active"}else{"Launch GTA VI through VODKA to begin monitoring."},MUTED,13,false);pill(h,w-190,218,130,if s.game_running{"RUNNING"}else{"NOT DETECTED"},s.game_running);
  rect(h,28,366,w-28,494,PANEL);txt(h,50,391,"DISCORD RICH PRESENCE",MUTED,10,true);txt(h,50,427,if s.discord_connected{"CONNECTED  /  LIVE"}else{"WAITING FOR DISCORD"},if s.discord_connected{OK}else{WARN},20,true);txt(h,50,459,"Grand Theft Auto VI  ·  Exploring Leonida",FG,13,false);
- pill(h,30,520,150,if ENABLED.load(Ordering::Relaxed){"PAUSE PRESENCE"}else{"ENABLE PRESENCE"},true);pill(h,194,520,132,"OPEN DISCORD",false);txt(h,30,rc.bottom-39,"GTA RP BY SAM     /     v0.3.5     /     STANDALONE COMPANION",MUTED,12,true);txt(h,30,rc.bottom-19,"This app has been made with the help of AI.",MUTED,11,false);},
+ pill(h,30,520,150,if ENABLED.load(Ordering::Relaxed){"PAUSE PRESENCE"}else{"ENABLE PRESENCE"},true);pill(h,194,520,132,"OPEN DISCORD",false);txt(h,30,rc.bottom-39,"GTA RP BY SAM     /     v0.4.0     /     STANDALONE COMPANION",MUTED,12,true);txt(h,30,rc.bottom-19,"This app has been made with the help of AI.",MUTED,11,false);},
  1=>{txt(h,30,112,"PRESENCE  /  DISCORD",MUTED,10,true);txt(h,30,148,"Rich Presence",FG,27,true);txt(h,30,176,"Control what Discord displays while VODKA is running.",MUTED,13,false);rect(h,28,205,w-28,360,PANEL);txt(h,50,235,"APPLICATION",MUTED,10,true);txt(h,50,267,"Grand Theft Auto VI",FG,18,true);txt(h,50,299,"DETAILS",MUTED,10,true);txt(h,50,325,"Playing Grand Theft Auto VI",FG,14,false);txt(h,50,345,"STATE",MUTED,10,true);txt(h,50,370,"Exploring Leonida",FG,14,false);pill(h,30,397,160,if ENABLED.load(Ordering::Relaxed){"PRESENCE ENABLED"}else{"PRESENCE PAUSED"},ENABLED.load(Ordering::Relaxed));txt(h,30,464,"In-game location and mission telemetry are planned for a future update.",MUTED,12,false);},
- 2=>{txt(h,30,112,"SETTINGS  /  APPLICATION",MUTED,10,true);txt(h,30,148,"Preferences",FG,27,true);rect(h,28,178,w-28,440,PANEL);txt(h,50,205,"LANGUAGE",MUTED,10,true);txt(h,50,232,language_name(),FG,16,true);pill(h,w-190,211,130,"CHANGE",true);txt(h,50,274,"START WITH WINDOWS",MUTED,10,true);txt(h,50,307,if START_WITH_WINDOWS.load(Ordering::Relaxed){"Enabled — starts when you sign in"}else{"Disabled — click this row to enable"},FG,15,true);pill(h,w-190,286,130,if START_WITH_WINDOWS.load(Ordering::Relaxed){"ON"}else{"OFF"},START_WITH_WINDOWS.load(Ordering::Relaxed));txt(h,50,350,"CLOSE BUTTON",MUTED,10,true);txt(h,50,378,"Closing the window keeps GTA RP in the hidden icons area.",FG,13,false);txt(h,50,412,"GAME PROCESS",MUTED,10,true);txt(h,50,438,"vodka.exe  ·  detection every 4 seconds",FG,14,false);txt(h,30,462,"Right-click the tray icon and choose Exit to fully quit.",MUTED,12,false);},
+ 2=>{txt(h,30,112,"SETTINGS  /  APPLICATION",MUTED,10,true);txt(h,30,148,"Preferences",FG,27,true);rect(h,28,178,w-28,440,PANEL);txt(h,50,205,"LANGUAGE",MUTED,10,true);txt(h,50,232,language_name(),FG,16,true);pill(h,w-190,211,130,"CHANGE",true);txt(h,50,274,"START WITH WINDOWS",MUTED,10,true);txt(h,50,307,if START_WITH_WINDOWS.load(Ordering::Relaxed){"Enabled — starts when you sign in"}else{"Disabled — click this row to enable"},FG,15,true);pill(h,w-190,286,130,if START_WITH_WINDOWS.load(Ordering::Relaxed){"ON"}else{"OFF"},START_WITH_WINDOWS.load(Ordering::Relaxed));txt(h,50,350,"CLOSE BUTTON",MUTED,10,true);txt(h,50,378,"Closing the window keeps GTA RP in the hidden icons area.",FG,13,false);txt(h,50,412,"GAME PROCESS",MUTED,10,true);txt(h,50,438,"vodka.exe  ·  detection every 4 seconds",FG,14,false);txt(h,30,462,"Right-click the tray icon and choose Exit to fully quit.",MUTED,12,false);pill(h,30,488,190,"CHECK FOR UPDATES",true);txt(h,238,497,"Checks the latest stable GitHub release.",MUTED,11,false);},
  _=>{
   txt(h,30,108,"RELEASE NOTES  /  CHANGE HISTORY",MUTED,10,true);
   txt(h,30,142,"Patch notes",FG,27,true);
@@ -176,8 +209,9 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
   rect(h,left,top,right,bottom,PANEL);
   let saved=winapi::um::wingdi::SaveDC(h);
   winapi::um::wingdi::IntersectClipRect(h,left+1,top+1,right-1,bottom-1);
-  let max_scroll=(12*119+14-(bottom-top-8)).max(0); let offset=NOTES_SCROLL.load(Ordering::Relaxed).min(max_scroll);
-  let entries:[(&str,&str,&str);12]=[
+  let max_scroll=(13*119+14-(bottom-top-8)).max(0); let offset=NOTES_SCROLL.load(Ordering::Relaxed).min(max_scroll);
+  let entries:[(&str,&str,&str);13]=[
+   ("v0.4.0","OVER-THE-AIR UPDATER","Automatic update checks, verified downloads, and safer installation."),
    ("v0.3.5-hotfix1","SCROLL FLICKER FIX","Double-buffered rendering and non-erasing redraws for smoother scrolling and reduced flashing."),
    ("v0.3.5","PATCH NOTES REDESIGN","Cleaner release cards, larger and more readable text, scrolling history, and patch notes translated into all seven supported languages."),
    ("v0.3.4-hotfix1","TRAY ICON FIX","Custom GTA VI logo for the Windows notification area and application icon."),
@@ -193,7 +227,7 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
   ];
   for (i,(ver,title,desc)) in entries.iter().enumerate(){let y=top+14+(i as i32)*119-offset;rect(h,left+14,y,right-14,y+104,SURFACE);txt(h,left+30,y+12,ver,ACCENT,18,true);txt(h,left+150,y+13,&note_tr(LANGUAGE.load(Ordering::Relaxed),title),FG,15,true);txt(h,left+30,y+49,&note_tr(LANGUAGE.load(Ordering::Relaxed),desc),MUTED,14,false);}
   winapi::um::wingdi::RestoreDC(h,saved);
-  let content=12*119+14; let view=bottom-top-8; let max=(content-view).max(0); let scroll=offset.min(max);
+  let content=13*119+14; let view=bottom-top-8; let max=(content-view).max(0); let scroll=offset.min(max);
   if max>0 {let track_x=right-9;rect(h,track_x,top+12,track_x+3,bottom-12,FRAME);let track_h=bottom-top-24;let thumb_h=(track_h*view/content).max(34);let thumb_y=top+12+(track_h-thumb_h)*scroll/max;rect(h,track_x-1,thumb_y,track_x+4,thumb_y+thumb_h,ACCENT);}
   txt(h,left+18,bottom+4,&note_tr(LANGUAGE.load(Ordering::Relaxed),"SCROLL TO VIEW ALL RELEASES"),MUTED,9,true);
  }
@@ -201,6 +235,6 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  BitBlt(paint_hdc,0,0,rc.right,rc.bottom,hdc_mem,0,0,SRCCOPY);SelectObject(hdc_mem,old_bitmap);DeleteObject(bitmap as _);DeleteDC(hdc_mem);EndPaint(hwnd,&ps);0},WM_DESTROY=>{KillTimer(hwnd,TIMER);remove_tray();PostQuitMessage(0);0},_=>DefWindowProcW(hwnd,msg,w,l)}}
  pub fn run()->Result<(),String>{unsafe{START_WITH_WINDOWS.store(startup_enabled(),Ordering::Relaxed);load_language();let inst=GetModuleHandleW(ptr::null());let cls=wide("GtaRpBySamWindow");let wc=WNDCLASSW{style:CS_HREDRAW|CS_VREDRAW,lpfnWndProc:Some(proc),cbClsExtra:0,cbWndExtra:0,hInstance:inst,hIcon:LoadIconW(ptr::null_mut(),IDI_APPLICATION),hCursor:LoadCursorW(ptr::null_mut(),IDC_ARROW),hbrBackground:CreateSolidBrush(BG),lpszMenuName:ptr::null(),lpszClassName:cls.as_ptr()};if RegisterClassW(&wc)==0{return Err("Window registration failed".into())}let hwnd=CreateWindowExW(0,cls.as_ptr(),wide("GTA RP by Sam").as_ptr(),WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_THICKFRAME|WS_MAXIMIZEBOX, CW_USEDEFAULT,CW_USEDEFAULT,920,650,ptr::null_mut(),ptr::null_mut(),inst,ptr::null_mut());if hwnd.is_null(){return Err("Window creation failed".into())}
  let path=std::env::current_exe().ok().and_then(|p|p.parent().map(|d|d.join("icon.ico")));if let Some(p)=path{if p.exists(){let wp:Vec<u16>=p.as_os_str().encode_wide().chain(Some(0)).collect();let icon=LoadImageW(ptr::null_mut(),wp.as_ptr(),IMAGE_ICON,0,0,LR_LOADFROMFILE|LR_DEFAULTSIZE) as HICON;if !icon.is_null(){SendMessageW(hwnd,WM_SETICON,ICON_BIG as _,icon as _);SendMessageW(hwnd,WM_SETICON,ICON_SMALL as _,icon as _);}}}
- ShowWindow(hwnd,SW_SHOW);UpdateWindow(hwnd);let mut m:MSG=std::mem::zeroed();while GetMessageW(&mut m,ptr::null_mut(),0,0)>0{TranslateMessage(&m);DispatchMessageW(&m);}}Ok(())}
+ ShowWindow(hwnd,SW_SHOW);UpdateWindow(hwnd);start_update_check(hwnd,false);let mut m:MSG=std::mem::zeroed();while GetMessageW(&mut m,ptr::null_mut(),0,0)>0{TranslateMessage(&m);DispatchMessageW(&m);}}Ok(())}
 }
 fn main(){let cfg=match load_settings(){Ok(v)=>v,Err(_)=>return};let _=UI.set(Arc::new(Mutex::new(UiState::default())));start_worker(cfg);#[cfg(windows)]{let _=gui::run();}#[cfg(not(windows))]{loop{thread::sleep(Duration::from_secs(60));}}}
