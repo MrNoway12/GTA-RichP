@@ -1,6 +1,7 @@
 name: Publish v0.4.0 release
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
