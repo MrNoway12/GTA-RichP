@@ -8,6 +8,14 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 
 **v0.4.3-hotfix1 is the current stable release.**
 
+### What's new in v0.4.3
+
+- Polished the dashboard and overall Qt interface styling.
+- Removed unwanted widget background bars for a cleaner layout.
+- Rebuilt Patch Notes as a scrollable view so cards remain readable when resizing the window.
+- Added clear red (waiting) and blue (detected) rectangular game-status badges.
+- Removed the extra activity text from the Discord Presence preview.
+
 ### What's new in v0.4.3-hotfix1
 
 - Fixed updater helper staging by using a unique temporary folder for every update attempt, avoiding collisions with a helper executable that Windows still has locked.
