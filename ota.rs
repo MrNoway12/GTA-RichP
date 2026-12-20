@@ -90,23 +90,24 @@ pub fn extract_updater(archive_path: &std::path::Path, destination: &std::path::
 /// Supports the project's public tags, including v0.3.5-hotfix1.
 /// Returns true only when the remote version is newer.
 pub fn is_newer(remote: &str, installed: &str) -> bool {
-    fn parse(value: &str) -> Option<(u64, u64, u64, u64)> {
-        let v = value.trim().strip_prefix('v').unwrap_or(value.trim());
-        let (base, hotfix) = match v.split_once("-hotfix") {
-            Some((base, suffix)) => (base, suffix.parse::<u64>().ok()?),
-            None => (v, 0),
-        };
-        let mut parts = base.split('.');
-        let major = parts.next()?.parse().ok()?;
-        let minor = parts.next()?.parse().ok()?;
-        let patch = parts.next()?.parse().ok()?;
-        if parts.next().is_some() { return None; }
-        Some((major, minor, patch, hotfix))
+    fn parse(value: &str) -> Option<(u64,u64,u64,u8,u64)> {
+        let value=value.trim().strip_prefix("v").unwrap_or(value.trim());
+        let (base, suffix)=value.split_once("-").map(|(a,b)|(a,Some(b))).unwrap_or((value,None));
+        let mut parts=base.split(".");
+        let major=parts.next()?.parse().ok()?;
+        let minor=parts.next()?.parse().ok()?;
+        let patch=parts.next()?.parse().ok()?;
+        if parts.next().is_some(){return None;}
+        match suffix {
+            Some(s) if s.starts_with("beta.") => Some((major,minor,patch,0,s[5..].parse().ok()?)),
+            Some(s) if s.starts_with("alpha.") => Some((major,minor,patch,0,s[6..].parse().ok()?)),
+            Some(s) if s.starts_with("rc.") => Some((major,minor,patch,0,s[3..].parse().ok()?)),
+            Some(s) if s.starts_with("hotfix") => Some((major,minor,patch,2,s[6..].parse().ok()?)),
+            None => Some((major,minor,patch,1,0)),
+            _ => None,
+        }
     }
-    match (parse(remote), parse(installed)) {
-        (Some(r), Some(i)) => r > i,
-        _ => false,
-    }
+    match (parse(remote),parse(installed)){(Some(r),Some(i))=>r>i,_=>false}
 }
 
 /// Downloads the release archive to the supplied path and verifies GitHub's
