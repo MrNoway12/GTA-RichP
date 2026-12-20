@@ -1,4 +1,13 @@
 #include <QApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QHostAddress>
+#include <QThread>
+#include <QTime>
+#include <QIcon>
+#include <QHash>
+#include <QStringList>
 #include <QMainWindow>
 #include <QWidget>
 #include <QFrame>
