@@ -1,4 +1,4 @@
-name: Publish v0.4.1 release
+name: Publish v0.4.2 release
 
 on:
   workflow_dispatch:
@@ -17,51 +17,65 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run tests
+      - name: Run Rust tests
         run: cargo test --release
-      - name: Build application and updater
-        run: cargo build --release --bins
-      - name: Assemble portable package
+      - name: Build Rust backend and updater
+        run: cargo build --release --bin gta-rp-backend --bin gta-rp-updater
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.2"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+      - name: Configure Qt application
+        run: cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+      - name: Build Qt application
+        run: cmake --build build-ui --config Release
+      - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.1/config | Out-Null
-          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.1/
-          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.1/
-          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.1/
-          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.1/config/
-          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.1 -DestinationPath release/GTA-RP-by-Sam-v0.4.1-portable.zip
+          $exe = "build-ui/Release/gta-rp-by-sam.exe"
+          if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          $package = "release/GTA-RP-by-Sam-v0.4.2"
+          New-Item -ItemType Directory -Force "$package/config" | Out-Null
+          Copy-Item "build-ui/Release/*" $package -Recurse
+          Copy-Item "target/release/gta-rp-backend.exe" $package
+          Copy-Item "target/release/gta-rp-updater.exe" $package
+          Copy-Item "icon.ico" $package
+          Copy-Item "config/settings.json" "$package/config/"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.2-portable.zip"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.1
-          name: GTA RP by Sam v0.4.1
+          tag_name: v0.4.2
+          name: GTA RP by Sam v0.4.2
           target_commitish: main
           draft: false
           prerelease: false
           generate_release_notes: true
           body: |
-            GTA RP by Sam — v0.4.1
+            GTA RP by Sam — v0.4.2
 
-            ## GitHub OTA updater
+            ## New Qt 6 interface
+            - Redesigned dashboard, navigation, Presence, Settings and Patch Notes.
+            - Live VODKA process and Discord Rich Presence status.
+            - Working pause/resume controls connected to the Rust backend.
+            - Seven saved language preferences.
+            - Windows startup integration and system tray behaviour.
+            - Integrated stable-release OTA update checks and installation.
 
-            - Automatic checks for the latest published stable release.
-            - Manual update checks in Settings.
-            - SHA-256 verification of downloaded portable packages.
-            - In-place updates that preserve settings and language preferences.
-            - Separate updater helper with backup and rollback protection.
-            - Portable installation remains in its existing folder.
-
-            ## Included features
-            - Discord Rich Presence and automatic VODKA process detection.
-            - Seven supported languages.
-            - Windows system tray and startup integration.
-            - Custom GTA VI application icon.
-            - Resizable interface and readable Patch Notes.
+            ## Preserved
+            - Existing Discord Rich Presence configuration and process detection.
+            - Portable installation and settings file.
+            - SHA-256 verified OTA downloads, in-place update and rollback helper.
 
             ## Installation
             Download the Windows portable ZIP, extract it, and run gta-rp-by-sam.exe.
-            No Rust or Cargo installation is required.
+            No Rust, Cargo or Qt installation is required.
 
             Platform: Windows 10 / Windows 11.
             Runs with VODKA 0.8.1.
-          files: release/GTA-RP-by-Sam-v0.4.1-portable.zip
+          files: release/GTA-RP-by-Sam-v0.4.2-portable.zip
