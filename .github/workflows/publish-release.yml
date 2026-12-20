@@ -1,4 +1,4 @@
-name: Publish v0.4.0 release
+name: Publish v0.4.1 release
 
 on:
   workflow_dispatch:
@@ -24,23 +24,23 @@ jobs:
       - name: Assemble portable package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.0/config | Out-Null
-          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.0/
-          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.0/
-          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.0/
-          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.0/config/
-          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.0 -DestinationPath release/GTA-RP-by-Sam-v0.4.0-portable.zip
+          New-Item -ItemType Directory -Force release/GTA-RP-by-Sam-v0.4.1/config | Out-Null
+          Copy-Item target/release/gta-rp-by-sam.exe release/GTA-RP-by-Sam-v0.4.1/
+          Copy-Item target/release/gta-rp-updater.exe release/GTA-RP-by-Sam-v0.4.1/
+          Copy-Item icon.ico release/GTA-RP-by-Sam-v0.4.1/
+          Copy-Item config/settings.json release/GTA-RP-by-Sam-v0.4.1/config/
+          Compress-Archive -Path release/GTA-RP-by-Sam-v0.4.1 -DestinationPath release/GTA-RP-by-Sam-v0.4.1-portable.zip
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.0
-          name: GTA RP by Sam v0.4.0
+          tag_name: v0.4.1
+          name: GTA RP by Sam v0.4.1
           target_commitish: main
           draft: false
           prerelease: false
           generate_release_notes: true
           body: |
-            GTA RP by Sam — v0.4.0
+            GTA RP by Sam — v0.4.1
 
             ## GitHub OTA updater
 
@@ -64,4 +64,4 @@ jobs:
 
             Platform: Windows 10 / Windows 11.
             Runs with VODKA 0.8.1.
-          files: release/GTA-RP-by-Sam-v0.4.0-portable.zip
+          files: release/GTA-RP-by-Sam-v0.4.1-portable.zip

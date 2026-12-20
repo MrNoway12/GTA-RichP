@@ -4,13 +4,13 @@
 
 GTA RP by Sam is an independent companion application that displays your GTA VI gaming activity through Discord Rich Presence. It detects the VODKA process and provides a clean, multilingual interface.
 
-## Current Version: v0.4.0
+## Current Version: v0.4.1
 
-v0.4.0 introduces an in-app updater that checks the latest published stable GitHub release, offers the update, verifies the downloaded portable package using its SHA-256 digest, and installs it in the existing application folder. Settings and language preferences are preserved. The updater includes rollback protection if installation or restart fails.
+v0.4.1 improves the Presence page layout and keeps the v0.4.0 in-app updater that checks the latest published stable GitHub release, offers the update, verifies the downloaded portable package using its SHA-256 digest, and installs it in the existing application folder. Settings and language preferences are preserved. The updater includes rollback protection if installation or restart fails.
 
 Updates are checked automatically at startup. You can also check manually from Settings. The updater only installs published stable releases; prereleases and drafts are ignored.
 
-**v0.4.0 is now the main development and release line.** The v0.3.5-hotfix1 release is superseded.
+**v0.4.1 is now the main development and release line.** The v0.3.5-hotfix1 release is superseded.
 
 ## Features
 
@@ -24,6 +24,7 @@ Updates are checked automatically at startup. You can also check manually from S
 - Resizable dark-themed interface.
 - Readable, scrollable Patch Notes.
 - v0.4.0: GitHub-based update checks, verified portable downloads, in-place installation and rollback handling.
+- v0.4.1: Improved Presence panel spacing so the Leonida state and presence status badge fit inside the card.
 
 ## Building on Windows
 
@@ -52,6 +53,7 @@ The GitHub Actions Windows workflow runs the Rust test suite, builds both binari
 | v0.3.5 | Redesigned Patch Notes with larger text and translations. |
 | v0.3.5-hotfix1 | Improved Patch Notes scrolling and reduced flickering. |
 | v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
+| v0.4.1 | Improved Presence panel layout and spacing. |
 
 ## Credits
 
