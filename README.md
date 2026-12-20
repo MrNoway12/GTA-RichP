@@ -4,13 +4,13 @@
 
 GTA RP by Sam is an independent companion application that displays your GTA VI gaming activity through Discord Rich Presence. It detects the VODKA process and provides a clean, multilingual interface.
 
-## Current Development Version: v0.4.0
+## Current Version: v0.4.0
 
 v0.4.0 introduces an in-app updater that checks the latest published stable GitHub release, offers the update, verifies the downloaded portable package using its SHA-256 digest, and installs it in the existing application folder. Settings and language preferences are preserved. The updater includes rollback protection if installation or restart fails.
 
 Updates are checked automatically at startup. You can also check manually from Settings. The updater only installs published stable releases; prereleases and drafts are ignored.
 
-**Important:** v0.4.0 is under development on the `v0.4.0-ota-dev` branch. The current stable release remains **v0.3.5-hotfix1**. Do not treat this development branch as a production release until testing is complete.
+**v0.4.0 is now the main development and release line.** The v0.3.5-hotfix1 release is superseded.
 
 ## Features
 
@@ -33,7 +33,7 @@ Requirements:
 
 Run `build-release.bat`. The script builds both application binaries and assembles a portable folder and ZIP under the release output directory. The portable package contains the main application, updater helper, icon and settings configuration.
 
-The GitHub Actions Windows workflow also runs the Rust test suite, builds both binaries and uploads a portable ZIP artifact.
+The GitHub Actions Windows workflow runs the Rust test suite, builds both binaries and uploads a portable ZIP artifact.
 
 ## Release History
 
