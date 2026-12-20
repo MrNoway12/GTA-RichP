@@ -1,7 +1,7 @@
-GTA RP by Sam — v0.4.0
+GTA RP by Sam — v0.4.1
 
 PORTABLE BUILD
-1. Download and extract the v0.4.0 portable ZIP.
+1. Download and extract the v0.4.1 portable ZIP.
 2. Keep gta-rp-by-sam.exe, gta-rp-updater.exe, icon.ico and the config folder together.
 3. Run gta-rp-by-sam.exe.
 
