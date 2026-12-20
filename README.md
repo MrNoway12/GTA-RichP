@@ -33,6 +33,23 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Patch Notes and release history.
 - GitHub update checks, verified portable downloads, in-place installation and rollback handling.
 
+## Roadmap
+
+The roadmap below records the current development direction. Planned features and version scope may evolve as implementation and testing progress.
+
+| Version | Focus | Planned work |
+|---|---|---|
+| **v0.4.3** | GUI polish | Clean up the dashboard; improve spacing, alignment, typography, buttons, cards and navigation; fix layout issues across all seven languages; improve window resizing; resolve remaining GUI bugs. |
+| **v0.4.4** | Update channel selector | Add a compact selector at the bottom of the sidebar for **Stable**, **Beta** and **Older versions**. Stable remains the default. Clearly identify beta builds, show version numbers and release dates for older versions, preserve user settings when changing versions, and add compatibility checks and rollback protection. |
+| **v0.5.0** | Custom Rich Presence | Add configurable status text, details and state; custom presence images where supported; multiple presence profiles; a live preview; and the ability to save and load configurations. |
+
+### Update channel behaviour planned for v0.4.4
+
+- **Stable:** latest official release; selected by default.
+- **Beta:** preview builds for users who opt in, clearly marked as testing versions.
+- **Older versions:** browse available previous releases and select a version to install.
+- Switching channels or versions should not silently downgrade the app. The selected channel should control which releases are considered for updates, with compatibility checks and rollback safeguards.
+
 ## Building on Windows
 
 The v0.4.2 application uses a Qt 6 frontend and a Rust backend/updater.
