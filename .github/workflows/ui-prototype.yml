@@ -1,0 +1,30 @@
+name: C++ Qt UI prototype
+
+on:
+  push:
+    branches:
+      - ui-prototype-cpp-qt
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ui-prototype-cpp-qt/**"
+      - ".github/workflows/ui-prototype.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.2"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: ""
+      - name: Configure
+        run: cmake -S ui-prototype-cpp-qt -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+      - name: Build
+        run: cmake --build build-ui --config Release
