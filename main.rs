@@ -206,7 +206,8 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
   let saved=winapi::um::wingdi::SaveDC(h);
   winapi::um::wingdi::IntersectClipRect(h,left+1,top+1,right-1,bottom-1);
   let max_scroll=(13*119+14-(bottom-top-8)).max(0); let offset=NOTES_SCROLL.load(Ordering::Relaxed).min(max_scroll);
-  let entries:[(&str,&str,&str);12]=[
+  let entries:[(&str,&str,&str);13]=[
+   ("v0.4.0","OVER-THE-AIR UPDATER","Automatic update checks, verified downloads, and safer installation."),
    ("v0.3.5-hotfix1","SCROLL FLICKER FIX","Double-buffered rendering and non-erasing redraws for smoother scrolling and reduced flashing."),
    ("v0.3.5","PATCH NOTES REDESIGN","Cleaner release cards, larger and more readable text, scrolling history, and patch notes translated into all seven supported languages."),
    ("v0.3.4-hotfix1","TRAY ICON FIX","Custom GTA VI logo for the Windows notification area and application icon."),
