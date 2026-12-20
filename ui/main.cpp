@@ -1,0 +1,299 @@
+#include <QApplication>
+#include <QMainWindow>
+#include <QWidget>
+#include <QFrame>
+#include <QLabel>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QStackedWidget>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QTimer>
+#include <QTcpSocket>
+#include <QProcess>
+#include <QSystemTrayIcon>
+#include <QMenu>
+#include <QCloseEvent>
+#include <QMessageBox>
+#include <QDateTime>
+#include <QStyle>
+#include <QFileInfo>
+#include <QDir>
+#include <QCoreApplication>
+
+namespace {
+const QString accent = "#35D6C5";
+const QStringList languages = {"English","Français","Español","Deutsch","Русский","中文","日本語"};
+QString translated(int language, const QString &source) {
+    static const QHash<QString, QStringList> words = {
+        {"Home",{"Home","Accueil","Inicio","Startseite","Главная","主页","ホーム"}},
+        {"Presence",{"Presence","Présence","Presencia","Präsenz","Присутствие","状态","プレゼンス"}},
+        {"Settings",{"Settings","Paramètres","Ajustes","Einstellungen","Настройки","设置","設定"}},
+        {"Patch notes",{"Patch notes","Notes de version","Notas de versión","Versionshinweise","Примечания","更新日志","更新履歴"}},
+        {"Welcome back.",{"Welcome back.","Content de vous revoir.","¡Qué bueno verte!","Willkommen zurück.","С возвращением.","欢迎回来。","おかえりなさい。"}},
+        {"Your session status and Discord presence at a glance.",{"Your session status and Discord presence at a glance.","L’état de votre session et votre présence Discord en un coup d’œil.","El estado de tu sesión y presencia de Discord de un vistazo.","Sitzungsstatus und Discord-Präsenz auf einen Blick.","Статус сессии и Discord одним взглядом。","一览会话状态和 Discord 状态。","セッションとDiscordの状態をひと目で確認。"}},
+        {"GAME SESSION",{"GAME SESSION","SESSION DE JEU","SESIÓN DE JUEGO","SPIELSITZUNG","ИГРОВАЯ СЕССИЯ","游戏会话","ゲームセッション"}},
+        {"PROCESS STATUS",{"PROCESS STATUS","ÉTAT DU PROCESSUS","ESTADO DEL PROCESO","PROZESSSTATUS","СТАТУС ПРОЦЕССА","进程状态","プロセス状態"}},
+        {"DISCORD RICH PRESENCE",{"DISCORD RICH PRESENCE","PRÉSENCE DISCORD","PRESENCIA DE DISCORD","DISCORD-PRÄSENZ","СТАТУС DISCORD","Discord 状态","Discordプレゼンス"}},
+        {"Not detected",{"Not detected","Non détecté","No detectado","Nicht erkannt","Не обнаружено","未检测到","未検出"}},
+        {"Waiting for Discord desktop",{"Waiting for Discord desktop","En attente de Discord","Esperando a Discord","Warte auf Discord","Ожидание Discord","等待 Discord","Discord待機中"}},
+        {"Pause presence",{"Pause presence","Mettre en pause","Pausar presencia","Präsenz pausieren","Приостановить","暂停状态","一時停止"}},
+        {"Resume presence",{"Resume presence","Reprendre","Reanudar presencia","Präsenz fortsetzen","Возобновить","恢复状态","再開"}},
+        {"Presence enabled",{"Presence enabled","Présence activée","Presencia activada","Präsenz aktiviert","Статус включён","状态已启用","プレゼンス有効"}},
+        {"Presence paused",{"Presence paused","Présence en pause","Presencia pausada","Präsenz pausiert","Статус приостановлен","状态已暂停","プレゼンス一時停止"}},
+        {"Preferences",{"Preferences","Préférences","Preferencias","Einstellungen","Параметры","偏好设置","設定"}},
+        {"Language",{"Language","Langue","Idioma","Sprache","Язык","语言","言語"}},
+        {"Choose the language used throughout the app.",{"Choose the language used throughout the app.","Choisissez la langue de l’application.","Elige el idioma de la aplicación.","Wählen Sie die Sprache der Anwendung.","Выберите язык приложения.","选择应用程序语言。","アプリの表示言語を選択します。"}},
+        {"Start with Windows",{"Start with Windows","Démarrer avec Windows","Iniciar con Windows","Mit Windows starten","Запускать с Windows","随 Windows 启动","Windows起動時に実行"}},
+        {"Check for updates",{"Check for updates","Rechercher des mises à jour","Buscar actualizaciones","Nach Updates suchen","Проверить обновления","检查更新","更新を確認"}},
+        {"Check what Discord displays while VODKA is running.",{"Control what Discord displays while VODKA is running.","Contrôlez ce que Discord affiche lorsque VODKA fonctionne.","Controla lo que muestra Discord mientras VODKA está en ejecución.","Steuere die Discord-Anzeige, während VODKA läuft.","Управляйте отображением Discord во время работы VODKA.","控制 VODKA 运行时 Discord 显示的内容。","VODKA実行中にDiscordに表示する内容を管理します。"}},
+        {"What's new",{"What's new","Nouveautés","Novedades","Neuigkeiten","Что нового","更新内容","更新内容"}},
+        {"APP READY",{"APP READY","APPLICATION PRÊTE","APLICACIÓN LISTA","APP BEREIT","ПРИЛОЖЕНИЕ ГОТОВО","应用已就绪","アプリ準備完了"}},
+        {"Waiting for game",{"Waiting for game","En attente du jeu","Esperando al juego","Warte auf Spiel","Ожидание игры","等待游戏","ゲーム待機中"}},
+        {"Game detected",{"Game detected","Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
+        {"Session monitoring active",{"Session monitoring active","Surveillance de session active","Supervisión de sesión activa","Sitzungsüberwachung aktiv","Мониторинг активен","会话监控已启动","セッション監視中"}},
+        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}}
+    };
+    const int index = qBound(0, language, 6);
+    return words.contains(source) ? words.value(source).value(index, source) : source;
+}
+QLabel *label(const QString &text, const QString &style = {}) {
+    auto *w = new QLabel(text); w->setStyleSheet(style); w->setWordWrap(true); return w;
+}
+QFrame *card() {
+    auto *w = new QFrame; w->setObjectName("card");
+    w->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred); return w;
+}
+QPushButton *action(const QString &text, bool primary = false) {
+    auto *b = new QPushButton(text); b->setCursor(Qt::PointingHandCursor);
+    b->setProperty("primary", primary); return b;
+}
+}
+
+class Window final : public QMainWindow {
+    QStackedWidget *pages{};
+    QList<QPushButton*> nav;
+    QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};
+    QPushButton *presenceToggle{};
+    QComboBox *languageCombo{};
+    QCheckBox *startupCheck{};
+    QSystemTrayIcon *tray{};
+    QTimer pollTimer;
+    int language = 0;
+    bool backendStarted = false;
+    bool exiting = false;
+    qint64 startedAt = 0;
+
+    QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
+        QTcpSocket socket;
+        socket.connectToHost(QHostAddress::LocalHost, 39142);
+        if (!socket.waitForConnected(250)) return {};
+        QJsonObject payload{{"command",command}};
+        if (!value.isUndefined()) payload.insert("value",value);
+        socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
+        if (!socket.waitForBytesWritten(500) || !socket.waitForReadyRead(1000)) return {};
+        return QJsonDocument::fromJson(socket.readAll()).object();
+    }
+    bool startBackend() {
+        if (request("get_state").value("ok").toBool()) return true;
+        const QString backend = QDir(QCoreApplication::applicationDirPath()).filePath("gta-rp-backend.exe");
+        if (!QFileInfo::exists(backend)) {
+            QMessageBox::critical(this,"GTA RP by Sam","The backend file gta-rp-backend.exe is missing.");
+            return false;
+        }
+        backendStarted = QProcess::startDetached(backend,{"--backend-service"},QCoreApplication::applicationDirPath());
+        if (!backendStarted) return false;
+        for (int i=0;i<30;i++) {
+            QThread::msleep(100);
+            if (request("get_state").value("ok").toBool()) return true;
+        }
+        QMessageBox::critical(this,"GTA RP by Sam","The background service could not be started.");
+        return false;
+    }
+    void applyState() {
+        const auto response = request("get_state");
+        if (!response.value("ok").toBool()) return;
+        const auto s = response.value("data").toObject();
+        const bool running = s.value("game_running").toBool();
+        const bool connected = s.value("discord_connected").toBool();
+        const bool enabled = s.value("presence_enabled").toBool();
+        startedAt = s.value("started_at").toVariant().toLongLong();
+        if (heroState) heroState->setText(tr(running ? "Game detected" : "Waiting for game"));
+        if (gameState) gameState->setText(running ? tr("Session monitoring active") : tr("Not detected"));
+        if (discordState) discordState->setText(connected ? "Connected / Live" : tr("Waiting for Discord desktop"));
+        if (presenceBadge) presenceBadge->setText(enabled ? tr("Presence enabled") : tr("Presence paused"));
+        if (presenceToggle) presenceToggle->setText(enabled ? tr("Pause presence") : tr("Resume presence"));
+        if (startupCheck && startupCheck->isChecked()!=s.value("start_with_windows").toBool()) {
+            startupCheck->blockSignals(true); startupCheck->setChecked(s.value("start_with_windows").toBool()); startupCheck->blockSignals(false);
+        }
+        if (elapsed && startedAt > 0) {
+            const qint64 seconds = QDateTime::currentSecsSinceEpoch() - startedAt;
+            elapsed->setText("Elapsed time  ·  " + QTime(0,0).addSecs(seconds).toString("hh:mm:ss"));
+        } else if (elapsed) elapsed->setText("Elapsed time  ·  00:00:00");
+    }
+    void selectPage(int index) {
+        pages->setCurrentIndex(index);
+        for (int i=0;i<nav.size();++i) {
+            nav[i]->setProperty("active",i==index);
+            nav[i]->style()->unpolish(nav[i]); nav[i]->style()->polish(nav[i]);
+        }
+    }
+    QWidget *makeHome() {
+        auto *page=new QWidget; auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28); root->setSpacing(22);
+        root->addWidget(label("OVERVIEW  /  YOUR GTA VI COMPANION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        auto *heading=new QHBoxLayout; auto *titles=new QVBoxLayout;
+        titles->addWidget(label(tr("Welcome back."),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        titles->addWidget(label(tr("Your session status and Discord presence at a glance."),"font-size:13px;color:#8FA4AD;"));
+        heading->addLayout(titles); heading->addStretch();
+        auto *ready=new QLabel(tr("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
+        auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
+        auto *top=new QHBoxLayout; top->addWidget(label(tr("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
+        heroState=new QLabel(tr("Waiting for game")); heroState->setObjectName("mutedPill"); top->addWidget(heroState); hl->addLayout(top);
+        hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
+        hl->addWidget(label(tr("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
+        auto *row=new QHBoxLayout; row->setSpacing(16);
+        auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
+        gl->addWidget(label(tr("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        gl->addWidget(label("VODKA.EXE","font-size:18px;font-weight:650;color:#F2F7F8;"));
+        gameState=label(tr("Not detected"),"font-size:12px;color:#9CAFB6;"); gl->addWidget(gameState);
+        auto *discord=card(); auto *dl=new QVBoxLayout(discord); dl->setContentsMargins(22,20,22,20); dl->setSpacing(10);
+        dl->addWidget(label(tr("DISCORD RICH PRESENCE"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        dl->addWidget(label("Discord connection","font-size:18px;font-weight:650;color:#F2F7F8;"));
+        discordState=label(tr("Waiting for Discord desktop"),"font-size:12px;color:#9CAFB6;"); dl->addWidget(discordState);
+        row->addWidget(game); row->addWidget(discord); root->addLayout(row);
+        auto *bottom=card(); auto *bl=new QHBoxLayout(bottom); bl->setContentsMargins(22,16,22,16);
+        auto *copy=new QVBoxLayout; copy->addWidget(label("PRESENCE CONTROL","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        copy->addWidget(label("Your Discord status is ready when the game launches.","font-size:12px;color:#B4C4C9;"));
+        bl->addLayout(copy); bl->addStretch(); presenceBadge=new QLabel(tr("Presence enabled")); presenceBadge->setObjectName("livePill"); bl->addWidget(presenceBadge);
+        root->addWidget(bottom); root->addStretch(); root->addWidget(label("GTA RP BY SAM     •     STANDALONE COMPANION","font-size:9px;color:#607780;letter-spacing:1.2px;"));
+        return page;
+    }
+    QWidget *makePresence() {
+        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
+        l->addWidget(label("PRESENCE  /  DISCORD","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        l->addWidget(label("Rich Presence","font-size:29px;font-weight:700;color:#F2F7F8;"));
+        l->addWidget(label(tr("Check what Discord displays while VODKA is running."),"font-size:13px;color:#8FA4AD;"));
+        auto *preview=card(); auto *pl=new QVBoxLayout(preview); pl->setContentsMargins(24,22,24,22); pl->setSpacing(12);
+        pl->addWidget(label("PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        pl->addWidget(label("Grand Theft Auto VI","font-size:20px;font-weight:650;color:#F2F7F8;"));
+        pl->addWidget(label("Playing Grand Theft Auto VI  ·  Exploring Leonida","font-size:13px;color:#B4C4C9;"));
+        elapsed=label("Elapsed time  ·  00:00:00","font-size:11px;color:#7F969F;"); pl->addWidget(elapsed); l->addWidget(preview);
+        auto *controls=card(); auto *cl=new QHBoxLayout(controls); cl->setContentsMargins(22,18,22,18);
+        auto *desc=new QVBoxLayout; desc->addWidget(label("Presence status","font-size:14px;font-weight:600;color:#F2F7F8;"));
+        desc->addWidget(label("Pause or resume the Discord activity display.","font-size:12px;color:#8FA4AD;"));
+        cl->addLayout(desc); cl->addStretch(); presenceToggle=action(tr("Pause presence"),true); cl->addWidget(presenceToggle);
+        connect(presenceToggle,&QPushButton::clicked,this,[this]{auto r=request("toggle_presence");if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());applyState();});
+        l->addWidget(controls); l->addStretch(); return page;
+    }
+    QWidget *makeSettings() {
+        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
+        l->addWidget(label("SETTINGS  /  APPLICATION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        l->addWidget(label(tr("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        auto *c=card(); auto *cl=new QVBoxLayout(c); cl->setContentsMargins(22,20,22,20); cl->setSpacing(16);
+        auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
+        ll->addWidget(label(tr("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
+        ll->addWidget(label(tr("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
+        lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
+        startupCheck=new QCheckBox(tr("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
+        auto *updates=action(tr("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
+        connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
+            auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
+            else {language=index; QMessageBox::information(this,"GTA RP by Sam","Language preference saved. Some labels update after restarting the application.");}
+        });
+        connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){auto r=request("set_startup",enabled);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());});
+        connect(updates,&QPushButton::clicked,this,[this]{
+            auto r=request("check_update");
+            if(!r.value("ok").toBool()){QMessageBox::warning(this,"Update check failed",r.value("error").toString());return;}
+            auto d=r.value("data").toObject();
+            if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RP by Sam","You're already using the latest version.");return;}
+            if(QMessageBox::question(this,"Update available","Version "+d.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
+                auto installed=request("install_update");
+                if(installed.value("ok").toBool())QMessageBox::information(this,"GTA RP by Sam",installed.value("data").toObject().value("message").toString());
+                else QMessageBox::critical(this,"Update failed",installed.value("error").toString());
+            }
+        });
+        l->addWidget(c); l->addStretch(); return page;
+    }
+    QWidget *makeNotes() {
+        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(14);
+        l->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        l->addWidget(label(tr("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        const QList<QPair<QString,QString>> notes={
+            {"v0.4.2  ·  Qt interface","New modern interface connected to the existing Rust service. Live process and Discord status, working controls, settings, system startup, tray support and integrated OTA updates."},
+            {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
+            {"v0.4.0  ·  In-app updates","Added GitHub update checks, verified downloads, in-place installation and rollback handling."},
+            {"v0.3.5  ·  Patch notes","Redesigned release notes with clearer cards, improved readability and translated history."},
+            {"v0.3.4  ·  Multilingual support","Added seven languages with instant switching and saved preferences."},
+            {"v0.3.3  ·  Startup and tray","Added Windows startup option and system tray behaviour."},
+            {"v0.3.1  ·  Interface redesign","Cleaner VODKA-inspired interface and custom navigation."},
+            {"v0.3.0  ·  Standalone GUI","New branding, standalone graphical interface and automatic VODKA process detection."},
+            {"v0.2  ·  First graphical interface","Introduced the Windows desktop interface."},
+            {"v0.1  ·  Initial release","First Discord Rich Presence implementation."}
+        };
+        for(const auto &entry:notes){auto *c=card();auto *cl=new QVBoxLayout(c);cl->setContentsMargins(20,14,20,14);cl->setSpacing(6);
+            cl->addWidget(label(entry.first,"font-size:13px;font-weight:700;color:#35D6C5;"));cl->addWidget(label(entry.second,"font-size:12px;color:#A9BBC1;"));l->addWidget(c);}
+        l->addStretch(); return page;
+    }
+    void setupTray() {
+        tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
+        auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RP by Sam"); auto *quit=menu->addAction("Exit");
+        connect(open,&QAction::triggered,this,[this]{show();raise();activateWindow();});
+        connect(quit,&QAction::triggered,this,[this]{exiting=true;request("shutdown");qApp->quit();});
+        tray->setContextMenu(menu);tray->setToolTip("GTA RP by Sam");tray->show();
+        connect(tray,&QSystemTrayIcon::activated,this,[this](QSystemTrayIcon::ActivationReason reason){if(reason==QSystemTrayIcon::Trigger){show();raise();activateWindow();}});
+    }
+protected:
+    void closeEvent(QCloseEvent *event) override {
+        if(!exiting && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RP by Sam","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
+        else event->accept();
+    }
+public:
+    Window() {
+        setWindowTitle("GTA RP by Sam");setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
+        resize(1120,760);setMinimumSize(900,650);
+        if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
+        auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
+        auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
+        auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
+        auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
+        auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
+        brandText->addWidget(label("BY SAM  /  v0.4.2","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
+        sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
+        pages=new QStackedWidget;const QStringList names={tr("Home"),tr("Presence"),tr("Settings"),tr("Patch notes")};
+        for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
+        sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
+        st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
+        auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
+        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());
+        outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
+        setStyleSheet(R"(
+            QMainWindow,QWidget { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }
+            #sidebar { background:#0D171E; border-right:1px solid #1D3039; }
+            #brandMark { background:#173B40; border:1px solid #286C6C; border-radius:12px; color:#42E0CE; font-size:22px; font-weight:800; }
+            #navButton { text-align:left; padding:12px 13px; border:0; border-radius:8px; color:#91A5AD; font-size:12px; font-weight:600; background:transparent; }
+            #navButton:hover { background:#14242D; color:#EAF1F3; }
+            #navButton[active="true"] { background:#17343A; color:#4AE0D0; border-left:3px solid #35D6C5; padding-left:10px; }
+            #sidebarStatus { background:#111F27; border:1px solid #203640; border-radius:10px; }
+            #card { background:#111E26; border:1px solid #20343E; border-radius:13px; }
+            #livePill { background:#153B35; color:#62E0B8; border:1px solid #245C4D; border-radius:10px; padding:7px 10px; font-size:9px; font-weight:700; letter-spacing:1px; }
+            #mutedPill { background:#1A2B33; color:#9EB1B8; border:1px solid #2B414B; border-radius:10px; padding:7px 10px; font-size:9px; font-weight:700; letter-spacing:1px; }
+            QPushButton { background:#1A2B34; color:#C8D6DA; border:1px solid #2A414B; border-radius:8px; padding:10px 15px; font-size:11px; font-weight:650; }
+            QPushButton:hover { background:#223B44; border-color:#3D6B70; }
+            QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
+            QComboBox { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:8px; }
+            QCheckBox { spacing:10px; }
+            QCheckBox::indicator { width:17px; height:17px; }
+        )");
+        setupTray();
+        connect(&pollTimer,&QTimer::timeout,this,[this]{applyState();});pollTimer.start(1000);applyState();
+        auto initial=request("get_state");if(initial.value("ok").toBool()){language=initial.value("data").toObject().value("language").toInt();languageCombo->setCurrentIndex(language);}
+    }
+};
+
+int main(int argc,char **argv) {
+    QApplication app(argc,argv);app.setApplicationName("GTA RP by Sam");app.setQuitOnLastWindowClosed(false);
+    Window window;window.show();return app.exec();
+}
