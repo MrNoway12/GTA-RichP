@@ -1,40 +1,50 @@
 # GTA RP by Sam
 
-**A lightweight Discord Rich Presence companion for GTA VI on Windows.**
+**A standalone Discord Rich Presence companion for GTA VI on Windows.**
 
-GTA RP by Sam is an independent companion application that displays your GTA VI gaming activity through Discord Rich Presence. It detects the VODKA process and provides a clean, multilingual interface.
+GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current Version: v0.4.1
+## Current development version: v0.4.2 (preview)
 
-v0.4.1 improves the Presence page layout and keeps the v0.4.0 in-app updater that checks the latest published stable GitHub release, offers the update, verifies the downloaded portable package using its SHA-256 digest, and installs it in the existing application folder. Settings and language preferences are preserved. The updater includes rollback protection if installation or restart fails.
+**v0.4.2 is in preview and has not been released.** The production release remains v0.4.1 until the new interface and update flow have been tested and approved.
 
-Updates are checked automatically at startup. You can also check manually from Settings. The updater only installs published stable releases; prereleases and drafts are ignored.
+### What's new in v0.4.2
 
-**v0.4.1 is now the main development and release line.** The v0.3.5-hotfix1 release is superseded.
+- Complete interface redesign using Qt 6.
+- Live VODKA process detection and Discord Rich Presence status.
+- Working pause and resume controls.
+- Seven languages: English, French, Spanish, German, Russian, Chinese and Japanese, with saved preference.
+- Windows startup integration and system tray behaviour.
+- Integrated GitHub stable-release update checks and installation.
+- Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
+- Windows GUI application mode, so the app does not open an unwanted console window.
+
+The v0.4.2 preview is distributed as a portable ZIP through the GitHub Actions artifact on the [v0.4.2 integration pull request](https://github.com/SamLaStreet/GTA-RP-by-Sam/pull/4). Extract the ZIP and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required to run the portable build.
 
 ## Features
 
 - Discord Rich Presence integration.
 - Automatic VODKA process detection.
-- Seven supported languages: English, French, Spanish, German, Russian, Chinese and Japanese.
-- Instant language switching with saved preferences.
-- Custom GTA VI application and system tray icons.
-- Minimize to system tray; left-click to reopen and right-click for Exit.
-- Windows startup option.
-- Resizable dark-themed interface.
-- Readable, scrollable Patch Notes.
-- v0.4.0: GitHub-based update checks, verified portable downloads, in-place installation and rollback handling.
-- v0.4.1: Improved Presence panel spacing so the Leonida state and presence status badge fit inside the card.
+- Seven supported languages with saved preferences.
+- Custom GTA VI application and system tray icon.
+- Close to tray; left-click the tray icon to reopen and use the tray menu to exit.
+- Optional launch with Windows.
+- Dark, resizable Qt interface.
+- Patch Notes and release history.
+- GitHub update checks, verified portable downloads, in-place installation and rollback handling.
 
 ## Building on Windows
 
+The v0.4.2 application uses a Qt 6 frontend and a Rust backend/updater.
+
 Requirements:
 - Windows 10 or Windows 11.
-- Rust toolchain installed.
+- Rust stable toolchain.
+- CMake 3.21 or newer.
+- Qt 6.8.2 for MSVC 2022 x64.
+- Visual Studio 2022 C++ build tools.
 
-Run `build-release.bat`. The script builds both application binaries and assembles a portable folder and ZIP under the release output directory. The portable package contains the main application, updater helper, icon and settings configuration.
-
-The GitHub Actions Windows workflow runs the Rust test suite, builds both binaries and uploads a portable ZIP artifact.
+The GitHub Actions Windows workflow runs the Rust tests, builds the backend and updater, configures and builds the Qt frontend, bundles the Qt runtime, and uploads a portable ZIP artifact.
 
 ## Release History
 
@@ -54,6 +64,7 @@ The GitHub Actions Windows workflow runs the Rust test suite, builds both binari
 | v0.3.5-hotfix1 | Improved Patch Notes scrolling and reduced flickering. |
 | v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
 | v0.4.1 | Improved Presence panel layout and spacing. |
+| v0.4.2 (preview) | Qt 6 interface, connected Rust backend, updated controls and settings, and full-package OTA installer. |
 
 ## Credits
 
