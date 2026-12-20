@@ -15,6 +15,8 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use sysinfo::System;
+use winreg::enums::HKEY_CURRENT_USER;
+use winreg::RegKey;
 
 const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
@@ -60,8 +62,10 @@ fn read_preferences() -> (usize, bool) {
     let language = fs::read_to_string(settings_path().unwrap_or_default()).ok()
         .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
         .and_then(|v| v.get("language").and_then(|x| x.as_u64())).unwrap_or(0).min(6) as usize;
-    let startup = Command::new("reg").args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam"])
-        .output().map(|o| o.status.success()).unwrap_or(false);
+    let startup = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
+        .and_then(|key| key.get_value::<String, _>("GTA RP by Sam"))
+        .is_ok();
     (language, startup)
 }
 fn save_language(index: usize) -> Result<(), String> {
@@ -74,30 +78,33 @@ fn save_language(index: usize) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 fn set_startup(enabled: bool) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| format!("Cannot locate GTA RP executable: {e}"))?;
+    let exe = std::env::current_exe()
+        .map_err(|e| format!("Cannot locate GTA RP executable: {e}"))?;
     let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("gta-rp-by-sam.exe");
-    if enabled && !app.is_file() {
-        return Err(format!("Cannot enable Start with Windows because the application was not found: {}", app.display()));
-    }
-    let result = if enabled {
-        Command::new("reg")
-            .args(["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/t", "REG_SZ", "/d"])
-            .arg(format!("\"{}\"", app.display()))
-            .arg("/f")
-            .output()
+    let run_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+
+    if enabled {
+        if !app.is_file() {
+            return Err(format!("Cannot enable Start with Windows because the application was not found: {}", app.display()));
+        }
+        let (key, _) = hkcu.create_subkey(run_key)
+            .map_err(|e| format!("Cannot open the Windows startup registry key: {e}"))?;
+        let command = format!("\\\"{}\\\"", app.display());
+        key.set_value("GTA RP by Sam", &command)
+            .map_err(|e| format!("Windows could not save the startup entry: {e}"))?;
     } else {
-        Command::new("reg")
-            .args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/f"])
-            .output()
-    }.map_err(|e| format!("Could not run Windows Registry command: {e}"))?;
-    if result.status.success() { return Ok(()); }
-    let stdout = String::from_utf8_lossy(&result.stdout).trim().to_string();
-    let stderr = String::from_utf8_lossy(&result.stderr).trim().to_string();
-    let details = if !stderr.is_empty() { stderr } else if !stdout.is_empty() { stdout } else { "Windows returned no error details.".to_string() };
-    if !enabled && (details.to_ascii_lowercase().contains("unable to find") || details.to_ascii_lowercase().contains("cannot find")) {
-        return Ok(());
+        match hkcu.open_subkey_with_flags(run_key, winreg::enums::KEY_SET_VALUE) {
+            Ok(key) => match key.delete_value("GTA RP by Sam") {
+                Ok(()) => {},
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+                Err(error) => return Err(format!("Windows could not remove the startup entry: {error}")),
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+            Err(error) => return Err(format!("Cannot open the Windows startup registry key: {error}")),
+        }
     }
-    Err(format!("Windows could not {} the startup entry (exit code {}). {details}", if enabled { "create" } else { "remove" }, result.status.code().map(|c| c.to_string()).unwrap_or_else(|| "unknown".into())))
+    Ok(())
 }
 fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
     thread::spawn(move || {
