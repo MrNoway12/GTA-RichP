@@ -48,6 +48,10 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<(), String> {
 }
 
 fn install(install_dir: &Path, archive: &Path) -> Result<(), String> {
+    if !install_dir.join("config/settings.json").is_file() {
+        return Err("The existing config/settings.json is missing; update was stopped.".into());
+    }
+
     let staging = install_dir.join(".gta-rp-update-staging");
     let backup = install_dir.join(".gta-rp-update-backup");
     let _ = fs::remove_dir_all(&staging);
@@ -87,10 +91,6 @@ fn install(install_dir: &Path, archive: &Path) -> Result<(), String> {
             return Err(format!("Installation failed while replacing {name}: {error}"));
         }
         replaced.push(name);
-    }
-
-    if !install_dir.join("config/settings.json").exists() {
-        return Err("The existing config/settings.json is missing; update was stopped.".into());
     }
 
     let _ = fs::remove_file(archive);
