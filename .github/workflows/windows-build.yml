@@ -1,0 +1,27 @@
+name: Windows build
+
+on:
+  push:
+    branches:
+      - main
+      - v0.4.0-ota-dev
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run tests
+        run: cargo test --release
+      - name: Build application
+        run: cargo build --release --bin gta-rp-by-sam
+      - name: Build output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/release/config | Out-Null
+          Copy-Item config/settings.json target/release/config/settings.json
+          Copy-Item icon.ico target/release/icon.ico
