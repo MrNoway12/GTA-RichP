@@ -56,7 +56,8 @@ pub fn latest_release() -> Result<ReleaseInfo, String> {
 
     let sha256 = asset.digest.as_deref()
         .and_then(|d| d.strip_prefix("sha256:"))
-        .map(|s| s.to_ascii_lowercase());
+        .map(|s| s.to_ascii_lowercase())
+        .ok_or_else(|| "GitHub did not provide a SHA-256 digest for this update package.".to_string())?;
 
     Ok(ReleaseInfo {
         tag: release.tag_name,
@@ -64,7 +65,7 @@ pub fn latest_release() -> Result<ReleaseInfo, String> {
         page_url: release.html_url,
         asset_name: asset.name.clone(),
         asset_url: asset.browser_download_url.clone(),
-        sha256,
+        sha256: Some(sha256),
     })
 }
 
