@@ -164,10 +164,11 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
    if answer!=IDYES{return;}
    let exe=match std::env::current_exe(){Ok(v)=>v,Err(_)=>return};
    let dir=match exe.parent(){Some(v)=>v.to_path_buf(),None=>return};
-   let updater=dir.join("gta-rp-updater.exe");
-   if !updater.is_file(){unsafe{MessageBoxW(window as HWND,wide("The updater helper is missing. Reinstall the portable package before updating.").as_ptr(),wide("GTA RP by Sam").as_ptr(),MB_OK|MB_ICONERROR);}return;}
    let archive=dir.join(format!(".gta-rp-update-{}.zip",release.tag.replace(|c:char|!c.is_ascii_alphanumeric(),"_")));
    if let Err(e)=ota::download_verified(&release,&archive){unsafe{MessageBoxW(window as HWND,wide(&e).as_ptr(),wide("GTA RP by Sam — Update failed").as_ptr(),MB_OK|MB_ICONERROR);}return;}
+   let helper_dir=std::env::temp_dir().join(format!("gta-rp-updater-{}",std::process::id()));
+   if let Err(e)=std::fs::create_dir_all(&helper_dir).map_err(|e|e.to_string()).and_then(|_|ota::extract_updater(&archive,&helper_dir.join("gta-rp-updater.exe"))){let _=std::fs::remove_file(&archive);unsafe{MessageBoxW(window as HWND,wide(&e).as_ptr(),wide("GTA RP by Sam — Update failed").as_ptr(),MB_OK|MB_ICONERROR);}return;}
+   let updater=helper_dir.join("gta-rp-updater.exe");
    let pid=std::process::id().to_string();
    let launched=Command::new(updater).arg(pid).arg(&dir).arg(&archive).spawn();
    if let Err(e)=launched {unsafe{MessageBoxW(window as HWND,wide(&format!("Could not start updater: {e}")).as_ptr(),wide("GTA RP by Sam").as_ptr(),MB_OK|MB_ICONERROR);}return;}
@@ -176,7 +177,7 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  }
  unsafe fn show_tray_menu(hwnd:HWND){let menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,ID_TRAY_OPEN,wide("Open GTA RP by Sam").as_ptr());AppendMenuW(menu,MF_STRING,ID_TRAY_EXIT,wide("Exit").as_ptr());let mut pt=std::mem::zeroed();GetCursorPos(&mut pt);SetForegroundWindow(hwnd);TrackPopupMenu(menu,TPM_RIGHTBUTTON,pt.x,pt.y,0,hwnd,std::ptr::null());DestroyMenu(menu);}
  unsafe extern "system" fn proc(hwnd:HWND,msg:UINT,w:WPARAM,l:LPARAM)->LRESULT{match msg{
- WM_CREATE=>{SetTimer(hwnd,TIMER,1000,None);add_tray(hwnd);0}, WM_CLOSE=>{ShowWindow(hwnd,SW_HIDE);0}, WM_TRAYICON=>{if l as UINT==WM_LBUTTONUP || l as UINT==WM_LBUTTONDBLCLK {ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);} else if l as UINT==WM_RBUTTONUP {show_tray_menu(hwnd);} 0}, WM_COMMAND=>{match (w as usize)&0xffff {ID_TRAY_OPEN=>{ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);},ID_TRAY_EXIT=>{DestroyWindow(hwnd);},_=>{}} 0}, WM_GETMINMAXINFO=>{let m=&mut *(l as *mut MINMAXINFO);m.ptMinTrackSize.x=760;m.ptMinTrackSize.y=560;0}, WM_SIZE=>{InvalidateRect(hwnd,ptr::null(),0);0}, WM_MOUSEWHEEL=>{let delta=((w>>16) as i16) as i32;let next=(NOTES_SCROLL.load(Ordering::Relaxed)-delta.signum()*72).clamp(0,520);NOTES_SCROLL.store(next,Ordering::Relaxed);InvalidateRect(hwnd,ptr::null(),0);0}, WM_TIMER=>{InvalidateRect(hwnd,ptr::null(),0);0},
+ WM_CREATE=>{SetTimer(hwnd,TIMER,1000,None);add_tray(hwnd);0}, WM_CLOSE=>{ShowWindow(hwnd,SW_HIDE);0}, WM_TRAYICON=>{if l as UINT==WM_LBUTTONUP || l as UINT==WM_LBUTTONDBLCLK {ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);} else if l as UINT==WM_RBUTTONUP {show_tray_menu(hwnd);} 0}, WM_COMMAND=>{match (w as usize)&0xffff {ID_TRAY_OPEN=>{ShowWindow(hwnd,SW_SHOW);ShowWindow(hwnd,SW_RESTORE);SetForegroundWindow(hwnd);},ID_TRAY_EXIT=>{DestroyWindow(hwnd);},_=>{}} 0}, WM_GETMINMAXINFO=>{let m=&mut *(l as *mut MINMAXINFO);m.ptMinTrackSize.x=760;m.ptMinTrackSize.y=560;0}, WM_SIZE=>{InvalidateRect(hwnd,ptr::null(),0);0}, WM_MOUSEWHEEL=>{let delta=((w>>16) as i16) as i32;let next=(NOTES_SCROLL.load(Ordering::Relaxed)-delta.signum()*72).clamp(0,640);NOTES_SCROLL.store(next,Ordering::Relaxed);InvalidateRect(hwnd,ptr::null(),0);0}, WM_TIMER=>{InvalidateRect(hwnd,ptr::null(),0);0},
  WM_LBUTTONUP=>{let x=(l as u32&0xffff) as i32;let y=((l as u32>>16)&0xffff) as i32;
  if y<76 {let mut rc:RECT=std::mem::zeroed();GetClientRect(hwnd,&mut rc);let nav_left=(rc.right*28/100).max(220);let nav_span=(rc.right-32-nav_left).max(360);let rel=x-nav_left-10;let p=if rel<0{-1}else{((rel*4)/nav_span).clamp(0,3)};if p>=0{PAGE.store(p,std::sync::atomic::Ordering::Relaxed);}}
  else if PAGE.load(Ordering::Relaxed)==0 && y>500 && x<180 {ENABLED.store(!ENABLED.load(Ordering::Relaxed),Ordering::Relaxed);}
