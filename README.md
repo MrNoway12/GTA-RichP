@@ -4,9 +4,9 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current development version: v0.4.2 (preview)
+## Current version: v0.4.2
 
-**v0.4.2 is in preview and has not been released.** The production release remains v0.4.1 until the new interface and update flow have been tested and approved.
+**v0.4.2 is the current stable release.**
 
 ### What's new in v0.4.2
 
@@ -19,7 +19,7 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 - Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
 - Windows GUI application mode, so the app does not open an unwanted console window.
 
-The v0.4.2 preview is distributed as a portable ZIP through the GitHub Actions artifact on the [v0.4.2 integration pull request](https://github.com/SamLaStreet/GTA-RP-by-Sam/pull/4). Extract the ZIP and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required to run the portable build.
+Download the Windows portable ZIP from the [latest GitHub release](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases/latest), extract it, and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required.
 
 ## Features
 
@@ -64,7 +64,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.3.5-hotfix1 | Improved Patch Notes scrolling and reduced flickering. |
 | v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
 | v0.4.1 | Improved Presence panel layout and spacing. |
-| v0.4.2 (preview) | Qt 6 interface, connected Rust backend, updated controls and settings, and full-package OTA installer. |
+| v0.4.2 | Official Qt 6 interface release, connected Rust backend, updated controls and settings, and full-package OTA installer. |
 
 ## Credits
 
