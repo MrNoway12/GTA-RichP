@@ -74,15 +74,30 @@ fn save_language(index: usize) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 fn set_startup(enabled: bool) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = std::env::current_exe().map_err(|e| format!("Cannot locate GTA RP executable: {e}"))?;
+    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("gta-rp-by-sam.exe");
+    if enabled && !app.is_file() {
+        return Err(format!("Cannot enable Start with Windows because the application was not found: {}", app.display()));
+    }
     let result = if enabled {
-        Command::new("reg").args(["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/t", "REG_SZ", "/d"])
-            .arg(format!("\"{}\" ", exe.parent().unwrap_or(&PathBuf::from(".")).join("gta-rp-by-sam.exe").display())).arg("/f").output()
+        Command::new("reg")
+            .args(["add", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/t", "REG_SZ", "/d"])
+            .arg(format!("\"{}\"", app.display()))
+            .arg("/f")
+            .output()
     } else {
-        Command::new("reg").args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/f"]).output()
-    }.map_err(|e| e.to_string())?;
-    if result.status.success() || (!enabled && String::from_utf8_lossy(&result.stderr).contains("unable to find")) { Ok(()) }
-    else { Err(String::from_utf8_lossy(&result.stderr).trim().to_string()) }
+        Command::new("reg")
+            .args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "GTA RP by Sam", "/f"])
+            .output()
+    }.map_err(|e| format!("Could not run Windows Registry command: {e}"))?;
+    if result.status.success() { return Ok(()); }
+    let stdout = String::from_utf8_lossy(&result.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&result.stderr).trim().to_string();
+    let details = if !stderr.is_empty() { stderr } else if !stdout.is_empty() { stdout } else { "Windows returned no error details.".to_string() };
+    if !enabled && (details.to_ascii_lowercase().contains("unable to find") || details.to_ascii_lowercase().contains("cannot find")) {
+        return Ok(());
+    }
+    Err(format!("Windows could not {} the startup entry (exit code {}). {details}", if enabled { "create" } else { "remove" }, result.status.code().map(|c| c.to_string()).unwrap_or_else(|| "unknown".into())))
 }
 fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
     thread::spawn(move || {
@@ -142,12 +157,16 @@ fn install_update() -> Result<String, String> {
     let dir = app_dir()?;
     let archive = dir.join(format!(".gta-rp-update-{}.zip", release.tag.replace(|c: char| !c.is_ascii_alphanumeric(), "_")));
     ota::download_verified(&release, &archive)?;
-    let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}", std::process::id()));
-    fs::create_dir_all(&helper_dir).map_err(|e| e.to_string())?;
+    let attempt = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}-{attempt}", std::process::id()));
+    fs::create_dir(&helper_dir).map_err(|e| format!("Cannot create a unique updater folder: {e}"))?;
     let helper = helper_dir.join("gta-rp-updater.exe");
-    ota::extract_updater(&archive, &helper)?;
-    Command::new(helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
-        .spawn().map_err(|e| format!("Could not start updater: {e}"))?;
+    if let Err(error) = ota::extract_updater(&archive, &helper) {
+        let _ = fs::remove_dir_all(&helper_dir);
+        return Err(error);
+    }
+    Command::new(&helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
+        .spawn().map_err(|e| format!("Could not start updater helper at {}: {e}", helper.display()))?;
     Ok(format!("Installing {}. The application will restart automatically.", release.tag))
 }
 fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {

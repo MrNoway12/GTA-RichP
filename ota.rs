@@ -84,10 +84,11 @@ pub fn extract_updater(archive_path: &std::path::Path, destination: &std::path::
         if entry.is_dir() || !name.rsplit('/').next().unwrap_or("").eq_ignore_ascii_case("gta-rp-updater.exe") {
             continue;
         }
-        let mut output = std::fs::File::create(destination)
-            .map_err(|e| format!("Cannot stage updater helper: {e}"))?;
+        let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(destination)
+            .map_err(|e| format!("Cannot create updater helper at {}: {e}", destination.display()))?;
         std::io::copy(&mut entry, &mut output)
             .map_err(|e| format!("Cannot extract updater helper: {e}"))?;
+        output.sync_all().map_err(|e| format!("Cannot finish writing updater helper: {e}"))?;
         return Ok(());
     }
     Err("The update package does not contain gta-rp-updater.exe.".into())

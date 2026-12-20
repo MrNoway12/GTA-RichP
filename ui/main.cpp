@@ -108,12 +108,14 @@ class Window final : public QMainWindow {
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
         socket.connectToHost(QHostAddress::LocalHost, 39142);
-        if (!socket.waitForConnected(250)) return {};
+        if (!socket.waitForConnected(1000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
-        if (!socket.waitForBytesWritten(500) || !socket.waitForReadyRead(1000)) return {};
-        return QJsonDocument::fromJson(socket.readAll()).object();
+        if (!socket.waitForBytesWritten(1000) || !socket.waitForReadyRead(3000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service did not respond to the request. Please try again."}};
+        const auto response = QJsonDocument::fromJson(socket.readAll()).object();
+        if (response.isEmpty()) return QJsonObject{{"ok",false},{"error","The background service returned an empty or invalid response."}};
+        return response;
     }
     bool startBackend() {
         if (request("get_state").value("ok").toBool()) return true;
@@ -222,7 +224,16 @@ class Window final : public QMainWindow {
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
             else {language=index; rebuildLanguage();}
         });
-        connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){auto r=request("set_startup",enabled);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());});
+        connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){
+            auto r=request("set_startup",enabled);
+            if(!r.value("ok").toBool()) {
+                const QString error=r.value("error").toString().isEmpty() ? "Windows could not change the startup setting. No additional error details were returned." : r.value("error").toString();
+                startupCheck->blockSignals(true); startupCheck->setChecked(!enabled); startupCheck->blockSignals(false);
+                QMessageBox::critical(this, enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows", error);
+            } else {
+                QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
+            }
+        });
         connect(updates,&QPushButton::clicked,this,[this]{
             auto r=request("check_update");
             if(!r.value("ok").toBool()){QMessageBox::warning(this,"Update check failed",r.value("error").toString());return;}
@@ -249,7 +260,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
-            {"v0.4.3  ·  GUI polish","Released: refined the dashboard and overall interface styling. Removed unwanted background bars, improved Patch Notes scrolling so cards remain readable when resizing, added clear red and blue rectangular game-status badges, and cleaned up the Discord Presence preview by removing the extra activity text."},
+            {"v0.4.3-hotfix1  ·  Startup and updater fixes","Fixed updater helper staging so repeated update attempts use a fresh temporary location. Improved Windows startup registration, surfaced actionable error details, and restored the checkbox when Windows rejects the change."},
             {"v0.4.2  ·  Official release","Complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
             {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
             {"v0.4.0  ·  In-app updates","Added GitHub update checks, verified downloads, in-place installation and rollback handling."},
@@ -300,7 +311,7 @@ public:
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
         auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label("BY SAM  /  v0.4.3","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brandText->addWidget(label("BY SAM  /  v0.4.3-hotfix1","font-size:9px;color:#7F969F;letter-spacing:1px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
