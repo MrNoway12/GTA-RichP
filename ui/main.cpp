@@ -249,7 +249,8 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
-            {"v0.4.2  ·  Official release","Released: complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater now replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
+            {"v0.4.3  ·  GUI polish","Released: refined the dashboard and overall interface styling. Removed unwanted background bars, improved Patch Notes scrolling so cards remain readable when resizing, added clear red and blue rectangular game-status badges, and cleaned up the Discord Presence preview by removing the extra activity text."},
+            {"v0.4.2  ·  Official release","Complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
             {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
             {"v0.4.0  ·  In-app updates","Added GitHub update checks, verified downloads, in-place installation and rollback handling."},
             {"v0.3.5  ·  Patch notes","Redesigned release notes with clearer cards, improved readability and translated history."},
@@ -299,7 +300,7 @@ public:
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
         auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label("BY SAM  /  v0.4.2","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brandText->addWidget(label("BY SAM  /  v0.4.3","font-size:9px;color:#7F969F;letter-spacing:1px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
