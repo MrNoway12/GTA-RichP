@@ -230,7 +230,7 @@ class Window final : public QMainWindow {
         channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
-            auto r=request("set_channel",index==1 ? "beta" : "stable");
+            auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
             if(!r.value("ok").toBool()) QMessageBox::warning(this,"Update channel",r.value("error").toString());
             else QMessageBox::information(this,"Update channel",index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected.");
         });
