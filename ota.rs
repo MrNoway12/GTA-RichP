@@ -68,6 +68,30 @@ pub fn latest_release() -> Result<ReleaseInfo, String> {
     })
 }
 
+/// Extracts only the updater helper from the downloaded portable ZIP.
+/// This lets installations from pre-OTA versions update without already having
+/// an updater executable beside the main application.
+pub fn extract_updater(archive_path: &std::path::Path, destination: &std::path::Path) -> Result<(), String> {
+    let file = std::fs::File::open(archive_path)
+        .map_err(|e| format!("Cannot open update package: {e}"))?;
+    let mut archive = zip::ZipArchive::new(file)
+        .map_err(|e| format!("Invalid update ZIP: {e}"))?;
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index)
+            .map_err(|e| format!("Cannot read update package: {e}"))?;
+        let name = entry.name().replace('\\', "/");
+        if entry.is_dir() || !name.rsplit('/').next().unwrap_or("").eq_ignore_ascii_case("gta-rp-updater.exe") {
+            continue;
+        }
+        let mut output = std::fs::File::create(destination)
+            .map_err(|e| format!("Cannot stage updater helper: {e}"))?;
+        std::io::copy(&mut entry, &mut output)
+            .map_err(|e| format!("Cannot extract updater helper: {e}"))?;
+        return Ok(());
+    }
+    Err("The update package does not contain gta-rp-updater.exe.".into())
+}
+
 /// Supports the project's public tags, including v0.3.5-hotfix1.
 /// Returns true only when the remote version is newer.
 pub fn is_newer(remote: &str, installed: &str) -> bool {
