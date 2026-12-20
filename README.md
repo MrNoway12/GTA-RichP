@@ -4,24 +4,25 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.4
+## Current version: v0.4.5
 
-**v0.4.4 is the next maintenance release.**
+**v0.4.5 introduces the first integration of the Stable and Beta update channels.**
 
-### What's new in v0.4.4
+### What's new in v0.4.5
 
-- Update checks compare the latest stable release against the exact installed app version, so no update is offered when the app is already current.
-- Windows startup registration now uses the Windows registry API directly instead of launching reg.exe, avoiding the service timeout seen in v0.4.3-hotfix1.
-- Restored the missing v0.4.3 patch notes in the in-app release history.
+- **Stable and Beta channels:** Choose between the regular Stable channel and the Beta channel for preview builds. Stable is selected by default.
+- **Independent release discovery:** Stable and Beta updates are checked separately, so each channel receives the appropriate releases.
+- **Version history:** Browse previous releases and manually install an older version.
+- **Verified updates:** Portable update downloads are checked with SHA-256 before installation.
+- **Beta build identification:** Development/Beta builds display clear Beta branding. The production Stable build does not display Beta branding.
 
-### Included from v0.4.2
+### Included from previous releases
 
 - Complete interface redesign using Qt 6.
 - Live VODKA process detection and Discord Rich Presence status.
 - Working pause and resume controls.
 - Seven languages: English, French, Spanish, German, Russian, Chinese and Japanese, with saved preference.
 - Windows startup integration and system tray behaviour.
-- Integrated GitHub stable-release update checks and installation.
 - Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
 - Windows GUI application mode, so the app does not open an unwanted console window.
 
@@ -37,7 +38,9 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Optional launch with Windows.
 - Dark, resizable Qt interface.
 - Patch Notes and release history.
+- Stable and Beta update channels, with Stable selected by default.
 - GitHub update checks, verified portable downloads, in-place installation and rollback handling.
+- Browse previous releases and manually install older versions.
 
 ## Roadmap
 
@@ -45,20 +48,11 @@ The roadmap below records the current development direction. Planned features an
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.4.4** | Maintenance fixes | Prevent redundant update prompts, repair Windows startup registration, and restore the v0.4.3 in-app patch notes. |
-| **v0.4.5** | Update channel selector | Add a compact selector at the bottom of the sidebar for **Stable**, **Beta** and **Older versions**. Stable remains the default. Clearly identify beta builds, show version numbers and release dates for older versions, preserve user settings when changing versions, and add compatibility checks and rollback protection. |
 | **v0.5.0** | Custom Rich Presence | Add configurable status text, details and state; custom presence images where supported; multiple presence profiles; a live preview; and the ability to save and load configurations. |
-
-### Update channel behaviour planned for v0.4.5
-
-- **Stable:** latest official release; selected by default.
-- **Beta:** preview builds for users who opt in, clearly marked as testing versions.
-- **Older versions:** browse available previous releases and select a version to install.
-- Switching channels or versions should not silently downgrade the app. The selected channel should control which releases are considered for updates, with compatibility checks and rollback safeguards.
 
 ## Building on Windows
 
-The v0.4.4 application uses a Qt 6 frontend and a Rust backend/updater.
+The v0.4.5 application uses a Qt 6 frontend and a Rust backend/updater.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -91,6 +85,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.3 | GUI polish: cleaner styling, scrollable Patch Notes, improved game-status badges, and simplified Presence preview. |
 | v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
 | v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
+| v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history with manual older-version installation, SHA-256 update verification, and Beta-only development branding. |
 
 ## Credits
 
