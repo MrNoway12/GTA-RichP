@@ -15,6 +15,16 @@ Focus: refine the existing Qt interface without introducing major new features.
 
 **Goal:** make the existing application feel consistent and finished.
 
+## v0.4.4 — Maintenance Fixes
+
+Focus: resolve reliability issues in the existing updater and Windows startup integration, and keep the in-app release history accurate.
+
+- Do not offer an update when the installed version is already the latest stable release.
+- Fix **Start with Windows** by managing the current-user startup registry entry directly, avoiding the background-service timeout.
+- Restore the complete v0.4.3 GUI polish notes in the in-app Patch Notes, while retaining the v0.4.3-hotfix1 notes.
+
+**Goal:** make the core v0.4.x application reliable before adding new functionality.
+
 ## v0.4.5 — Update Channel Selector
 
 Focus: give users control over which releases the built-in updater follows.
@@ -52,10 +62,3 @@ Planned features:
 ## Product boundaries
 
 The current application detects the VODKA process and reports its presence through Discord Rich Presence. It does not currently read GTA VI game telemetry, missions, player location or in-game activity. Any future game-state features require a reliable and permitted data source; the roadmap does not assume those capabilities exist.
-
-
-## v0.4.4 — Maintenance release
-
-- Prevent update prompts when the installed version is already the latest stable release.
-- Fix Start with Windows by using direct current-user registry access rather than invoking reg.exe from the backend service.
-- Restore the complete v0.4.3 patch notes in the in-app release history.
