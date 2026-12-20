@@ -349,7 +349,7 @@ public:
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
         auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label("BY SAM  /  v0.4.5","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brandText->addWidget(label("BY SAM  /  v0.5.0-beta.1","font-size:9px;color:#7F969F;letter-spacing:1px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
 #ifdef GTA_RP_BETA
         auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
