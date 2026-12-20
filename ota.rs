@@ -156,5 +156,9 @@ mod tests {
         assert!(is_newer("v0.3.5-hotfix1", "v0.3.5"));
         assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5-hotfix1"));
         assert!(!is_newer("not-a-version", "v0.3.5"));
+        assert!(is_newer("v0.4.5-beta.1", "v0.4.4"));
+        assert!(is_newer("v0.4.5", "v0.4.5-beta.1"));
+        assert!(is_newer("v0.5.0-beta.2", "v0.5.0-beta.1"));
+        assert!(!is_newer("v0.4.5-beta.1", "v0.4.5"));
     }
 }
