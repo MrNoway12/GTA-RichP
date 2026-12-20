@@ -4,9 +4,21 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.6
+## Current version: v0.4.6-hotfix1
 
-**v0.4.6 fixes the Windows application icon disappearing after an in-app update.**
+**v0.4.6-hotfix1 restores the missing in-app release history and displays the correct application version.**
+
+### What's new in v0.4.6-hotfix1
+
+- **In-app patch notes:** Added the missing v0.4.5 and v0.4.6 release entries to the application's Patch Notes page.
+- **Version display:** The sidebar version is now generated from the Cargo package version, preventing it from becoming stale on future releases.
+
+### What's new in v0.4.6
+
+- **Windows application icon:** Fixed the application icon disappearing after an in-app update by embedding it into the Qt executable.
+- **Update package validation:** The updater now requires `icon.ico` before installation.
+- **Settings preservation:** User settings remain untouched during updates.
+- **Regression tests:** Added tests for icon retention and missing-icon rejection.
 
 ### What's new in v0.4.6
 
