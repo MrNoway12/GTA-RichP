@@ -8,6 +8,10 @@ name = "gta-rp-by-sam"
 path = "main.rs"
 
 [[bin]]
+name = "gta-rp-backend"
+path = "backend.rs"
+
+[[bin]]
 name = "gta-rp-updater"
 path = "updater.rs"
 
