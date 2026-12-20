@@ -4,17 +4,16 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.5
+## Current version: v0.4.6
 
-**v0.4.5 introduces the first integration of the Stable and Beta update channels.**
+**v0.4.6 fixes the Windows application icon disappearing after an in-app update.**
 
-### What's new in v0.4.5
+### What's new in v0.4.6
 
-- **Stable and Beta channels:** Choose between the regular Stable channel and the Beta channel for preview builds. Stable is selected by default.
-- **Independent release discovery:** Stable and Beta updates are checked separately, so each channel receives the appropriate releases.
-- **Version history:** Browse previous releases and manually install an older version.
-- **Verified updates:** Portable update downloads are checked with SHA-256 before installation.
-- **Beta build identification:** Development/Beta builds display clear Beta branding. The production Stable build does not display Beta branding.
+- **Embedded Windows application icon:** The GTA RP icon is now compiled into the Qt executable, so Windows can display it even when the external icon file is unavailable.
+- **Protected update package:** The updater now requires `icon.ico` in every update archive and installs it alongside the application.
+- **User settings preserved:** The updater continues to leave `config/settings.json` untouched.
+- **Regression tests:** Added tests to verify that updates retain the icon and reject packages that omit it.
 
 ### Included from previous releases
 
@@ -26,7 +25,7 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 - Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
 - Windows GUI application mode, so the app does not open an unwanted console window.
 
-Download the Windows portable ZIP from the [latest GitHub release](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases/latest), extract it, and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required.
+Download the Windows portable ZIP from the latest GitHub release, extract it, and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required.
 
 ## Features
 
@@ -44,55 +43,4 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Roadmap
 
-The roadmap below records the current development direction. Planned features and version scope may evolve as implementation and testing progress.
-
-| Version | Focus | Planned work |
-|---|---|---|
-| **v0.5.0** | Custom Rich Presence | Add configurable status text, details and state; custom presence images where supported; multiple presence profiles; a live preview; and the ability to save and load configurations. |
-
-## Building on Windows
-
-The v0.4.5 application uses a Qt 6 frontend and a Rust backend/updater.
-
-Requirements:
-- Windows 10 or Windows 11.
-- Rust stable toolchain.
-- CMake 3.21 or newer.
-- Qt 6.8.2 for MSVC 2022 x64.
-- Visual Studio 2022 C++ build tools.
-
-The GitHub Actions Windows workflow runs the Rust tests, builds the backend and updater, configures and builds the Qt frontend, bundles the Qt runtime, and uploads a portable ZIP artifact.
-
-## Release History
-
-| Version | Description |
-|---|---|
-| v0.1 | Initial Discord Rich Presence implementation. |
-| v0.1.1 | Added VODKA process detection. |
-| v0.2 | Introduced the first graphical interface. |
-| v0.2.1 | GUI improvements and fixes. |
-| v0.3.0 | New branding, interface and automatic detection. |
-| v0.3.1 | VODKA-inspired interface redesign. |
-| v0.3.2 | Resizable window and navigation improvements. |
-| v0.3.3 | Windows startup and system tray improvements. |
-| v0.3.4 | Added seven-language support. |
-| v0.3.4-hotfix1 | Fixed GTA VI system tray branding. |
-| v0.3.5 | Redesigned Patch Notes with larger text and translations. |
-| v0.3.5-hotfix1 | Improved Patch Notes scrolling and reduced flickering. |
-| v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
-| v0.4.1 | Improved Presence panel layout and spacing. |
-| v0.4.2 | Official Qt 6 interface release, connected Rust backend, updated controls and settings, and full-package OTA installer. |
-| v0.4.3 | GUI polish: cleaner styling, scrollable Patch Notes, improved game-status badges, and simplified Presence preview. |
-| v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
-| v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
-| v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history with manual older-version installation, SHA-256 update verification, and Beta-only development branding. |
-
-## Credits
-
-**Created by Sam La Street**
-
-Developed with the assistance of AI.
-
-## Disclaimer
-
-GTA RP by Sam is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games, Take-Two Interactive or Discord. Grand Theft Auto and related trademarks belong to their respective owners.
+The roadmap below records the current development direction. Planned features and future improvements are tracked in the repository.
