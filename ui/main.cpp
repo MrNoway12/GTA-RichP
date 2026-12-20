@@ -219,7 +219,7 @@ class Window final : public QMainWindow {
             if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RP by Sam","You're already using the latest version.");return;}
             if(QMessageBox::question(this,"Update available","Version "+d.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
                 auto installed=request("install_update");
-                if(installed.value("ok").toBool())QMessageBox::information(this,"GTA RP by Sam",installed.value("data").toObject().value("message").toString());
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"GTA RP by Sam",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
                 else QMessageBox::critical(this,"Update failed",installed.value("error").toString());
             }
         });
