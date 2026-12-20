@@ -1,4 +1,4 @@
-GTA RP by Sam — v0.4.0 development build
+GTA RP by Sam — v0.4.0
 
 PORTABLE BUILD
 1. Download and extract the v0.4.0 portable ZIP.
@@ -14,7 +14,6 @@ Close the app normally while an update is installing; the updater handles restar
 If installation or restart fails, the updater attempts to restore the previous executable and icon.
 
 NOTES
-- This is a development build. The current stable release is v0.3.5-hotfix1.
 - Keep the portable folder in a location where your Windows account can write files.
 - Do not delete the config folder; it contains your saved settings.
 - Seven languages are available in Settings.
