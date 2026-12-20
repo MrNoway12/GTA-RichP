@@ -30,6 +30,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QCoreApplication>
+#include <QScrollArea>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -138,7 +139,7 @@ class Window final : public QMainWindow {
         const bool connected = s.value("discord_connected").toBool();
         const bool enabled = s.value("presence_enabled").toBool();
         startedAt = s.value("started_at").toVariant().toLongLong();
-        if (heroState) heroState->setText(text(running ? "Game detected" : "Waiting for game"));
+        if (heroState) { heroState->setText(text(running ? "Game detected" : "Waiting for game")); heroState->setStyleSheet(running ? "background:#183B63;color:#8CC5FF;border:1px solid #2D6092;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;" : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); }
         if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
         if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
@@ -169,7 +170,7 @@ class Window final : public QMainWindow {
         auto *ready=new QLabel(text("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
         auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
         auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
-        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("mutedPill"); top->addWidget(heroState); hl->addLayout(top);
+        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
         hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
         hl->addWidget(label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
         auto *row=new QHBoxLayout; row->setSpacing(16);
@@ -197,7 +198,7 @@ class Window final : public QMainWindow {
         auto *preview=card(); auto *pl=new QVBoxLayout(preview); pl->setContentsMargins(24,22,24,22); pl->setSpacing(12);
         pl->addWidget(label("PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         pl->addWidget(label("Grand Theft Auto VI","font-size:20px;font-weight:650;color:#F2F7F8;"));
-        pl->addWidget(label("Playing Grand Theft Auto VI  ·  Exploring Leonida","font-size:13px;color:#B4C4C9;"));
+        pl->addWidget(label("Playing Grand Theft Auto VI","font-size:13px;color:#B4C4C9;"));
         elapsed=label("Elapsed time  ·  00:00:00","font-size:11px;color:#7F969F;"); pl->addWidget(elapsed); l->addWidget(preview);
         auto *controls=card(); auto *cl=new QHBoxLayout(controls); cl->setContentsMargins(22,18,22,18);
         auto *desc=new QVBoxLayout; desc->addWidget(label("Presence status","font-size:14px;font-weight:600;color:#F2F7F8;"));
@@ -236,9 +237,17 @@ class Window final : public QMainWindow {
         l->addWidget(c); l->addStretch(); return page;
     }
     QWidget *makeNotes() {
-        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(14);
-        l->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label(text("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        auto *page=new QWidget; auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28); root->setSpacing(14);
+        root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+
+        auto *scroll=new QScrollArea; scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setStyleSheet("QScrollArea { background:transparent; border:0; } QScrollArea > QWidget > QWidget { background:transparent; }");
+        auto *list=new QWidget; auto *items=new QVBoxLayout(list);
+        items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
             {"v0.4.2  ·  Official release","Released: complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater now replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
             {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
@@ -251,9 +260,19 @@ class Window final : public QMainWindow {
             {"v0.2  ·  First graphical interface","Introduced the Windows desktop interface."},
             {"v0.1  ·  Initial release","First Discord Rich Presence implementation."}
         };
-        for(const auto &entry:notes){auto *c=card();auto *cl=new QVBoxLayout(c);cl->setContentsMargins(20,14,20,14);cl->setSpacing(6);
-            cl->addWidget(label(entry.first,"font-size:13px;font-weight:700;color:#35D6C5;"));cl->addWidget(label(entry.second,"font-size:12px;color:#A9BBC1;"));l->addWidget(c);}
-        l->addStretch(); return page;
+        for(const auto &entry:notes) {
+            auto *c=card(); c->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
+            auto *cl=new QVBoxLayout(c); cl->setContentsMargins(20,16,20,16); cl->setSpacing(8);
+            auto *title=label(entry.first,"font-size:13px;font-weight:700;color:#35D6C5;");
+            auto *description=label(entry.second,"font-size:12px;color:#A9BBC1;line-height:1.35;");
+            title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+            description->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+            cl->addWidget(title); cl->addWidget(description);
+            items->addWidget(c);
+        }
+        items->addStretch();
+        scroll->setWidget(list); root->addWidget(scroll,1);
+        return page;
     }
     void setupTray() {
         tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
@@ -291,7 +310,7 @@ public:
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
         setStyleSheet(R"(
-            QMainWindow,QWidget { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }
+            QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
             #sidebar { background:#0D171E; border-right:1px solid #1D3039; }
             #brandMark { background:#173B40; border:1px solid #286C6C; border-radius:12px; color:#42E0CE; font-size:22px; font-weight:800; }
             #navButton { text-align:left; padding:12px 13px; border:0; border-radius:8px; color:#91A5AD; font-size:12px; font-weight:600; background:transparent; }
