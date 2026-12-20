@@ -7,6 +7,10 @@ edition = "2021"
 name = "gta-rp-by-sam"
 path = "main.rs"
 
+[[bin]]
+name = "gta-rp-updater"
+path = "updater.rs"
+
 [dependencies]
 discord-rich-presence = "0.2"
 sysinfo = "0.30"
@@ -14,7 +18,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ureq = { version = "2.12", default-features = true }
 sha2 = "0.10"
-winapi = { version = "0.3", features = ["winuser", "wingdi", "libloaderapi", "shellapi", "winreg"] }
+zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
+winapi = { version = "0.3", features = ["winuser", "wingdi", "libloaderapi", "shellapi", "winreg", "processthreadsapi", "synchapi", "handleapi"] }
 
 [build-dependencies]
 winres = "0.1"
