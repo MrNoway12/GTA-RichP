@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use std::io::Read;
 
-const RELEASE_API: &str = "https://api.github.com/repos/SamLaStreet/GTA-RP-by-Sam/releases/latest";
+const RELEASE_API: &str = "https://api.github.com/repos/SamLaStreet/GTA-RP-by-Sam/releases";
 const USER_AGENT: &str = "GTA-RP-by-Sam";
 
 #[derive(Debug, Clone)]
@@ -12,6 +12,7 @@ pub struct ReleaseInfo {
     pub asset_name: String,
     pub asset_url: String,
     pub sha256: Option<String>,
+    pub published_at: String,
 }
 
 #[derive(Deserialize)]
@@ -21,6 +22,7 @@ struct GithubRelease {
     html_url: String,
     draft: bool,
     prerelease: bool,
+    published_at: Option<String>,
     assets: Vec<GithubAsset>,
 }
 
@@ -31,44 +33,35 @@ struct GithubAsset {
     digest: Option<String>,
 }
 
-/// Checks the latest published stable GitHub release. Drafts and prereleases are
-/// rejected even if GitHub's "latest" endpoint is ever configured unexpectedly.
-pub fn latest_release() -> Result<ReleaseInfo, String> {
-    let response = ureq::get(RELEASE_API)
-        .set("User-Agent", USER_AGENT)
-        .set("Accept", "application/vnd.github+json")
-        .call()
+/// Lists published stable and prerelease packages, newest first.
+pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
+    let response = ureq::get(RELEASE_API).set("User-Agent", USER_AGENT)
+        .set("Accept", "application/vnd.github+json").call()
         .map_err(|e| format!("GitHub release check failed: {e}"))?;
-
     let mut body = String::new();
     response.into_reader().read_to_string(&mut body)
         .map_err(|e| format!("Could not read GitHub response: {e}"))?;
-    let release: GithubRelease = serde_json::from_str(&body)
-        .map_err(|e| format!("Invalid GitHub release response: {e}"))?;
-
-    if release.draft || release.prerelease {
-        return Err("The latest GitHub release is not a stable release.".into());
-    }
-
-    let asset = release.assets.iter()
-        .find(|a| a.name.ends_with("-portable.zip"))
-        .ok_or_else(|| "The latest stable release has no portable ZIP package.".to_string())?;
-
-    let sha256 = asset.digest.as_deref()
-        .and_then(|d| d.strip_prefix("sha256:"))
-        .map(|s| s.to_ascii_lowercase())
-        .ok_or_else(|| "GitHub did not provide a SHA-256 digest for this update package.".to_string())?;
-
-    Ok(ReleaseInfo {
-        tag: release.tag_name,
-        name: release.name.unwrap_or_default(),
-        page_url: release.html_url,
-        asset_name: asset.name.clone(),
-        asset_url: asset.browser_download_url.clone(),
-        sha256: Some(sha256),
-    })
+    let all: Vec<GithubRelease> = serde_json::from_str(&body)
+        .map_err(|e| format!("Invalid GitHub releases response: {e}"))?;
+    Ok(all.into_iter().filter_map(|release| {
+        if release.draft { return None; }
+        let asset = release.assets.iter().find(|item| item.name.ends_with("-portable.zip"))?;
+        let sha256 = asset.digest.as_deref().and_then(|d| d.strip_prefix("sha256:")).map(|v| v.to_ascii_lowercase());
+        Some(ReleaseInfo { tag: release.tag_name, name: release.name.unwrap_or_default(),
+            page_url: release.html_url, asset_name: asset.name.clone(), asset_url: asset.browser_download_url.clone(),
+            sha256, published_at: release.published_at.unwrap_or_default() })
+    }).collect())
 }
-
+pub fn latest_release(channel: &str) -> Result<ReleaseInfo, String> {
+    releases()?.into_iter().find(|r| {
+        let beta = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
+        if channel == "beta" { beta } else { !beta }
+    }).ok_or_else(|| format!("No published {} release with a portable ZIP package is available.", channel))
+}
+pub fn release_by_tag(tag: &str) -> Result<ReleaseInfo, String> {
+    releases()?.into_iter().find(|r| r.tag == tag)
+        .ok_or_else(|| format!("Release {tag} is unavailable or has no portable ZIP package."))
+}
 /// Extracts only the updater helper from the downloaded portable ZIP.
 /// This lets installations from pre-OTA versions update without already having
 /// an updater executable beside the main application.
