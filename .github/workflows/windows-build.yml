@@ -37,16 +37,16 @@ jobs:
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          $package = "release/GTA-RP-by-Sam-v0.4.3-hotfix1"
+          $package = "release/GTA-RP-by-Sam-v0.4.4"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.3-hotfix1-portable.zip"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.4-portable.zip"
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v0.4.3-hotfix1-portable
-          path: release/GTA-RP-by-Sam-v0.4.3-hotfix1-portable.zip
+          name: GTA-RP-by-Sam-v0.4.4-portable
+          path: release/GTA-RP-by-Sam-v0.4.4-portable.zip
