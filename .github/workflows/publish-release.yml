@@ -1,4 +1,4 @@
-name: Publish v0.4.2 release
+name: Publish v0.4.3 release
 
 on:
   workflow_dispatch:
@@ -39,32 +39,36 @@ jobs:
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          $package = "release/GTA-RP-by-Sam-v0.4.2"
+          $package = "release/GTA-RP-by-Sam-v0.4.3"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.2-portable.zip"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v0.4.3-portable.zip"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.4.2
-          name: GTA RP by Sam v0.4.2
+          tag_name: v0.4.3
+          name: GTA RP by Sam v0.4.3
           target_commitish: main
           draft: false
           prerelease: false
           generate_release_notes: true
           body: |
-            GTA RP by Sam — v0.4.2
+            GTA RP by Sam — v0.4.3
 
-            ## New Qt 6 interface
-            - Redesigned dashboard, navigation, Presence, Settings and Patch Notes.
+            ## GUI polish
+            - Removed unwanted widget background bars for a cleaner interface.
+            - Rebuilt Patch Notes as a scrollable view; cards remain readable when the window is resized.
+            - Added clear red rectangular Waiting for game and blue Game detected status badges.
+            - Removed the extra activity text from the Discord Presence preview.
+
+            ## Included features
+            - Qt 6 dashboard, navigation, Presence and Settings interface.
             - Live VODKA process and Discord Rich Presence status.
-            - Working pause/resume controls connected to the Rust backend.
-            - Seven saved language preferences.
-            - Windows startup integration and system tray behaviour.
+            - Pause/resume controls, seven saved languages, Windows startup and system tray behaviour.
             - Integrated stable-release OTA update checks and installation.
 
             ## Preserved
@@ -78,4 +82,4 @@ jobs:
 
             Platform: Windows 10 / Windows 11.
             Runs with VODKA 0.8.1.
-          files: release/GTA-RP-by-Sam-v0.4.2-portable.zip
+          files: release/GTA-RP-by-Sam-v0.4.3-portable.zip
