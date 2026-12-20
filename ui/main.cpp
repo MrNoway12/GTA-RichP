@@ -106,6 +106,7 @@ class Window final : public QMainWindow {
         const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
+        if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         selectPage(current);
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
