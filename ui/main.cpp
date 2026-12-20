@@ -112,7 +112,7 @@ class Window final : public QMainWindow {
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
-        if (!socket.waitForBytesWritten(1000) || !socket.waitForReadyRead(3000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service did not respond to the request. Please try again."}};
+        if (!socket.waitForBytesWritten(1000) || !socket.waitForReadyRead(10000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service did not respond to the request. Please try again."}};
         const auto response = QJsonDocument::fromJson(socket.readAll()).object();
         if (response.isEmpty()) return QJsonObject{{"ok",false},{"error","The background service returned an empty or invalid response."}};
         return response;
@@ -260,7 +260,9 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.4.4  ·  Update and startup fixes","Update checks compare the newest stable release against the exact installed app version and do not offer an update when you are already up to date. Windows startup is managed directly through the current-user registry, with clearer success and failure handling."},
             {"v0.4.3-hotfix1  ·  Startup and updater fixes","Fixed updater helper staging so repeated update attempts use a fresh temporary location. Improved Windows startup registration, surfaced actionable error details, and restored the checkbox when Windows rejects the change."},
+            {"v0.4.3  ·  Interface polish","Polished the dashboard and overall Qt interface styling. Removed unwanted widget background bars, rebuilt Patch Notes as a scrollable view, added clear red (waiting) and blue (detected) game-status badges, and simplified the Discord Presence preview."},
             {"v0.4.2  ·  Official release","Complete Qt 6 interface redesign. Live VODKA process detection and Discord Rich Presence status, pause/resume controls, seven saved languages, Windows startup, system tray support, and integrated OTA updates. The portable updater replaces the full application package, preserves your settings, and includes rollback protection. Windows GUI mode prevents an unwanted console window."},
             {"v0.4.1  ·  Presence layout","Improved Presence panel spacing so the Leonida state and status badge fit comfortably inside the card."},
             {"v0.4.0  ·  In-app updates","Added GitHub update checks, verified downloads, in-place installation and rollback handling."},
@@ -311,7 +313,7 @@ public:
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
         auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label("BY SAM  /  v0.4.3-hotfix1","font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        brandText->addWidget(label("BY SAM  /  v0.4.4","font-size:9px;color:#7F969F;letter-spacing:1px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
