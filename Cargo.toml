@@ -1,6 +1,6 @@
 [package]
 name = "gta-rp-by-sam"
-version = "0.4.3"
+version = "0.4.4"
 edition = "2021"
 
 [[bin]]
@@ -24,6 +24,9 @@ ureq = { version = "2.12", default-features = true }
 sha2 = "0.10"
 zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
 winapi = { version = "0.3", features = ["winuser", "wingdi", "libloaderapi", "shellapi", "winreg", "processthreadsapi", "synchapi", "handleapi", "errhandlingapi"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
 
 [build-dependencies]
 winres = "0.1"
