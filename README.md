@@ -45,7 +45,7 @@ The roadmap below records the current development direction. Planned features an
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.4.4** | Startup and updater hotfix | Fixes locked updater-helper staging and makes Start with Windows changes report clear errors and revert the toggle on failure. |
+| **v0.4.4** | Maintenance fixes | Prevent redundant update prompts, repair Windows startup registration, and restore the v0.4.3 in-app patch notes. |
 | **v0.4.5** | Update channel selector | Add a compact selector at the bottom of the sidebar for **Stable**, **Beta** and **Older versions**. Stable remains the default. Clearly identify beta builds, show version numbers and release dates for older versions, preserve user settings when changing versions, and add compatibility checks and rollback protection. |
 | **v0.5.0** | Custom Rich Presence | Add configurable status text, details and state; custom presence images where supported; multiple presence profiles; a live preview; and the ability to save and load configurations. |
 
@@ -89,7 +89,8 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.1 | Improved Presence panel layout and spacing. |
 | v0.4.2 | Official Qt 6 interface release, connected Rust backend, updated controls and settings, and full-package OTA installer. |
 | v0.4.3 | GUI polish: cleaner styling, scrollable Patch Notes, improved game-status badges, and simplified Presence preview. |
-| v0.4.4 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
+| v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
+| v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
 
 ## Credits
 
