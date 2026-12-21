@@ -18,7 +18,27 @@ The Beta branch includes the maintenance and updater reliability work delivered 
 
 These are shared reliability improvements; the Beta version, branding, update-channel defaults and feature roadmap remain Beta-specific.
 
-Beta v0.5.0-beta.3 builds on the tested Stable v0.4.7 reliability integration and adds the first Custom Presence interface foundations: a dedicated page with visual placeholders for details, state, images, profiles and a live preview, plus refreshed scrollbars. These Custom Presence controls are visual-only in Beta.3; functional editing remains planned for Beta.4. Beta branding and Beta update-channel defaults are retained.
+## Beta release notes
+
+### v0.5.0-beta.3 — Custom Presence UI foundations
+
+- Added a dedicated Custom Presence page.
+- Added visual placeholders for Details and State.
+- Added Large Image and Small Image sections.
+- Added a Profiles section and a Live Preview layout.
+- Refreshed vertical and horizontal scrollbars.
+- These controls are visual-only in Beta.3. Functional customisation is planned for Beta.4.
+
+### v0.5.0-beta.2 — Stable v0.4.7 reliability integration
+
+- Integrated reliable backend response handling, including fragmented TCP response handling and JSON validation.
+- Corrected Stable/Beta release-history filtering and validation of manually selected releases against the active channel.
+- Added support for switching from Beta back to the latest Stable release, including downgrades.
+- Strengthened settings preservation during updates and downgrades, including safer handling when settings are missing.
+- Improved updater package validation, including required application icon checks.
+- Added regression tests for prerelease detection, channel membership and settings preservation.
+
+Beta.2 focused on updater and channel reliability. Beta.3 builds on those changes with the first Custom Presence interface foundations. Beta branding and Beta update-channel defaults are retained.
 
 The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds.
 
