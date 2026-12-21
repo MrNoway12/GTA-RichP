@@ -225,10 +225,18 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
                 serde_json::json!({"update_channel":value})
             }))
         }
-        "list_releases" => ota::releases().map(|items| serde_json::json!({"releases":items.iter().map(|r| serde_json::json!({
-            "tag":r.tag,"name":r.name,"published_at":r.published_at,
-            "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
-        })).collect::<Vec<_>>()})),
+        "list_releases" => {
+            let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
+            ota::releases().map(|items| serde_json::json!({"releases":items.iter()
+                .filter(|r| {
+                    let prerelease = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
+                    if channel == "beta" { prerelease } else { !prerelease }
+                })
+                .map(|r| serde_json::json!({
+                    "tag":r.tag,"name":r.name,"published_at":r.published_at,
+                    "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
+                })).collect::<Vec<_>>()}))
+        },
         "check_update" => {
             let channel=state.lock().map(|s|s.update_channel.clone()).unwrap_or_else(|_|"stable".into());
             ota::latest_release(&channel).map(|r| serde_json::json!({
