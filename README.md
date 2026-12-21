@@ -4,7 +4,7 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Development version: v0.5.0-beta.2
+## Development version: v0.5.0-beta.3
 
 ### Stable v0.4.7 improvements integrated into Beta
 
@@ -18,7 +18,7 @@ The Beta branch includes the maintenance and updater reliability work delivered 
 
 These are shared reliability improvements; the Beta version, branding, update-channel defaults and feature roadmap remain Beta-specific.
 
-Beta 0.5.0-beta.2 carries the tested Stable v0.4.7 reliability and updater improvements into the Beta line. The Beta channel, Beta branding and Beta-specific update defaults are retained. Custom Rich Presence remains planned feature work and is not represented as complete in this integration release.
+Beta v0.5.0-beta.3 builds on the tested Stable v0.4.7 reliability integration and adds the first Custom Presence interface foundations: a dedicated page with visual placeholders for details, state, images, profiles and a live preview, plus refreshed scrollbars. These Custom Presence controls are visual-only in Beta.3; functional editing remains planned for Beta.4. Beta branding and Beta update-channel defaults are retained.
 
 The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds.
 
@@ -61,7 +61,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 ## Release strategy
 
 - **Stable / v0.4.x:** maintenance releases are developed on `release/0.4.x` and merged back into `main` after testing.
-- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.2` are GitHub prereleases and are offered only to users who select the Beta channel.
+- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.3` are GitHub prereleases and are offered only to users who select the Beta channel.
 - Stable and Beta releases use separate version tags and update-channel discovery. A Beta build is never published as the latest Stable release.
 
 ## Roadmap
@@ -106,7 +106,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
 | v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
 | v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history with manual older-version installation, SHA-256 update verification, and Beta-only development branding. |
-| v0.5.0-beta.1 | First development build for the Custom Rich Presence feature line. |\n| v0.5.0-beta.2 | Integrated and tested Stable v0.4.7 update reliability, channel validation, Beta-to-Stable downgrade support, and settings-preservation fixes into the Beta branch. |
+| v0.5.0-beta.1 | First development build for the Custom Rich Presence feature line. |\n| v0.5.0-beta.2 | Integrated and tested Stable v0.4.7 update reliability, channel validation, Beta-to-Stable downgrade support, and settings-preservation fixes into the Beta branch.\n| v0.5.0-beta.3 | Added the Custom Presence UI foundations with visual-only fields, image/profile placeholders and live preview layout; refreshed vertical and horizontal scrollbars. Functional customisation remains planned for Beta.4. |
 
 ## Credits
 

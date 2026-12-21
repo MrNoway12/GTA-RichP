@@ -396,6 +396,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.0-beta.3  ·  Custom Presence UI foundations","Added the Custom Presence page with visual placeholders for Details, State, large and small images, profiles and a live preview. Refreshed vertical and horizontal scrollbars. These controls are visual-only in Beta.3; functional customisation is planned for Beta.4."},
             {"v0.5.0-beta.2  ·  Stable reliability fixes integrated into Beta","Integrated the tested Stable v0.4.7 improvements into the Beta channel: reliable backend response handling, correct Stable/Beta release filtering, manual release channel validation, Beta-to-Stable downgrade support, and stronger settings and updater package protection."},
             {"v0.4.7  ·  Update reliability and channel fixes","Fixed version-history responses when data arrives in fragments. Improved Stable and Beta release filtering, enforced update-channel selection for manual installs, and enabled the Beta-to-Stable downgrade path. Added regression coverage confirming that user settings are preserved during full updates and downgrades."},
             {"v0.4.6-hotfix1  ·  In-app release notes","Added the missing v0.4.5 and v0.4.6 release history to the Patch Notes page. The application version shown in the sidebar is now generated from the package version so it stays accurate on future releases."},
