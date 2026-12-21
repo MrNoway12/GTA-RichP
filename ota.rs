@@ -110,6 +110,17 @@ pub fn is_newer(remote: &str, installed: &str) -> bool {
     match (parse(remote),parse(installed)){(Some(r),Some(i))=>r>i,_=>false}
 }
 
+/// Returns whether a version tag is a prerelease (beta, alpha, or release candidate).
+pub fn is_prerelease(value: &str) -> bool {
+    let value = value.trim().strip_prefix("v").unwrap_or(value.trim());
+    match value.split_once('-') {
+        Some((_, suffix)) => suffix.starts_with("beta.")
+            || suffix.starts_with("alpha.")
+            || suffix.starts_with("rc."),
+        None => false,
+    }
+}
+
 /// Downloads the release archive to the supplied path and verifies GitHub's
 /// SHA-256 asset digest when GitHub provides one.
 pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -> Result<(), String> {
