@@ -4,7 +4,7 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Development version: v0.5.0-beta.3
+## Development version: v0.5.0-beta.4
 
 ### Stable v0.4.7 improvements integrated into Beta
 
@@ -20,7 +20,7 @@ These are shared reliability improvements; the Beta version, branding, update-ch
 
 ## Beta release notes
 
-### v0.5.0-beta.4 — Custom Details and State (in development)
+### v0.5.0-beta.4 — Functional Custom Details and State
 
 - Enabled the Details and State fields on the Custom Presence page.
 - Added an Apply to Discord action that sends the custom text to the Rust background service.
@@ -48,7 +48,7 @@ These are shared reliability improvements; the Beta version, branding, update-ch
 
 Beta.2 focused on updater and channel reliability. Beta.3 builds on those changes with the first Custom Presence interface foundations. Beta branding and Beta update-channel defaults are retained.
 
-The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds.
+The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds. Beta.4 has passed the Windows build and portable ZIP test; it remains a development build until the release is approved.
 
 **v0.4.5 introduces the first integration of the Stable and Beta update channels.**
 
@@ -96,7 +96,12 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.0** | Custom Rich Presence | Add configurable status text, details and state; custom presence images where supported; multiple presence profiles; a live preview; and the ability to save and load configurations. |
+| **v0.5.x** | Custom Rich Presence | Beta.1 foundations; Beta.2 reliability integration; Beta.3 UI foundations; Beta.4 functional Details and State; remaining work includes custom images, multiple profiles, persistence, save/load/reset and live preview. |
+| **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
+| **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
+| **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
+| **v0.9** | Optimisation and reliability | Performance, architecture cleanup, bug fixing, compatibility and full regression testing before v1.0. |
+| **v1.0** | First major release | Deliver the first major release with the completed, tested feature set and polished update/recovery experience. |
 
 ## Building on Windows
 
