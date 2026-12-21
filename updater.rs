@@ -193,7 +193,7 @@ mod tests {
         for (name, bytes) in [
             ("GTA-RP-by-Sam-v0.4.7/gta-rp-by-sam.exe", b"new-exe".as_slice()),
             ("GTA-RP-by-Sam-v0.4.7/icon.ico", b"new-icon".as_slice()),
-            ("GTA-RP-by-Sam-v0.4.7/config/settings.json", b"{\\"language\\":0,\\"update_channel\\":\\"stable\\"}".as_slice()),
+            ("GTA-RP-by-Sam-v0.4.7/config/settings.json", b"{\"language\":0,\"update_channel\":\"stable\"}".as_slice()),
         ] {
             zip.start_file(name, options).unwrap();
             zip.write_all(bytes).unwrap();
