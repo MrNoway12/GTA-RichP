@@ -246,7 +246,7 @@ class Window final : public QMainWindow {
         root->setSpacing(14);
         root->addWidget(label("BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         root->addWidget(label("Custom Rich Presence","font-size:29px;font-weight:700;color:#F2F7F8;"));
-        root->addWidget(label("A first look at the upcoming customisation tools. All controls on this page are visual placeholders in Beta.3.","font-size:13px;color:#8FA4AD;"));
+        root->addWidget(label("Customise the Details and State shown in your Discord Rich Presence. More customisation tools are coming in future Beta updates.","font-size:13px;color:#8FA4AD;"));
 
         auto *scroll=new QScrollArea;
         scroll->setWidgetResizable(true);
@@ -262,8 +262,8 @@ class Window final : public QMainWindow {
         auto *noticeLayout=new QVBoxLayout(notice);
         noticeLayout->setContentsMargins(20,16,20,16);
         noticeLayout->setSpacing(6);
-        noticeLayout->addWidget(label("BETA.3 UI PREVIEW","font-size:10px;font-weight:800;letter-spacing:1.5px;color:#35D6C5;"));
-        noticeLayout->addWidget(label("These controls are not connected to Discord and do not save or change your current Rich Presence. Functional customisation starts in Beta.4.","font-size:12px;color:#A9BBC1;"));
+        noticeLayout->addWidget(label("BETA.4  /  CUSTOM TEXT","font-size:10px;font-weight:800;letter-spacing:1.5px;color:#35D6C5;"));
+        noticeLayout->addWidget(label("Details and State can now be applied to Discord while the game is running. Changes are session-only in this first implementation and will reset when the background service restarts.","font-size:12px;color:#A9BBC1;"));
         layout->addWidget(notice);
 
         auto *textCard=card();
@@ -273,14 +273,40 @@ class Window final : public QMainWindow {
         textLayout->addWidget(label("TEXT CONTENT","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         textLayout->addWidget(label("Details","font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *details=new QLineEdit;
-        details->setPlaceholderText("Your custom activity details will appear here");
-        details->setEnabled(false);
+        details->setPlaceholderText("Enter your Discord activity details");
+        details->setMaxLength(128);
         textLayout->addWidget(details);
         textLayout->addWidget(label("State","font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *state=new QLineEdit;
-        state->setPlaceholderText("Your custom activity state will appear here");
-        state->setEnabled(false);
+        state->setPlaceholderText("Enter your Discord activity state");
+        state->setMaxLength(128);
         textLayout->addWidget(state);
+        const auto currentPresence=request("get_state").value("data").toObject();
+        details->setText(currentPresence.value("details").toString("Playing Grand Theft Auto VI"));
+        state->setText(currentPresence.value("state").toString("Exploring Leonida"));
+        auto *applyPresence=action("Apply to Discord",true);
+        auto *presenceStatus=label("Changes are applied to the live Discord activity while the game is detected.","font-size:11px;color:#8298A1;");
+        textLayout->addWidget(applyPresence,0,Qt::AlignLeft);
+        textLayout->addWidget(presenceStatus);
+        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,presenceStatus,applyPresence]{
+            const QString detailsText=details->text().trimmed();
+            const QString stateText=state->text().trimmed();
+            if(detailsText.size()>128 || stateText.size()>128) {
+                presenceStatus->setText("Each field must be 128 characters or fewer.");
+                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
+                return;
+            }
+            applyPresence->setEnabled(false);
+            const auto response=request("set_custom_presence",QJsonObject{{"details",detailsText},{"state",stateText}});
+            applyPresence->setEnabled(true);
+            if(!response.value("ok").toBool()) {
+                presenceStatus->setText(response.value("error").toString("Could not apply custom presence."));
+                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
+                return;
+            }
+            presenceStatus->setText("Applied! Discord will refresh on the next presence update.");
+            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+        });
         layout->addWidget(textCard);
 
         auto *images=card();
@@ -396,7 +422,8 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
-            {"v0.5.0-beta.3  ·  Custom Presence UI foundations","Added the Custom Presence page with visual placeholders for Details, State, large and small images, profiles and a live preview. Refreshed vertical and horizontal scrollbars. These controls are visual-only in Beta.3; functional customisation is planned for Beta.4."},
+            {"v0.5.0-beta.4  ·  Custom Details and State (development)","Made the Details and State fields functional. Custom text is sent to the Rust background service and applied to the live Discord Rich Presence without restarting the app. Each field supports up to 128 characters. Changes are session-only in this first implementation; saving profiles and persistence are planned for later Beta work."},
+            {"v0.5.0-beta.3  ·  Custom Presence UI foundations","Added the Custom Presence page with visual placeholders for Details, State, large and small images, profiles and a live preview. Refreshed vertical and horizontal scrollbars. These controls were visual-only in Beta.3."},
             {"v0.5.0-beta.2  ·  Stable reliability fixes integrated into Beta","Integrated the tested Stable v0.4.7 improvements into the Beta channel: reliable backend response handling, correct Stable/Beta release filtering, manual release channel validation, Beta-to-Stable downgrade support, and stronger settings and updater package protection."},
             {"v0.4.7  ·  Update reliability and channel fixes","Fixed version-history responses when data arrives in fragments. Improved Stable and Beta release filtering, enforced update-channel selection for manual installs, and enabled the Beta-to-Stable downgrade path. Added regression coverage confirming that user settings are preserved during full updates and downgrades."},
             {"v0.4.6-hotfix1  ·  In-app release notes","Added the missing v0.4.5 and v0.4.6 release history to the Patch Notes page. The application version shown in the sidebar is now generated from the package version so it stays accurate on future releases."},
