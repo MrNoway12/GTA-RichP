@@ -381,7 +381,9 @@ public:
         brandText->addWidget(label(QString("BY SAM  /  v%1").arg(QString::fromLatin1(GTA_RP_VERSION)),"font-size:9px;color:#7F969F;letter-spacing:1px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
 #ifdef GTA_RP_BETA
-        auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
+        auto *channelBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(channelBadge,0,Qt::AlignTop);
+#else
+        auto *channelBadge=label("STABLE","background:#176B45;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(channelBadge,0,Qt::AlignTop);
 #endif
         brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
