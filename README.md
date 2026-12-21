@@ -4,7 +4,15 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.7
+## Current version: v0.4.8
+
+**v0.4.8 is a focused Stable-channel branding hotfix.**
+
+### What's new in v0.4.8
+
+- **Stable identity:** Production Stable builds now display a green STABLE badge in the sidebar, matching the existing Beta badge layout.
+- **Channel-specific branding:** The purple BETA badge remains exclusive to Beta builds; Stable builds receive the green STABLE badge.
+
 
 **v0.4.7 focuses on update reliability, correct Stable/Beta channel handling, and safer version rollback.**
 
