@@ -316,6 +316,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.4.8-hotfix2  ·  Stable branding fix confirmed","Final Stable branding correction. The green STABLE badge and standard GTA RP by Sam window title were verified in the Windows portable build. The fix is merged into the main branch on GitHub, and Windows CI now explicitly verifies the Stable/Beta build channel before packaging."},
             {"v0.4.8-hotfix1  ·  Stable branding and patch-note correction","Corrected the Windows Stable build configuration so production builds no longer inherit Beta branding. Stable builds show the green STABLE badge and no [BETA] window-title suffix. Added the missing recent release history to this page."},
             {"v0.4.8  ·  Stable channel identity","Introduced the green STABLE badge for production builds while keeping the purple BETA badge exclusive to Beta builds."},
             {"v0.4.7  ·  Update reliability and channel fixes","Fixed version-history responses when data arrives in fragments. Improved Stable and Beta release filtering, enforced update-channel selection for manual installs, and enabled the Beta-to-Stable downgrade path. Added regression coverage confirming that user settings are preserved during full updates and downgrades."},
