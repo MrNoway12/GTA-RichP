@@ -121,6 +121,15 @@ pub fn is_prerelease(value: &str) -> bool {
     }
 }
 
+/// Returns whether a release tag belongs to the selected update channel.
+pub fn matches_channel(value: &str, channel: &str) -> bool {
+    match channel {
+        "beta" => is_prerelease(value),
+        "stable" => !is_prerelease(value),
+        _ => false,
+    }
+}
+
 /// Downloads the release archive to the supplied path and verifies GitHub's
 /// SHA-256 asset digest when GitHub provides one.
 pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -> Result<(), String> {
@@ -158,7 +167,7 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
 
 #[cfg(test)]
 mod tests {
-    use super::{is_newer, is_prerelease};
+    use super::{is_newer, is_prerelease, matches_channel};
 
     #[test]
     fn compares_release_and_hotfix_versions() {
@@ -182,5 +191,17 @@ mod tests {
         assert!(!is_prerelease("v0.4.6-hotfix1"));
         assert!(!is_prerelease("v0.5.0-preview.1"));
         assert!(!is_prerelease("not-a-version"));
+    }
+
+    #[test]
+    fn validates_release_channel_membership() {
+        assert!(matches_channel("v0.4.6", "stable"));
+        assert!(matches_channel("v0.4.6-hotfix1", "stable"));
+        assert!(matches_channel("v0.5.0-beta.1", "beta"));
+        assert!(matches_channel("v0.5.0-alpha.1", "beta"));
+        assert!(matches_channel("v0.5.0-rc.1", "beta"));
+        assert!(!matches_channel("v0.5.0-beta.1", "stable"));
+        assert!(!matches_channel("v0.4.6", "beta"));
+        assert!(!matches_channel("v0.4.6", "unknown"));
     }
 }
