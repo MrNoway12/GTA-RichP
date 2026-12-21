@@ -28,6 +28,7 @@
 #include <QMessageBox>
 #include <QInputDialog>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QStyle>
 #include <QFileInfo>
 #include <QDir>
@@ -116,10 +117,34 @@ class Window final : public QMainWindow {
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
-        if (!socket.waitForBytesWritten(1000) || !socket.waitForReadyRead(10000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service did not respond to the request. Please try again."}};
-        const auto response = QJsonDocument::fromJson(socket.readAll()).object();
-        if (response.isEmpty()) return QJsonObject{{"ok",false},{"error","The background service returned an empty or invalid response."}};
-        return response;
+        if (!socket.waitForBytesWritten(1000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service did not accept the request. Please try again."}};
+
+        // TCP is a byte stream: one readyRead event does not guarantee that the
+        // complete newline-terminated JSON response has arrived.
+        constexpr qint64 maxResponseBytes = 1024 * 1024;
+        QElapsedTimer responseTimer;
+        responseTimer.start();
+        while (!socket.canReadLine()) {
+            if (socket.bytesAvailable() > maxResponseBytes) {
+                return QJsonObject{{"ok",false},{"error","The background service response exceeded the maximum allowed size."}};
+            }
+            const qint64 remaining = 10000 - responseTimer.elapsed();
+            if (remaining <= 0 || !socket.waitForReadyRead(static_cast<int>(remaining))) {
+                return QJsonObject{{"ok",false},{"error","The GTA RP background service did not return a complete response. Please try again."}};
+            }
+        }
+
+        const QByteArray responseLine = socket.readLine(maxResponseBytes + 1);
+        if (responseLine.size() > maxResponseBytes || !responseLine.endsWith('\n')) {
+            return QJsonObject{{"ok",false},{"error","The background service returned an incomplete or oversized response."}};
+        }
+
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(responseLine, &parseError);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            return QJsonObject{{"ok",false},{"error",QString("The background service returned invalid JSON: %1").arg(parseError.errorString())}};
+        }
+        return document.object();
     }
     bool startBackend() {
         if (request("get_state").value("ok").toBool()) return true;
@@ -291,6 +316,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.4.7  ·  Update reliability and channel fixes","Fixed version-history responses when data arrives in fragments. Improved Stable and Beta release filtering, enforced update-channel selection for manual installs, and enabled the Beta-to-Stable downgrade path. Added regression coverage confirming that user settings are preserved during full updates and downgrades."},
             {"v0.4.6-hotfix1  ·  In-app release notes","Added the missing v0.4.5 and v0.4.6 release history to the Patch Notes page. The application version shown in the sidebar is now generated from the package version so it stays accurate on future releases."},
             {"v0.4.6  ·  Windows icon persistence","Fixed the Windows application icon disappearing after an in-app update by embedding the icon into the Qt executable. The updater now rejects incomplete packages that do not contain icon.ico, preserves user settings, and includes regression tests for icon handling."},
             {"v0.4.5  ·  First integration of the Beta channel","Introduced the Stable and Beta update channels, release history with manual rollback to older versions, SHA-256 verification for downloads, and independent discovery of Stable and Beta releases. Stable remains the default channel and production builds do not display Beta branding."},

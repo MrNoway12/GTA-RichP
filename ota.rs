@@ -110,6 +110,26 @@ pub fn is_newer(remote: &str, installed: &str) -> bool {
     match (parse(remote),parse(installed)){(Some(r),Some(i))=>r>i,_=>false}
 }
 
+/// Returns whether a version tag is a prerelease (beta, alpha, or release candidate).
+pub fn is_prerelease(value: &str) -> bool {
+    let value = value.trim().strip_prefix("v").unwrap_or(value.trim());
+    match value.split_once('-') {
+        Some((_, suffix)) => suffix.starts_with("beta.")
+            || suffix.starts_with("alpha.")
+            || suffix.starts_with("rc."),
+        None => false,
+    }
+}
+
+/// Returns whether a release tag belongs to the selected update channel.
+pub fn matches_channel(value: &str, channel: &str) -> bool {
+    match channel {
+        "beta" => is_prerelease(value),
+        "stable" => !is_prerelease(value),
+        _ => false,
+    }
+}
+
 /// Downloads the release archive to the supplied path and verifies GitHub's
 /// SHA-256 asset digest when GitHub provides one.
 pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -> Result<(), String> {
@@ -147,7 +167,7 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
 
 #[cfg(test)]
 mod tests {
-    use super::is_newer;
+    use super::{is_newer, is_prerelease, matches_channel};
 
     #[test]
     fn compares_release_and_hotfix_versions() {
@@ -160,5 +180,28 @@ mod tests {
         assert!(is_newer("v0.4.5", "v0.4.5-beta.1"));
         assert!(is_newer("v0.5.0-beta.2", "v0.5.0-beta.1"));
         assert!(!is_newer("v0.4.5-beta.1", "v0.4.5"));
+    }
+
+    #[test]
+    fn detects_prerelease_tags() {
+        assert!(is_prerelease("v0.5.0-beta.1"));
+        assert!(is_prerelease("0.5.0-alpha.2"));
+        assert!(is_prerelease("v0.5.0-rc.1"));
+        assert!(!is_prerelease("v0.4.6"));
+        assert!(!is_prerelease("v0.4.6-hotfix1"));
+        assert!(!is_prerelease("v0.5.0-preview.1"));
+        assert!(!is_prerelease("not-a-version"));
+    }
+
+    #[test]
+    fn validates_release_channel_membership() {
+        assert!(matches_channel("v0.4.6", "stable"));
+        assert!(matches_channel("v0.4.6-hotfix1", "stable"));
+        assert!(matches_channel("v0.5.0-beta.1", "beta"));
+        assert!(matches_channel("v0.5.0-alpha.1", "beta"));
+        assert!(matches_channel("v0.5.0-rc.1", "beta"));
+        assert!(!matches_channel("v0.5.0-beta.1", "stable"));
+        assert!(!matches_channel("v0.4.6", "beta"));
+        assert!(!matches_channel("v0.4.6", "unknown"));
     }
 }
