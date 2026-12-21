@@ -173,6 +173,66 @@ mod tests {
         let _ = fs::remove_dir_all(&root);
     }
 
+
+    #[test]
+    fn full_install_preserves_existing_user_settings() {
+        let root = std::env::temp_dir().join(format!("gta-rp-updater-settings-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let install_dir = root.join("install");
+        fs::create_dir_all(install_dir.join("config")).unwrap();
+
+        let user_settings = r#"{"language":3,"update_channel":"beta","custom_preference":"keep-me"}"#;
+        fs::write(install_dir.join("config/settings.json"), user_settings).unwrap();
+        fs::write(install_dir.join("gta-rp-by-sam.exe"), b"old-exe").unwrap();
+        fs::write(install_dir.join("icon.ico"), b"old-icon").unwrap();
+
+        let archive_path = root.join("update.zip");
+        let file = fs::File::create(&archive_path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let options = FileOptions::default();
+        for (name, bytes) in [
+            ("GTA-RP-by-Sam-v0.4.7/gta-rp-by-sam.exe", b"new-exe".as_slice()),
+            ("GTA-RP-by-Sam-v0.4.7/icon.ico", b"new-icon".as_slice()),
+            ("GTA-RP-by-Sam-v0.4.7/config/settings.json", b"{\\"language\\":0,\\"update_channel\\":\\"stable\\"}".as_slice()),
+        ] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let backup = super::install(&install_dir, &archive_path).unwrap();
+        assert_eq!(fs::read_to_string(install_dir.join("config/settings.json")).unwrap(), user_settings);
+        assert_eq!(fs::read(install_dir.join("gta-rp-by-sam.exe")).unwrap(), b"new-exe");
+        assert_eq!(fs::read(install_dir.join("icon.ico")).unwrap(), b"new-icon");
+
+        let _ = fs::remove_dir_all(&backup);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn full_install_refuses_to_proceed_without_existing_settings() {
+        let root = std::env::temp_dir().join(format!("gta-rp-updater-missing-settings-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let archive_path = root.join("missing-update.zip");
+        let file = fs::File::create(&archive_path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        for (name, bytes) in [
+            ("GTA-RP-by-Sam-v0.4.7/gta-rp-by-sam.exe", b"new-exe".as_slice()),
+            ("GTA-RP-by-Sam-v0.4.7/icon.ico", b"new-icon".as_slice()),
+        ] {
+            zip.start_file(name, FileOptions::default()).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let error = super::install(&root, &archive_path).unwrap_err();
+        assert!(error.contains("existing config/settings.json is missing"));
+        assert!(!root.join(".gta-rp-update-staging").exists());
+        assert!(!root.join("gta-rp-by-sam.exe").exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn update_without_icon_is_rejected_before_installation() {
         let root = std::env::temp_dir().join(format!("gta-rp-updater-no-icon-test-{}", std::process::id()));
