@@ -32,6 +32,11 @@ struct Settings {
     large_image_key: String,
     large_image_text: String,
 }
+#[derive(Clone)]
+struct PresenceConfig {
+    details: String,
+    state: String,
+}
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
     game_running: bool,
@@ -43,6 +48,8 @@ struct BackendState {
     start_with_windows: bool,
     version: String,
     update_channel: String,
+    details: String,
+    state: String,
 }
 #[derive(Deserialize)]
 struct Request {
@@ -117,7 +124,7 @@ fn set_startup(enabled: bool) -> Result<(), String> {
     }
     Ok(())
 }
-fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
+fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
     thread::spawn(move || {
         let mut sys = System::new();
         let mut rpc: Option<DiscordIpcClient> = None;
@@ -131,6 +138,10 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
                 started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let current_presence = presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
+                details: cfg.details.clone(),
+                state: cfg.state.clone(),
+            });
             let mut connected = false;
             let message;
             if !enabled {
@@ -143,7 +154,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
                     }
                 }
                 if let Some(client) = rpc.as_mut() {
-                    let activity = Activity::new().details(&cfg.details).state(&cfg.state)
+                    let activity = Activity::new().details(&current_presence.details).state(&current_presence.state)
                         .assets(Assets::new().large_image(&cfg.large_image_key).large_text(&cfg.large_image_text))
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
                     if client.set_activity(activity).is_ok() { connected = true; }
@@ -207,7 +218,7 @@ fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
     let _ = writeln!(stream, "{}", payload);
     let _ = stream.flush();
 }
-fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
+fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
     let cloned = match stream.try_clone() { Ok(v) => v, Err(_) => return };
     let mut line = String::new();
     if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
@@ -220,6 +231,28 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
             let enabled = !PRESENCE_ENABLED.load(Ordering::Relaxed);
             PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
             Ok(serde_json::json!({"presence_enabled":enabled}))
+        }
+        "set_custom_presence" => {
+            let values = request.value.and_then(|value| value.as_object().cloned())
+                .ok_or_else(|| "Custom presence values are missing.".to_string());
+            values.and_then(|values| {
+                let details = values.get("details").and_then(|value| value.as_str())
+                    .ok_or_else(|| "Details text is missing.".to_string())?.trim().to_string();
+                let state_text = values.get("state").and_then(|value| value.as_str())
+                    .ok_or_else(|| "State text is missing.".to_string())?.trim().to_string();
+                if details.chars().count() > 128 || state_text.chars().count() > 128 {
+                    return Err("Details and State must each be 128 characters or fewer.".into());
+                }
+                let mut current = presence.lock().map_err(|error| error.to_string())?;
+                current.details = details.clone();
+                current.state = state_text.clone();
+                drop(current);
+                if let Ok(mut current_state) = state.lock() {
+                    current_state.details = details.clone();
+                    current_state.state = state_text.clone();
+                }
+                Ok(serde_json::json!({"details":details,"state":state_text,"applied":true}))
+            })
         }
         "set_language" => {
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
@@ -273,14 +306,20 @@ fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
     let cfg = match load_settings() { Ok(v) => v, Err(_) => return };
     let (language, startup, channel) = read_preferences();
+    let presence = Arc::new(Mutex::new(PresenceConfig {
+        details: cfg.details.clone(),
+        state: cfg.state.clone(),
+    }));
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, language, start_with_windows: startup,
-        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel, ..Default::default()
+        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel,
+        details: cfg.details.clone(), state: cfg.state.clone(), ..Default::default()
     }));
-    start_worker(cfg, state.clone());
+    start_worker(cfg, state.clone(), presence.clone());
     let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
     for stream in listener.incoming().flatten() {
         let shared = state.clone();
-        thread::spawn(move || handle(stream, shared));
+        let shared_presence = presence.clone();
+        thread::spawn(move || handle(stream, shared, shared_presence));
     }
 }
