@@ -34,6 +34,7 @@
 #include <QDir>
 #include <QCoreApplication>
 #include <QScrollArea>
+#include <QLineEdit>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -103,8 +104,8 @@ class Window final : public QMainWindow {
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
-        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes());
-        const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
+        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes());
+        const QStringList names={text("Home"),text("Presence"),"Custom Presence",text("Settings"),text("Patch notes")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
@@ -237,6 +238,85 @@ class Window final : public QMainWindow {
         cl->addLayout(desc); cl->addStretch(); presenceToggle=action(text("Pause presence"),true); cl->addWidget(presenceToggle);
         connect(presenceToggle,&QPushButton::clicked,this,[this]{auto r=request("toggle_presence");if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());applyState();});
         l->addWidget(controls); l->addStretch(); return page;
+    }
+    QWidget *makeCustomPresence() {
+        auto *page=new QWidget;
+        auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28);
+        root->setSpacing(14);
+        root->addWidget(label("BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label("Custom Rich Presence","font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label("A first look at the upcoming customisation tools. All controls on this page are visual placeholders in Beta.3.","font-size:13px;color:#8FA4AD;"));
+
+        auto *scroll=new QScrollArea;
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setStyleSheet("QScrollArea { background:transparent; border:0; } QScrollArea > QWidget > QWidget { background:transparent; }");
+        auto *content=new QWidget;
+        auto *layout=new QVBoxLayout(content);
+        layout->setContentsMargins(0,4,8,4);
+        layout->setSpacing(14);
+
+        auto *notice=card();
+        auto *noticeLayout=new QVBoxLayout(notice);
+        noticeLayout->setContentsMargins(20,16,20,16);
+        noticeLayout->setSpacing(6);
+        noticeLayout->addWidget(label("BETA.3 UI PREVIEW","font-size:10px;font-weight:800;letter-spacing:1.5px;color:#35D6C5;"));
+        noticeLayout->addWidget(label("These controls are not connected to Discord and do not save or change your current Rich Presence. Functional customisation starts in Beta.4.","font-size:12px;color:#A9BBC1;"));
+        layout->addWidget(notice);
+
+        auto *textCard=card();
+        auto *textLayout=new QVBoxLayout(textCard);
+        textLayout->setContentsMargins(20,18,20,18);
+        textLayout->setSpacing(10);
+        textLayout->addWidget(label("TEXT CONTENT","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        textLayout->addWidget(label("Details","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *details=new QLineEdit;
+        details->setPlaceholderText("Your custom activity details will appear here");
+        details->setEnabled(false);
+        textLayout->addWidget(details);
+        textLayout->addWidget(label("State","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *state=new QLineEdit;
+        state->setPlaceholderText("Your custom activity state will appear here");
+        state->setEnabled(false);
+        textLayout->addWidget(state);
+        layout->addWidget(textCard);
+
+        auto *images=card();
+        auto *imagesLayout=new QVBoxLayout(images);
+        imagesLayout->setContentsMargins(20,18,20,18);
+        imagesLayout->setSpacing(8);
+        imagesLayout->addWidget(label("PRESENCE IMAGES","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        imagesLayout->addWidget(label("Large image","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        imagesLayout->addWidget(label("Image selection and preview will be available in a future Beta.","font-size:12px;color:#8298A1;"));
+        imagesLayout->addWidget(label("Small image","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        imagesLayout->addWidget(label("Image selection and preview will be available in a future Beta.","font-size:12px;color:#8298A1;"));
+        layout->addWidget(images);
+
+        auto *profiles=card();
+        auto *profilesLayout=new QVBoxLayout(profiles);
+        profilesLayout->setContentsMargins(20,18,20,18);
+        profilesLayout->setSpacing(8);
+        profilesLayout->addWidget(label("PROFILES","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        profilesLayout->addWidget(label("Your custom presence profiles will be organised here.","font-size:12px;color:#A9BBC1;"));
+        auto *profileButton=action("Create profile");
+        profileButton->setEnabled(false);
+        profilesLayout->addWidget(profileButton,0,Qt::AlignLeft);
+        layout->addWidget(profiles);
+
+        auto *preview=card();
+        auto *previewLayout=new QVBoxLayout(preview);
+        previewLayout->setContentsMargins(20,18,20,18);
+        previewLayout->setSpacing(8);
+        previewLayout->addWidget(label("LIVE PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        previewLayout->addWidget(label("Grand Theft Auto VI","font-size:19px;font-weight:650;color:#F2F7F8;"));
+        previewLayout->addWidget(label("Custom Discord activity preview will appear here.","font-size:12px;color:#A9BBC1;"));
+        layout->addWidget(preview);
+        layout->addStretch();
+        scroll->setWidget(content);
+        root->addWidget(scroll,1);
+        return page;
     }
     QWidget *makeSettings() {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
@@ -386,12 +466,12 @@ public:
 #endif
         brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
-        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
+        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),"Custom Presence",text("Settings"),text("Patch notes")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
         st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
-        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());
+        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
@@ -408,6 +488,20 @@ public:
             QPushButton:hover { background:#223B44; border-color:#3D6B70; }
             QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
             QComboBox { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:8px; }
+            QScrollBar:vertical { background:#0D171E; width:10px; margin:3px 2px 3px 2px; border:0; border-radius:5px; }
+            QScrollBar::handle:vertical { background:#30454F; min-height:34px; border-radius:5px; }
+            QScrollBar::handle:vertical:hover { background:#49636E; }
+            QScrollBar::handle:vertical:pressed { background:#35D6C5; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; border:0; background:transparent; }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background:transparent; }
+            QScrollBar:horizontal { background:#0D171E; height:10px; margin:2px 3px; border:0; border-radius:5px; }
+            QScrollBar::handle:horizontal { background:#30454F; min-width:34px; border-radius:5px; }
+            QScrollBar::handle:horizontal:hover { background:#49636E; }
+            QScrollBar::handle:horizontal:pressed { background:#35D6C5; }
+            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width:0; border:0; background:transparent; }
+            QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background:transparent; }
+            QLineEdit { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:9px 10px; }
+            QLineEdit:disabled { color:#8298A1; background:#14232B; border-color:#243942; }
             QCheckBox { spacing:10px; }
             QCheckBox::indicator { width:17px; height:17px; }
         )");
