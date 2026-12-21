@@ -4,14 +4,17 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.6-hotfix1
+## Current version: v0.4.7
 
-**v0.4.6-hotfix1 restores the missing in-app release history and displays the correct application version.**
+**v0.4.7 focuses on update reliability, correct Stable/Beta channel handling, and safer version rollback.**
 
-### What's new in v0.4.6-hotfix1
+### What's new in v0.4.7
 
-- **In-app patch notes:** Added the missing v0.4.5 and v0.4.6 release entries to the application's Patch Notes page.
-- **Version display:** The sidebar version is now generated from the Cargo package version, preventing it from becoming stale on future releases.
+- **Version history reliability:** Fixed backend responses being read incompletely when data arrived in multiple TCP fragments.
+- **Channel separation:** Stable and Beta release histories are filtered correctly, and manual installs are validated against the selected channel.
+- **Beta-to-Stable switching:** Added support for moving from a Beta build back to the latest Stable release, including the required downgrade path.
+- **Settings protection:** Added full-install regression tests verifying that existing user settings survive updates and downgrades, and that installation stops safely if the settings file is missing.
+
 
 ### What's new in v0.4.6
 
