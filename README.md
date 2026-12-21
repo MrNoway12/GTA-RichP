@@ -20,6 +20,14 @@ These are shared reliability improvements; the Beta version, branding, update-ch
 
 ## Beta release notes
 
+### v0.5.0-beta.4 — Custom Details and State (in development)
+
+- Enabled the Details and State fields on the Custom Presence page.
+- Added an Apply to Discord action that sends the custom text to the Rust background service.
+- Updates the live Discord Rich Presence without restarting the application; the worker picks up changes on its next presence refresh.
+- Added 128-character limits and backend validation for both fields.
+- Custom text is currently session-only and resets when the background service restarts. Persistent settings and profile management remain future Beta work.
+
 ### v0.5.0-beta.3 — Custom Presence UI foundations
 
 - Added a dedicated Custom Presence page.
