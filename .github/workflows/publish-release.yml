@@ -36,7 +36,18 @@ jobs:
         shell: pwsh
         run: |
           $beta = if ("${{ github.ref_name }}" -match '-(beta|alpha|rc)') { "ON" } else { "OFF" }
-          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta
+          if (Test-Path "build-ui") { Remove-Item "build-ui" -Recurse -Force }
+          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" "-DAPP_BETA_BUILD:BOOL=$beta"
+          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
+          $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
+          if ($cache -notmatch "APP_BETA_BUILD:BOOL=$beta") { throw "CMake channel configuration does not match release tag. Expected APP_BETA_BUILD=$beta." }
+          $projectFile = "build-ui/gta-rp-by-sam.vcxproj"
+          if (!(Test-Path $projectFile)) { throw "Qt Visual Studio project file was not generated." }
+          $project = Get-Content $projectFile -Raw
+          $hasBetaDefine = $project -match "GTA_RP_BETA"
+          if ($beta -eq "ON" -and !$hasBetaDefine) { throw "Beta release is missing the GTA_RP_BETA compile definition." }
+          if ($beta -eq "OFF" -and $hasBetaDefine) { throw "Stable release unexpectedly contains GTA_RP_BETA. Refusing to package a Beta-branded executable." }
+          Write-Host "Verified release channel branding: $beta"
       - name: Build Qt application
         run: cmake --build build-ui --config Release
       - name: Bundle Qt runtime and assemble portable package

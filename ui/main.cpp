@@ -316,6 +316,8 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.4.8-hotfix1  ·  Stable branding and patch-note correction","Corrected the Windows Stable build configuration so production builds no longer inherit Beta branding. Stable builds show the green STABLE badge and no [BETA] window-title suffix. Added the missing recent release history to this page."},
+            {"v0.4.8  ·  Stable channel identity","Introduced the green STABLE badge for production builds while keeping the purple BETA badge exclusive to Beta builds."},
             {"v0.4.7  ·  Update reliability and channel fixes","Fixed version-history responses when data arrives in fragments. Improved Stable and Beta release filtering, enforced update-channel selection for manual installs, and enabled the Beta-to-Stable downgrade path. Added regression coverage confirming that user settings are preserved during full updates and downgrades."},
             {"v0.4.6-hotfix1  ·  In-app release notes","Added the missing v0.4.5 and v0.4.6 release history to the Patch Notes page. The application version shown in the sidebar is now generated from the package version so it stays accurate on future releases."},
             {"v0.4.6  ·  Windows icon persistence","Fixed the Windows application icon disappearing after an in-app update by embedding the icon into the Qt executable. The updater now rejects incomplete packages that do not contain icon.ico, preserves user settings, and includes regression tests for icon handling."},
