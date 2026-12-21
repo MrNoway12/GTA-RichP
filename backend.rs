@@ -169,7 +169,13 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
 }
 fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
-    if !allow_downgrade && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
+    let selected_channel = read_preferences().2;
+    let returning_from_prerelease_to_stable =
+        selected_channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
+    if !allow_downgrade
+        && !returning_from_prerelease_to_stable
+        && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION"))
+    {
         return Ok(format!("You are already using the latest version ({})", env!("CARGO_PKG_VERSION")));
     }
     let dir = app_dir()?;
@@ -242,6 +248,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
             ota::latest_release(&channel).map(|r| serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
+                    || (channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
             }))
         }
         "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
