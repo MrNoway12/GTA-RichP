@@ -158,7 +158,7 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
 
 #[cfg(test)]
 mod tests {
-    use super::is_newer;
+    use super::{is_newer, is_prerelease};
 
     #[test]
     fn compares_release_and_hotfix_versions() {
@@ -171,5 +171,16 @@ mod tests {
         assert!(is_newer("v0.4.5", "v0.4.5-beta.1"));
         assert!(is_newer("v0.5.0-beta.2", "v0.5.0-beta.1"));
         assert!(!is_newer("v0.4.5-beta.1", "v0.4.5"));
+    }
+
+    #[test]
+    fn detects_prerelease_tags() {
+        assert!(is_prerelease("v0.5.0-beta.1"));
+        assert!(is_prerelease("0.5.0-alpha.2"));
+        assert!(is_prerelease("v0.5.0-rc.1"));
+        assert!(!is_prerelease("v0.4.6"));
+        assert!(!is_prerelease("v0.4.6-hotfix1"));
+        assert!(!is_prerelease("v0.5.0-preview.1"));
+        assert!(!is_prerelease("not-a-version"));
     }
 }
