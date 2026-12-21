@@ -48,7 +48,7 @@ These are shared reliability improvements; the Beta version, branding, update-ch
 
 Beta.2 focused on updater and channel reliability. Beta.3 builds on those changes with the first Custom Presence interface foundations. Beta branding and Beta update-channel defaults are retained.
 
-The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds. Beta.4 has passed the Windows build and portable ZIP test; it remains a development build until the release is approved.
+The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds. Beta.4 has passed the Windows build and portable ZIP validation and is ready for publication as a GitHub prerelease.
 
 **v0.4.5 introduces the first integration of the Stable and Beta update channels.**
 
@@ -139,7 +139,8 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
 | v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
 | v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history with manual older-version installation, SHA-256 update verification, and Beta-only development branding. |
-| v0.5.0-beta.1 | First development build for the Custom Rich Presence feature line. |\n| v0.5.0-beta.2 | Integrated and tested Stable v0.4.7 update reliability, channel validation, Beta-to-Stable downgrade support, and settings-preservation fixes into the Beta branch.\n| v0.5.0-beta.3 | Added the Custom Presence UI foundations with visual-only fields, image/profile placeholders and live preview layout; refreshed vertical and horizontal scrollbars. Functional customisation remains planned for Beta.4. |
+| v0.5.0-beta.1 | First development build for the Custom Rich Presence feature line. |\n| v0.5.0-beta.2 | Integrated and tested Stable v0.4.7 update reliability, channel validation, Beta-to-Stable downgrade support, and settings-preservation fixes into the Beta branch.\n| v0.5.0-beta.3 | Added the Custom Presence UI foundations with visual-only fields, image/profile placeholders and live preview layout; refreshed vertical and horizontal scrollbars. |
+| v0.5.0-beta.4 | Made Custom Details and State functional, added Apply to Discord with live updates and 128-character validation, and documented that custom text is session-only in this first implementation. |
 
 ## Credits
 
