@@ -4,15 +4,16 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.4.8-hotfix1
+## Current version: v0.4.8-hotfix2
 
-**v0.4.8-hotfix1 is a corrective Stable-channel branding hotfix.**
+**v0.4.8-hotfix2 confirms and ships the verified Stable-branding correction.**
 
-### What's new in v0.4.8-hotfix1
+### What's new in v0.4.8-hotfix2
 
-- **Stable branding correction:** Corrected the release build configuration so Stable builds cannot inherit the Beta compile definition. The window title is unbranded for Stable, and the sidebar displays the green STABLE badge.
-- **Build verification:** The Windows release workflow now checks the generated Qt project to ensure Beta branding is enabled only for Beta tags.
-- **In-app patch notes:** Added the v0.4.8 and v0.4.8-hotfix1 entries to the Patch Notes page.
+- **Confirmed Stable branding fix:** The Windows Stable build now correctly displays the green STABLE badge and the standard `GTA RP by Sam` window title, with no Beta label.
+- **Verified on GitHub:** The correction is merged into `main` and included in the tagged Stable release source. The Windows CI workflow explicitly detects the build channel and verifies the generated Qt project before compiling and packaging.
+- **Tested portable build:** The corrected Stable artifact was built successfully by GitHub Actions and launched successfully for a manual visual check.
+- **In-app patch notes:** Retained the v0.4.8 and v0.4.8-hotfix1 history and added this final confirmed-fix entry.
 
 
 **v0.4.7 focuses on update reliability, correct Stable/Beta channel handling, and safer version rollback.**

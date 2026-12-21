@@ -1,6 +1,6 @@
 [package]
 name = "gta-rp-by-sam"
-version = "0.4.8-hotfix1"
+version = "0.4.8-hotfix2"
 edition = "2021"
 
 [[bin]]
