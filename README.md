@@ -16,6 +16,11 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 - **Settings protection:** Added full-install regression tests verifying that existing user settings survive updates and downgrades, and that installation stops safely if the settings file is missing.
 
 
+### What's new in v0.4.6-hotfix1
+
+- **In-app patch notes:** Added the missing v0.4.5 and v0.4.6 release entries to the application's Patch Notes page.
+- **Version display:** The sidebar version is now generated from the Cargo package version, preventing it from becoming stale on future releases.
+
 ### What's new in v0.4.6
 
 - **Windows application icon:** Fixed the application icon disappearing after an in-app update by embedding it into the Qt executable.
