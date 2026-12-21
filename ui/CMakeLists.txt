@@ -1,17 +1,26 @@
 cmake_minimum_required(VERSION 3.21)
 project(GtaRpBySam VERSION 0.5.0 LANGUAGES CXX)
-set(APP_VERSION_STRING "${PROJECT_VERSION}" CACHE STRING "Application version shown in the UI")
+# Keep the in-app version label synchronized with Cargo.toml for every release.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../Cargo.toml" CARGO_VERSION_LINE REGEX "^version = ")
+string(REGEX REPLACE "^version = \"([^\"]+)\"$" "\\1" APP_VERSION_STRING "${CARGO_VERSION_LINE}")
 option(APP_BETA_BUILD "Build with beta branding" OFF)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network)
 qt_add_executable(gta-rp-by-sam main.cpp)
+# Embed the application icon in the Qt executable itself. The portable icon.ico
+# is also shipped for the window and system-tray icons at runtime.
+if(WIN32)
+  enable_language(RC)
+  set(APP_ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../icon.ico")
+  configure_file(app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
+  target_sources(gta-rp-by-sam PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+endif()
 # Build the Qt frontend as a Windows GUI application, not a console application.
-# This prevents a terminal window from appearing alongside the app.
 set_target_properties(gta-rp-by-sam PROPERTIES WIN32_EXECUTABLE TRUE)
 target_link_libraries(gta-rp-by-sam PRIVATE Qt6::Widgets Qt6::Network)
-target_compile_definitions(gta-rp-by-sam PRIVATE GTA_RP_VERSION=\"${APP_VERSION_STRING}\")
+target_compile_definitions(gta-rp-by-sam PRIVATE GTA_RP_VERSION="${APP_VERSION_STRING}")
 if(APP_BETA_BUILD)
   target_compile_definitions(gta-rp-by-sam PRIVATE GTA_RP_BETA)
 endif()
