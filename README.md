@@ -6,6 +6,18 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 
 ## Development version: v0.5.0-beta.1
 
+### Stable v0.4.7 improvements integrated into Beta
+
+The Beta branch includes the maintenance and updater reliability work delivered in Stable v0.4.7:
+
+- Reliable newline-terminated backend responses, including fragmented TCP response handling and JSON validation.
+- Correct Stable/Beta release-history filtering and validation of manually selected releases against the active channel.
+- Support for returning from a Beta prerelease to the latest Stable release, including the downgrade path.
+- Protection of existing user settings during full updates and downgrades, with safer handling when settings are missing.
+- Updater package validation requiring the application icon, plus regression tests for settings preservation and incomplete packages.
+
+These are shared reliability improvements; the Beta version, branding, update-channel defaults and feature roadmap remain Beta-specific.
+
 The first beta package is an integration build for validating the Beta update channel and Beta-only branding. Custom Rich Presence remains planned v0.5.0 feature work; it is not represented as complete in this initial package.
 
 The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.0 builds.
