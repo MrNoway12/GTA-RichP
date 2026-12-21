@@ -170,6 +170,12 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
 fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
     let selected_channel = read_preferences().2;
+    if tag.is_some() && !ota::matches_channel(&release.tag, &selected_channel) {
+        return Err(format!(
+            "Release {} does not belong to the selected {} channel.",
+            release.tag, selected_channel
+        ));
+    }
     let returning_from_prerelease_to_stable =
         selected_channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
     if !allow_downgrade
