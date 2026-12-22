@@ -1,92 +1,37 @@
-# GTA RP by Sam
+# GTA RichP
 
 **A standalone Discord Rich Presence companion for GTA VI on Windows.**
 
-GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
+GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **Important — one-time manual update required for older Beta builds:** If you are running any version older than `v0.5.0-beta.6hotfix1` (for example, Beta.5 or the original Beta.6), the updater may not detect newer Beta releases correctly. You must manually download and install `v0.5.0-beta.7` from the [GitHub Releases page](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases). This takes you directly to the current Beta build, which includes the corrected update discovery and version-history ordering. After installing Beta.7, future Beta updates can be installed through the app as normal.
+> **Important — one-time manual update required for older Beta builds:** If you are running any version older than `v0.5.0-beta.6hotfix1` (for example, Beta.5 or the original Beta.6), the updater may not detect newer Beta releases correctly. You must manually download and install `v0.5.0-beta.7` from the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases). This takes you directly to the current Beta build, which includes the corrected update discovery and version-history ordering. After installing Beta.7, future Beta updates can be installed through the app as normal.
 >
 > **Do not downgrade to older Beta builds:** Stay on `v0.5.0-beta.7` or a newer Beta release. Older Beta releases may be removed from GitHub Releases to avoid users installing versions with the update-discovery issue. If you need to move to an older version for troubleshooting, contact the project maintainer first.
 
-## Development version: v0.5.0-beta.7
+## Release candidate: v0.5.0-rc.1
 
 Beta.7 completes the agreed Custom Presence reset and validation work and hardens the existing presence controls. It adds a one-click reset to application defaults, rejects empty required text, gives the pause control a clear red PAUSED state with a brief flash, and wakes the Discord worker promptly so pausing clears the activity without waiting for the full process polling interval. The existing default Rich Presence, timestamps, profile behaviour and updater are retained for regression testing. It also fixes release ordering so Stable and Beta histories and update checks select the newest version first, and excludes releases older than v0.4.5 because those builds do not contain the in-app updater.
 
-## Beta release notes
+## v0.5.0 release notes
 
-### v0.5.0-beta.7 — Reset, validation and presence reliability
+### v0.5.0 — Custom Rich Presence and application reliability
 
-- **Reset to defaults:** Restore the application’s default Details, State and GTA VI image, and clear optional image selections and custom hover text in one action.
-- **Input validation:** Require non-empty Details and State and consistently enforce the existing text and asset-key character limits in the UI and Rust backend.
-- **Clear paused state:** The Home button briefly flashes red when pausing, then remains red and displays **PAUSED** until presence is resumed.
-- **Prompt Discord clearing:** Pausing clears the Discord Rich Presence activity and closes the IPC session promptly rather than waiting for the full process polling interval.
-- **Release history ordering:** Show Stable and Beta releases newest-first and select the newest eligible release for update checks.
-- **Minimum supported release:** Hide and reject versions older than `v0.4.5` because those builds do not contain the in-app updater.
-- **Regression focus:** Preserve default presence behaviour, session timestamps, profile compatibility and updater/channel behaviour.
+The v0.5.0 release consolidates the work delivered throughout the Beta development cycle.
 
-### v0.5.0-beta.6hotfix1 — Update discovery and version history
+- **Custom Presence foundations:** Added a dedicated Custom Presence workspace and live-preview layout, then connected the controls to the Rust service.
+- **Live Details and State:** Edit Discord activity text and apply changes without restarting, with required-field and length validation.
+- **Persistent settings and profiles:** Preserve custom text across restarts and create, load, overwrite and delete named presence profiles.
+- **Custom Discord images:** Select a main image and optional small image from uploaded Discord application assets or enter keys manually. Configure independent hover text, preview the actual images and apply changes live.
+- **Seven-language support:** Localised Custom Presence controls, status messages and Patch Notes in English, French, Spanish, German, Russian, Chinese and Japanese.
+- **Logs and usability:** Added a dedicated Logs page with backend diagnostics, collapsed Patch Notes, a clearer version-history selector, faster startup and release checks, and interface refinements.
+- **Reset and validation:** Added a one-click reset to defaults and consistent backend validation for required text and asset limits.
+- **Pause and resume:** Added a clear PAUSED state and prompt worker response. Pausing clears Discord Rich Presence and closes the IPC session.
+- **Presence continuity:** Preserved default Rich Presence behaviour, timestamps, profile compatibility and existing process detection.
+- **Updater reliability:** Integrated tested Stable maintenance improvements, improved Stable/Beta channel filtering and manual release validation, preserved user settings, and added safer package handling and rollback.
+- **Correct version discovery:** Sort Stable and Beta releases by semantic version, including compound Beta hotfix versions; show newest supported versions first and exclude releases older than v0.4.5.
+- **Verified updates:** Verify downloaded portable packages with SHA-256 and protect user settings during in-place updates.
+- **Regression coverage:** Added tests for version precedence, release filtering, image asset parsing, input validation, settings preservation and updater package safety.
 
-- **Correct latest-release selection:** Sort published releases by semantic version instead of relying on GitHub's API ordering, so Beta.6 and later hotfixes are recognised as newer than Beta.5.
-- **Correct version history order:** The older-version selector now receives releases in newest-first version order.
-- **Hotfix version comparison:** Support hotfix suffixes on Beta, Alpha and RC versions, including `v0.5.0-beta.6hotfix1`.
-- **Update discovery regression tests:** Added coverage for Beta.6 hotfix ordering and comparison.
-
-### v0.5.0-beta.6 — Custom Rich Presence images
-
-### v0.5.0-beta.6 — Custom Rich Presence images
-
-- **Main and optional small images:** Select a main Discord image and an optional small image, or clear them to use the default / no small image.
-- **Discord asset picker:** Refresh and choose uploaded assets from the Discord application instead of manually entering keys; manual entry remains available.
-- **Custom image tooltips:** Set independent hover text for the main and small images, with sensible defaults and length validation.
-- **Live preview:** Preview the actual uploaded Discord images alongside Details, State and image hover text.
-- **Live updates:** Apply image settings to Discord without restarting the application, while retaining the existing custom Details and State workflow.
-- **Profiles:** Save and load image keys and tooltip text alongside Details and State; older profiles remain compatible.
-- **Seven-language localisation:** Added translations for the new image controls and status messages in English, French, Spanish, German, Russian, Chinese and Japanese.
-- **Stability and CI:** Hardened Discord asset response parsing with regression tests and verified the Windows portable build in GitHub Actions.
-
-### v0.5.0-beta.5 — Custom Presence, profiles and quality improvements
-
-- **Persistent Custom Presence:** Custom Details and State are saved and restored across application restarts.
-- **Presence profiles:** Create, save, load, edit/overwrite and delete named profiles to keep different custom Details and State configurations.
-- **Seven-language localisation:** Completed translations for the Custom Presence interface and related controls, alongside the Patch Notes content, in English, French, Spanish, German, Russian, Chinese and Japanese.
-- **Patch Notes presentation:** Patch Notes entries are collapsed by default and can be expanded or collapsed from their version heading.
-- **Version history selector:** Reworked the older-version selector into an in-page dropdown, consistent with the other selection controls.
-- **Startup responsiveness:** Reduced local frontend/backend connection waiting time to make first launch noticeably faster.
-- **Release-check responsiveness:** Retained cached release data and bounded network connection/read timeouts to avoid unnecessarily long waits during GitHub release checks.
-- **Logs tab:** Added a dedicated Logs page in the application so backend activity is visible in one place.
-- **Expanded backend diagnostics:** Added detailed log events for service initialisation and startup, loaded settings, listener readiness and connection failures, Discord connection/disconnection and presence pause/resume/update events, game detection, GitHub release checks, update downloads and SHA-256 verification, updater extraction and launch, and errors. The Logs page surfaces these events to make troubleshooting easier.
-- **UI refinements:** Centred the “Leonida is calling.” dashboard message and refined the scrollbar presentation.
-- **Beta build identity:** Correctly labels the build as v0.5.0-beta.5 and uses the Beta update-channel configuration in the develop-targeted pull request build.
-
-### v0.5.0-beta.4 — Functional Custom Details and State
-
-- Enabled the Details and State fields on the Custom Presence page.
-- Added an Apply to Discord action that sends custom text to the Rust background service.
-- Updated Discord Rich Presence without restarting the application.
-- Added 128-character limits and backend validation for both fields.
-- At this stage, custom text was session-only; Beta.5 adds persistence and profile management.
-
-### v0.5.0-beta.3 — Custom Presence UI foundations
-
-- Added a dedicated Custom Presence page.
-- Added visual placeholders for Details and State.
-- Added Large Image and Small Image sections.
-- Added a Profiles section and a Live Preview layout.
-- Refreshed vertical and horizontal scrollbars.
-- The Custom Presence controls were visual foundations at this stage; functional customisation followed in Beta.4 and Beta.5.
-
-### v0.5.0-beta.2 — Stable v0.4.7 reliability integration
-
-- Integrated reliable backend response handling, including fragmented TCP response handling and JSON validation.
-- Corrected Stable/Beta release-history filtering and validation of manually selected releases against the active channel.
-- Added support for switching from Beta back to the latest Stable release, including downgrades.
-- Strengthened settings preservation during updates and downgrades, including safer handling when settings are missing.
-- Improved updater package validation, including required application icon checks.
-- Added regression tests for prerelease detection, channel membership and settings preservation.
-
-### v0.5.0-beta.1 — Custom Rich Presence development line
-
-- Started the v0.5.0 Beta development line for Custom Rich Presence.
 
 ## Stable v0.4.7 improvements integrated into Beta
 
@@ -122,7 +67,7 @@ The Stable channel remains on the v0.4.x release line. The Beta channel previews
 - Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
 - Windows GUI application mode, so the app does not open an unwanted console window.
 
-Download the Windows portable ZIP from the [latest GitHub release](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases/latest), extract it, and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required.
+Download the Windows portable ZIP from the [latest GitHub release](https://github.com/MrNoway12/GTA-RichP/releases/latest), extract it, and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required.
 
 ## Features
 
@@ -146,13 +91,13 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - **Stable / v0.4.x:** maintenance releases are developed on `release/0.4.x` and merged back into `main` after testing.
 - **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.6` are GitHub prereleases and are offered only to users who select the Beta channel.
 - Stable and Beta releases use separate version tags and update-channel discovery. A Beta build is never published as the latest Stable release.
-- When v0.5.0 is promoted to the Stable `main` branch, the Beta.1 through Beta.6 notes will be consolidated into the official v0.5.0 release notes.
+- The v0.5.0 release notes consolidate the complete Beta development history into one user-facing feature summary.
 
 ## Roadmap
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.x** | Custom Rich Presence | Beta.1–Beta.6 deliver the Custom Presence foundations, functional Details and State, persistence, profiles, localisation, diagnostics, quality improvements and custom image selection with live preview. |
+| **v0.5.0** | Custom Rich Presence | Release candidate consolidating the full Beta development cycle, including custom text, profiles, images, localisation, diagnostics and updater reliability. |
 | **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
 | **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
 | **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
@@ -209,4 +154,4 @@ Developed with the assistance of AI.
 
 ## Disclaimer
 
-GTA RP by Sam is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games, Take-Two Interactive or Discord. Grand Theft Auto and related trademarks belong to their respective owners.
+GTA RichP is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games, Take-Two Interactive or Discord. Grand Theft Auto and related trademarks belong to their respective owners.
