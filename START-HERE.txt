@@ -1,16 +1,17 @@
 GTA RichP — v0.5.0-rc.2
 
 PORTABLE BUILD
-1. Download and extract the GTA-RichP v0.5.0-rc.2 portable ZIP.
-2. Keep GTA-RichP.exe, gta-rp-backend.exe, gta-rp-updater.exe, icon.ico and the config folder together.
-3. Run GTA-RichP.exe.
+1. Download and extract the GTA-RichP v0.5.0-rc.2 portable ZIP into a new folder.
+2. If upgrading from RC.1 or an earlier build, copy your existing config folder into the new folder to preserve settings.
+3. Keep GTA-RichP.exe, gta-rp-backend.exe, gta-rp-updater.exe, icon.ico and the config folder together.
+4. Run GTA-RichP.exe.
 
 UPDATES
 The app checks for a newer published release on the selected update channel when it starts.
 You can also open Settings and select Check for Updates.
 If an update is available, choose whether to install it now or later.
 The updater downloads the portable release, verifies its SHA-256 digest and updates the current folder. Your config and language preference are kept.
-When updating from RC.1, the updater automatically replaces the old gta-rp-by-sam.exe name with GTA-RichP.exe.
+The first update from RC.1 must be installed manually because RC.1's updater expects the previous executable name. RC.2 and later can update in-app.
 Close the app normally while an update is installing; the updater handles restarting it.
 If installation or restart fails, the updater attempts to restore the previous executable and icon.
 
