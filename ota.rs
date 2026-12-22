@@ -74,9 +74,11 @@ pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
     }).collect();
     let mut parsed = parsed;
     parsed.sort_by(|a,b| {
-        let newer = is_newer(&b.tag, &a.tag);
-        let older = is_newer(&a.tag, &b.tag);
-        match (newer, older) {
+        // sort_by expects Less when the left-hand version belongs first.
+        // Compare semantic versions directly so both channels are newest-first.
+        let a_is_newer = is_newer(&a.tag, &b.tag);
+        let b_is_newer = is_newer(&b.tag, &a.tag);
+        match (a_is_newer, b_is_newer) {
             (true, false) => std::cmp::Ordering::Less,
             (false, true) => std::cmp::Ordering::Greater,
             _ => b.published_at.cmp(&a.published_at),
@@ -88,14 +90,12 @@ pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
     Ok(parsed)
 }
 pub fn latest_release(channel: &str) -> Result<ReleaseInfo, String> {
-    releases()?.into_iter().find(|r| {
-        let beta = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
-        if channel == "beta" { beta } else { !beta }
-    }).ok_or_else(|| format!("No published {} release with a portable ZIP package is available.", channel))
+    releases()?.into_iter().find(|r| matches_channel(&r.tag, channel))
+        .ok_or_else(|| format!("No supported published {} release with a portable ZIP package is available.", channel))
 }
 pub fn release_by_tag(tag: &str) -> Result<ReleaseInfo, String> {
-    releases()?.into_iter().find(|r| r.tag == tag)
-        .ok_or_else(|| format!("Release {tag} is unavailable or has no portable ZIP package."))
+    releases()?.into_iter().find(|r| r.tag == tag && (matches_channel(&r.tag, "stable") || matches_channel(&r.tag, "beta")))
+        .ok_or_else(|| format!("Release {tag} is unavailable, unsupported, or has no portable ZIP package."))
 }
 /// Extracts only the updater helper from the downloaded portable ZIP.
 /// This lets installations from pre-OTA versions update without already having
@@ -163,7 +163,16 @@ pub fn is_prerelease(value: &str) -> bool {
 }
 
 /// Returns whether a release tag belongs to the selected update channel.
+/// The in-app updater was introduced in v0.4.5; older packages cannot
+/// reliably update themselves and must not be offered as install targets.
+pub fn is_supported_release(value: &str) -> bool {
+    value.trim().trim_start_matches('v') == "0.4.5"
+        || is_newer(value, "v0.4.5")
+}
+
+/// Returns whether a supported release tag belongs to the selected channel.
 pub fn matches_channel(value: &str, channel: &str) -> bool {
+    if !is_supported_release(value) { return false; }
     match channel {
         "beta" => is_prerelease(value),
         "stable" => !is_prerelease(value),
@@ -208,7 +217,7 @@ pub fn download_verified(release: &ReleaseInfo, destination: &std::path::Path) -
 
 #[cfg(test)]
 mod tests {
-    use super::{is_newer, is_prerelease, matches_channel};
+    use super::{is_newer, is_prerelease, is_supported_release, matches_channel, releases, ReleaseInfo};
 
     #[test]
     fn compares_release_and_hotfix_versions() {
@@ -224,6 +233,39 @@ mod tests {
         assert!(is_newer("v0.5.0-beta.7", "v0.5.0-beta.6hotfix1"));
         assert!(!is_newer("v0.5.0-beta.6hotfix1", "v0.5.0-beta.6hotfix1"));
         assert!(!is_newer("v0.4.5-beta.1", "v0.4.5"));
+    }
+
+    #[test]
+    fn sorts_newest_versions_before_older_versions_for_both_channels() {
+        let mut versions = vec!["v0.4.5", "v0.4.8", "v0.4.6-hotfix1", "v0.4.7"];
+        versions.sort_by(|a,b| {
+            if is_newer(a,b) { std::cmp::Ordering::Less }
+            else if is_newer(b,a) { std::cmp::Ordering::Greater }
+            else { std::cmp::Ordering::Equal }
+        });
+        assert_eq!(versions, vec!["v0.4.8", "v0.4.7", "v0.4.6-hotfix1", "v0.4.5"]);
+
+        let mut beta = vec!["v0.5.0-beta.5", "v0.5.0-beta.7", "v0.5.0-beta.6hotfix1"];
+        beta.sort_by(|a,b| {
+            if is_newer(a,b) { std::cmp::Ordering::Less }
+            else if is_newer(b,a) { std::cmp::Ordering::Greater }
+            else { std::cmp::Ordering::Equal }
+        });
+        assert_eq!(beta, vec!["v0.5.0-beta.7", "v0.5.0-beta.6hotfix1", "v0.5.0-beta.5"]);
+    }
+
+    #[test]
+    fn excludes_releases_older_than_updater_introduction() {
+        assert!(!is_supported_release("v0.4.4"));
+        assert!(!is_supported_release("v0.4.3-hotfix1"));
+        assert!(!is_supported_release("v0.4.5-beta.1"));
+        assert!(is_supported_release("v0.4.5"));
+        assert!(is_supported_release("v0.4.5-hotfix1"));
+        assert!(is_supported_release("v0.4.6"));
+        assert!(is_supported_release("v0.5.0-beta.1"));
+        assert!(matches_channel("v0.4.5", "stable"));
+        assert!(!matches_channel("v0.4.4", "stable"));
+        assert!(!matches_channel("v0.4.4", "beta"));
     }
 
     #[test]
