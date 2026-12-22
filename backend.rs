@@ -63,6 +63,7 @@ struct BackendState {
     started_at: Option<i64>,
     message: String,
     presence_enabled: bool,
+    custom_presence_enabled: bool,
     language: usize,
     start_with_windows: bool,
     version: String,
