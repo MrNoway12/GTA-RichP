@@ -3,9 +3,9 @@ fn main() {
     {
         let mut res = winres::WindowsResource::new();
         res.set_icon("icon.ico");
-        res.set("FileDescription", "GTA RP by Sam");
-        res.set("ProductName", "GTA RP by Sam");
-        res.set("ProductVersion", "0.4.0");
-        res.compile().expect("Failed to embed GTA RP by Sam application icon");
+        res.set("FileDescription", "GTA RichP");
+        res.set("ProductName", "GTA RichP");
+        res.set("ProductVersion", env!("CARGO_PKG_VERSION"));
+        res.compile().expect("Failed to embed GTA RichP application icon");
     }
 }
