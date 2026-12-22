@@ -578,10 +578,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
             log_event(&format!("Checking GitHub release history for the {channel} channel."));
             ota::releases().map(|items| serde_json::json!({"releases":items.iter()
-                .filter(|r| {
-                    let prerelease = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
-                    if channel == "beta" { prerelease } else { !prerelease }
-                })
+                .filter(|r| ota::matches_channel(&r.tag, &channel))
                 .map(|r| serde_json::json!({
                     "tag":r.tag,"name":r.name,"published_at":r.published_at,
                     "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
