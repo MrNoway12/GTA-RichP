@@ -4,13 +4,9 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **Important — one-time manual update required for older Beta builds:** If you are running any version older than `v0.5.0-beta.6hotfix1` (for example, Beta.5 or the original Beta.6), the updater may not detect newer Beta releases correctly. You must manually download and install `v0.5.0-beta.7` from the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases). This takes you directly to the current Beta build, which includes the corrected update discovery and version-history ordering. After installing Beta.7, future Beta updates can be installed through the app as normal.
->
-> **Do not downgrade to older Beta builds:** Stay on `v0.5.0-beta.7` or a newer Beta release. Older Beta releases may be removed from GitHub Releases to avoid users installing versions with the update-discovery issue. If you need to move to an older version for troubleshooting, contact the project maintainer first.
-
 ## Release candidate: v0.5.0-rc.1
 
-Beta.7 completes the agreed Custom Presence reset and validation work and hardens the existing presence controls. It adds a one-click reset to application defaults, rejects empty required text, gives the pause control a clear red PAUSED state with a brief flash, and wakes the Discord worker promptly so pausing clears the activity without waiting for the full process polling interval. The existing default Rich Presence, timestamps, profile behaviour and updater are retained for regression testing. It also fixes release ordering so Stable and Beta histories and update checks select the newest version first, and excludes releases older than v0.4.5 because those builds do not contain the in-app updater.
+The v0.5.0 release candidate consolidates the full Beta development cycle. RC.1 introduces the GTA RichP application branding, one consolidated set of v0.5.0 Patch Notes, updated repository-aware release discovery, and explicit alpha/beta/RC/final version precedence. The existing Beta functionality and update-channel separation remain in place for final regression testing.
 
 ## v0.5.0 release notes
 
@@ -89,7 +85,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 ## Release strategy
 
 - **Stable / v0.4.x:** maintenance releases are developed on `release/0.4.x` and merged back into `main` after testing.
-- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.6` are GitHub prereleases and are offered only to users who select the Beta channel.
+- **v0.5.0:** release-candidate testing is performed on `feature/v0.5.0-rc` before any promotion to `main`. RC tags remain prereleases and use the Beta update channel.
 - Stable and Beta releases use separate version tags and update-channel discovery. A Beta build is never published as the latest Stable release.
 - The v0.5.0 release notes consolidate the complete Beta development history into one user-facing feature summary.
 
