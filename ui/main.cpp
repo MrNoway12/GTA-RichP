@@ -226,7 +226,7 @@ class Window final : public QMainWindow {
         auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
         auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
         heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
-        hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
+        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"); callout->setAlignment(Qt::AlignCenter); hl->addWidget(callout);
         auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); hl->addWidget(heroHint); root->addWidget(hero);
         auto *row=new QHBoxLayout; row->setSpacing(16);
         auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
@@ -352,7 +352,14 @@ class Window final : public QMainWindow {
         lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
-        auto *olderVersions=action("Browse older versions"); cl->addWidget(olderVersions,0,Qt::AlignLeft);
+        auto *versionRow=new QHBoxLayout;
+        auto *olderVersions=new QComboBox; olderVersions->setMinimumWidth(280);
+        olderVersions->addItem(text("Select an older version"));
+        auto *refreshVersions=action(text("Load versions"));
+        auto *installVersion=action(text("Install selected version"),true); installVersion->setEnabled(false);
+        versionRow->addWidget(olderVersions,1); versionRow->addWidget(refreshVersions); versionRow->addWidget(installVersion); cl->addLayout(versionRow);
+        auto *versionStatus=label(text("Choose a previous release to install it."),"font-size:11px;color:#8298A1;"); cl->addWidget(versionStatus);
+        auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label("Update channel","font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
@@ -376,22 +383,34 @@ class Window final : public QMainWindow {
                 QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
             }
         });
-        connect(olderVersions,&QPushButton::clicked,this,[this]{
-            auto response=request("list_releases");
-            if(!response.value("ok").toBool()){QMessageBox::warning(this,"Version history",response.value("error").toString());return;}
+        connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,installVersion,versionStatus,versionTags]{
+            refreshVersions->setEnabled(false); versionStatus->setText(text("Loading available releases..."));
+            const auto response=request("list_releases"); refreshVersions->setEnabled(true);
+            if(!response.value("ok").toBool()){versionStatus->setText(response.value("error").toString());return;}
+            olderVersions->clear(); olderVersions->addItem(text("Select an older version")); versionTags->clear();
             const auto releases=response.value("data").toObject().value("releases").toArray();
-            QStringList choices; QHash<QString,QString> tags;
-            for(const auto &item:releases){const auto r=item.toObject();const QString tag=r.value("tag").toString();
-                const QString name=r.value("name").toString(); const QString label=(name.isEmpty()?tag:name+" ("+tag+")");
-                choices.append(label); tags.insert(label,tag);}
-            if(choices.isEmpty()){QMessageBox::information(this,"Version history","No downloadable releases are available yet.");return;}
-            bool accepted=false; const QString choice=QInputDialog::getItem(this,"Older versions","Choose a release to install:",choices,0,false,&accepted);
-            if(!accepted || !tags.contains(choice)) return;
-            const QString tag=tags.value(choice);
-            if(QMessageBox::question(this,"Install selected version","Install "+tag+"? This may replace your current version. Your settings will be preserved.")!=QMessageBox::Yes)return;
-            auto installed=request("install_version",tag);
-            if(installed.value("ok").toBool()){QMessageBox::information(this,"Version installer",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
-            else QMessageBox::critical(this,"Installation failed",installed.value("error").toString());
+            for(const auto &item:releases){
+                const auto release=item.toObject(); const QString tag=release.value("tag").toString();
+                const QString name=release.value("name").toString();
+                if(tag.isEmpty()) continue;
+                const QString display=name.isEmpty()?tag:name+" ("+tag+")";
+                olderVersions->addItem(display); (*versionTags)[display]=tag;
+            }
+            versionStatus->setText(releases.isEmpty()?text("No downloadable releases are available."):text("Select a release, then choose Install."));
+        });
+        connect(olderVersions,qOverload<int>(&QComboBox::currentIndexChanged),this,[olderVersions,installVersion](int index){
+            installVersion->setEnabled(index>0);
+        });
+        connect(installVersion,&QPushButton::clicked,this,[this,olderVersions,versionStatus,versionTags]{
+            const QString choice=olderVersions->currentText();
+            const QString tag=versionTags->value(choice);
+            if(tag.isEmpty()) return;
+            if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+text("? This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
+            const auto installed=request("install_version",tag);
+            if(installed.value("ok").toBool()){
+                QMessageBox::information(this,text("Version installer"),installed.value("data").toObject().value("message").toString());
+                exiting=true; request("shutdown"); qApp->quit();
+            } else versionStatus->setText(installed.value("error").toString());
         });
         connect(updates,&QPushButton::clicked,this,[this]{
             auto r=request("check_update");
@@ -537,16 +556,16 @@ public:
             QPushButton:hover { background:#223B44; border-color:#3D6B70; }
             QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
             QComboBox { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:8px; }
-            QScrollBar:vertical { background:#0D171E; width:10px; margin:3px 2px 3px 2px; border:0; border-radius:5px; }
-            QScrollBar::handle:vertical { background:#30454F; min-height:34px; border-radius:5px; }
-            QScrollBar::handle:vertical:hover { background:#49636E; }
-            QScrollBar::handle:vertical:pressed { background:#35D6C5; }
+            QScrollBar:vertical { background:transparent; width:8px; margin:4px 2px; border:0; }
+            QScrollBar::handle:vertical { background:#40545D; min-height:36px; border-radius:4px; }
+            QScrollBar::handle:vertical:hover { background:#71858D; }
+            QScrollBar::handle:vertical:pressed { background:#A8BBC1; }
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; border:0; background:transparent; }
             QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background:transparent; }
-            QScrollBar:horizontal { background:#0D171E; height:10px; margin:2px 3px; border:0; border-radius:5px; }
-            QScrollBar::handle:horizontal { background:#30454F; min-width:34px; border-radius:5px; }
-            QScrollBar::handle:horizontal:hover { background:#49636E; }
-            QScrollBar::handle:horizontal:pressed { background:#35D6C5; }
+            QScrollBar:horizontal { background:transparent; height:8px; margin:2px 4px; border:0; }
+            QScrollBar::handle:horizontal { background:#40545D; min-width:36px; border-radius:4px; }
+            QScrollBar::handle:horizontal:hover { background:#71858D; }
+            QScrollBar::handle:horizontal:pressed { background:#A8BBC1; }
             QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width:0; border:0; background:transparent; }
             QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background:transparent; }
             QLineEdit { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:9px 10px; }
