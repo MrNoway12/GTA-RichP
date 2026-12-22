@@ -127,6 +127,33 @@ fn save_custom_text(details: &str, state: &str) -> Result<(), String> {
         Ok(())
     })
 }
+fn list_discord_assets(application_id: &str) -> Result<serde_json::Value, String> {
+    if application_id.trim().is_empty() || !application_id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("The Discord application ID in config/settings.json is invalid.".into());
+    }
+    let url = format!("https://discord.com/api/v10/oauth2/applications/{application_id}/assets");
+    let response = ureq::get(&url)
+        .set("User-Agent", "GTA-RP-by-Sam/0.5")
+        .call()
+        .map_err(|error| format!("Could not retrieve Discord image assets: {error}. You can still enter an asset key manually."))?;
+    let payload: serde_json::Value = response.into_json()
+        .map_err(|error| format!("Discord returned an unreadable asset list: {error}. You can still enter an asset key manually."))?;
+    let entries = payload.as_array()
+        .or_else(|| payload.get("assets").and_then(|value| value.as_array()))
+        .ok_or_else(|| "Discord returned an unexpected asset list. You can still enter an asset key manually.".to_string())?;
+    let assets: Vec<serde_json::Value> = entries.iter().filter_map(|asset| {
+        let name = asset.get("name").and_then(|value| value.as_str())
+            .or_else(|| asset.get("key").and_then(|value| value.as_str()))?;
+        let name = name.trim();
+        if name.is_empty() { return None; }
+        Some(serde_json::json!({
+            "name": name,
+            "id": asset.get("id").or_else(|| asset.get("asset_id")).cloned().unwrap_or(serde_json::Value::Null),
+            "type": asset.get("type").or_else(|| asset.get("asset_type")).cloned().unwrap_or(serde_json::Value::Null)
+        }))
+    }).collect();
+    Ok(serde_json::json!({"assets":assets,"count":assets.len()}))
+}
 fn read_profiles() -> Result<serde_json::Value, String> {
     let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
@@ -372,6 +399,10 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text,"applied":true}))
             })
         }
+        "list_discord_assets" => load_settings().and_then(|settings| {
+            log_event("Refreshing Discord application image assets.");
+            list_discord_assets(&settings.discord_application_id)
+        }),
         "get_profiles" => read_profiles().map(|profiles| serde_json::json!({"profiles":profiles})),
         "save_profile" => {
             let value = request.value.unwrap_or(serde_json::Value::Null);

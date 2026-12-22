@@ -361,12 +361,13 @@ class Window final : public QMainWindow {
         auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
         textLayout->addWidget(label(text("State"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *state=new QLineEdit; state->setPlaceholderText(text("Enter your Discord activity state")); state->setMaxLength(128); textLayout->addWidget(state);
-        textLayout->addWidget(label("Main Discord image asset key","font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *largeImageKey=new QLineEdit; largeImageKey->setPlaceholderText("e.g. gta6"); largeImageKey->setMaxLength(256); textLayout->addWidget(largeImageKey);
-        textLayout->addWidget(label("Use an image asset key uploaded to your Discord application. Leave empty to use the default GTA VI image.","font-size:11px;color:#8298A1;"));
-        textLayout->addWidget(label("Small Discord image asset key (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *smallImageKey=new QLineEdit; smallImageKey->setPlaceholderText("Leave empty to hide the small image"); smallImageKey->setMaxLength(256); textLayout->addWidget(smallImageKey);
-        textLayout->addWidget(label("Optional secondary image shown in the lower-right corner of your Discord activity. Leave empty to hide it.","font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label("Main Discord image asset","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText("Select or enter an asset key"); textLayout->addWidget(largeImageKey);
+        textLayout->addWidget(label("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image.","font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label("Small Discord image asset (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText("Select or enter a key; empty hides the image"); textLayout->addWidget(smallImageKey);
+        textLayout->addWidget(label("Optional secondary image shown in the lower-right corner of your Discord activity.","font-size:11px;color:#8298A1;"));
+        auto *assetControls=new QHBoxLayout; auto *refreshAssets=action("Refresh Discord assets"); auto *assetStatus=label("Refresh to load images uploaded to your Discord application.","font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); textLayout->addLayout(assetControls);
         textLayout->addWidget(label("Main image hover text (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *largeImageText=new QLineEdit; largeImageText->setPlaceholderText("Default: Grand Theft Auto VI"); largeImageText->setMaxLength(128); textLayout->addWidget(largeImageText);
         textLayout->addWidget(label("Small image hover text (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
@@ -375,15 +376,31 @@ class Window final : public QMainWindow {
         const auto initial=request("get_state").value("data").toObject();
         details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
         state->setText(initial.value("state").toString("Exploring Leonida"));
-        largeImageKey->setText(initial.value("large_image_key").toString("gta6"));
-        smallImageKey->setText(initial.value("small_image_key").toString());
+        largeImageKey->setEditText(initial.value("large_image_key").toString("gta6"));
+        smallImageKey->setEditText(initial.value("small_image_key").toString());
         largeImageText->setText(initial.value("large_image_text").toString());
         smallImageText->setText(initial.value("small_image_text").toString());
         auto *applyPresence=action(text("Apply to Discord"),true);
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         textLayout->addWidget(applyPresence,0,Qt::AlignLeft); textLayout->addWidget(presenceStatus);
+        connect(refreshAssets,&QPushButton::clicked,this,[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
+            refreshAssets->setEnabled(false); assetStatus->setText("Loading Discord application assets...");
+            const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
+            if(!response.value("ok").toBool()) { assetStatus->setText(response.value("error").toString()); return; }
+            const QString mainSelection=largeImageKey->currentText(), smallSelection=smallImageKey->currentText();
+            largeImageKey->clear(); smallImageKey->clear();
+            largeImageKey->addItem(""); smallImageKey->addItem("");
+            const auto assets=response.value("data").toObject().value("assets").toArray();
+            for(const auto &entry:assets) {
+                const QString key=entry.toObject().value("name").toString(); if(key.isEmpty()) continue;
+                largeImageKey->addItem(key,key); smallImageKey->addItem(key,key);
+            }
+            largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
+            if(assets.isEmpty()) assetStatus->setText("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported.");
+            else assetStatus->setText(QString("Loaded %1 Discord image asset(s).").arg(assets.size()));
+        });
         connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
-            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->text().trimmed(), smallKey=smallImageKey->text().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
+            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->currentText().trimmed(), smallKey=smallImageKey->currentText().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
             if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
             if(imageKey.size()>256 || smallKey.size()>256){presenceStatus->setText("Image asset keys must be 256 characters or fewer.");presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
             if(largeHover.size()>128 || smallHover.size()>128){presenceStatus->setText("Image hover text must be 128 characters or fewer.");presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
