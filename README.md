@@ -4,9 +4,9 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **Important — one-time manual update required for older Beta builds:** If you are running any version older than `v0.5.0-beta.6hotfix1` (for example, Beta.5 or the original Beta.6), the updater may not detect newer Beta releases correctly. You must manually download and install `v0.5.0-beta.6hotfix1` once from the [GitHub Releases page](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases). After updating to Beta.6hotfix1, update detection and version-history ordering are fixed, and future Beta updates can be installed through the app as normal.
+> **Important — one-time manual update required for older Beta builds:** If you are running any version older than `v0.5.0-beta.6hotfix1` (for example, Beta.5 or the original Beta.6), the updater may not detect newer Beta releases correctly. You must manually download and install `v0.5.0-beta.7` from the [GitHub Releases page](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases). This takes you directly to the current Beta build, which includes the corrected update discovery and version-history ordering. After installing Beta.7, future Beta updates can be installed through the app as normal.
 >
-> **Do not downgrade to older Beta builds:** Stay on `v0.5.0-beta.6hotfix1` or a newer Beta release. Older Beta releases may be removed from GitHub Releases to avoid users installing versions with the update-discovery issue. If you need to move to an older version for troubleshooting, contact the project maintainer first.
+> **Do not downgrade to older Beta builds:** Stay on `v0.5.0-beta.7` or a newer Beta release. Older Beta releases may be removed from GitHub Releases to avoid users installing versions with the update-discovery issue. If you need to move to an older version for troubleshooting, contact the project maintainer first.
 
 ## Development version: v0.5.0-beta.7
 
