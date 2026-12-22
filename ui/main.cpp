@@ -90,7 +90,24 @@ QString translated(int language, const QString &source) {
         {"Profile name cannot be empty.",{"Profile name cannot be empty.","Le nom du profil ne peut pas être vide.","El nombre del perfil no puede estar vacío.","Der Profilname darf nicht leer sein.","Имя профиля не может быть пустым.","配置文件名称不能为空。","プロファイル名を空にすることはできません。"}},
         {"LIVE PREVIEW",{"LIVE PREVIEW","APERÇU EN DIRECT","VISTA PREVIA EN VIVO","LIVE-VORSCHAU","ПРЕДПРОСМОТР","实时预览","ライブプレビュー"}},
         {"Logs",{"Logs","Journaux","Registros","Protokolle","Журналы","日志","ログ"}},
-        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}}
+        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}},
+
+        {"BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY",{"BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY","ESPACE BÊTA  /  ACTIVITÉ DISCORD PERSONNALISÉE","ESPACIO BETA  /  ACTIVIDAD PERSONALIZADA DE DISCORD","BETA-BEREICH  /  BENUTZERDEFINIERTE DISCORD-AKTIVITÄT","БЕТА-РАЗДЕЛ  /  НАСТРАИВАЕМАЯ АКТИВНОСТЬ DISCORD","测试工作区  /  自定义 Discord 活动","ベータワークスペース  /  カスタムDiscordアクティビティ"}},
+        {"Customise the Details and State shown in your Discord Rich Presence.",{"Customise the Details and State shown in your Discord Rich Presence.","Personnalisez les détails et l’état affichés dans votre présence Discord.","Personaliza los detalles y el estado que aparecen en tu presencia de Discord.","Passe Details und Status deiner Discord-Präsenz an.","Настройте подробности и состояние, отображаемые в Discord.","自定义 Discord 状态中显示的详情和状态。","Discordプレゼンスに表示する詳細とステータスをカスタマイズします。"}},
+        {"Changes are applied to the live Discord activity while the game is detected.",{"Changes are applied to the live Discord activity while the game is detected.","Les modifications sont appliquées à l’activité Discord lorsque le jeu est détecté.","Los cambios se aplican a la actividad de Discord cuando se detecta el juego.","Änderungen werden bei erkanntem Spiel direkt auf die Discord-Aktivität angewendet.","Изменения применяются к активности Discord, когда обнаружена игра.","检测到游戏时，更改会应用到实时 Discord 活动。","ゲーム検出中、変更はDiscordアクティビティに反映されます。"}},
+        {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
+        {"Profile loaded. Apply to Discord to publish these changes.",{"Profile loaded. Apply to Discord to publish these changes.","Profil chargé. Appliquez-le à Discord pour publier ces modifications.","Perfil cargado. Aplica los cambios a Discord para publicarlos.","Profil geladen. Wende die Änderungen auf Discord an, um sie zu veröffentlichen.","Профиль загружен. Примените изменения в Discord, чтобы опубликовать их.","配置文件已加载。应用到 Discord 以发布这些更改。","プロファイルを読み込みました。Discordに適用して変更を反映してください。"}},
+        {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
+        {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}},
+        {"Refresh logs",{"Refresh logs","Actualiser les journaux","Actualizar registros","Protokolle aktualisieren","Обновить журналы","刷新日志","ログを更新"}},
+        {"No backend events have been recorded yet.",{"No backend events have been recorded yet.","Aucun événement du service n’a encore été enregistré.","Todavía no se han registrado eventos del servicio.","Es wurden noch keine Backend-Ereignisse aufgezeichnet.","События фоновой службы ещё не записывались.","尚未记录后台服务事件。","バックエンドイベントはまだ記録されていません。"}},
+        {"Select an older version",{"Select an older version","Sélectionner une ancienne version","Seleccionar una versión anterior","Ältere Version auswählen","Выберите предыдущую версию","选择旧版本","以前のバージョンを選択"}},
+        {"Load versions",{"Load versions","Charger les versions","Cargar versiones","Versionen laden","Загрузить версии","加载版本","バージョンを読み込む"}},
+        {"Install selected version",{"Install selected version","Installer la version sélectionnée","Instalar la versión seleccionada","Ausgewählte Version installieren","Установить выбранную версию","安装所选版本","選択したバージョンをインストール"}},
+        {"No downloadable releases are available.",{"No downloadable releases are available.","Aucune version téléchargeable n’est disponible.","No hay versiones descargables disponibles.","Keine herunterladbaren Versionen verfügbar.","Нет доступных версий для загрузки.","没有可下载的发行版本。","ダウンロード可能なリリースはありません。"}},
+        {"Select a release, then choose Install.",{"Select a release, then choose Install.","Sélectionnez une version, puis cliquez sur Installer.","Selecciona una versión y después elige Instalar.","Wähle eine Version und anschließend Installieren.","Выберите выпуск, затем нажмите «Установить».","选择一个版本，然后点击安装。","リリースを選択し、インストールを選んでください。"}},
+        {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}}
+
     };
     const int index = qBound(0, language, 6);
     return words.contains(source) ? words.value(source).value(index, source) : source;
@@ -463,14 +480,16 @@ class Window final : public QMainWindow {
         for(const auto &entry:notes) {
             auto *c=card(); c->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
             auto *cl=new QVBoxLayout(c); cl->setContentsMargins(20,16,20,16); cl->setSpacing(8);
-            auto *title=new QPushButton(QString::fromUtf8("▸  ")+entry.first);
+            const QString noteTitle = text(entry.first);
+            const QString noteDescription = text(entry.second);
+            auto *title=new QPushButton(QString::fromUtf8("▸  ")+noteTitle);
             title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
-            auto *description=label(entry.second,"font-size:12px;color:#A9BBC1;line-height:1.35;");
+            auto *description=label(noteDescription,"font-size:12px;color:#A9BBC1;line-height:1.35;");
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
             description->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
             description->hide();
-            connect(title,&QPushButton::toggled,this,[title,description,entry](bool expanded){
-                title->setText(QString::fromUtf8(expanded?"▾  ":"▸  ")+entry.first);
+            connect(title,&QPushButton::toggled,this,[this,title,description,entry](bool expanded){
+                title->setText(QString::fromUtf8(expanded?"▾  ":"▸  ")+translated(language, entry.first));
                 description->setVisible(expanded);
             });
             cl->addWidget(title); cl->addWidget(description);
@@ -484,8 +503,8 @@ class Window final : public QMainWindow {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28); root->setSpacing(14);
         root->addWidget(label(text("Logs"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
-        root->addWidget(label("Recent background-service events and diagnostics.","font-size:13px;color:#8FA4AD;"));
-        auto *refresh=action("Refresh logs",true); root->addWidget(refresh,0,Qt::AlignLeft);
+        root->addWidget(label(text("Recent background-service events and diagnostics."),"font-size:13px;color:#8FA4AD;"));
+        auto *refresh=action(text("Refresh logs"),true); root->addWidget(refresh,0,Qt::AlignLeft);
         logView=new QPlainTextEdit; logView->setReadOnly(true); logView->setMaximumBlockCount(250);
         logView->setStyleSheet("QPlainTextEdit{background:#101C24;border:1px solid #20343E;border-radius:10px;padding:12px;color:#A9BBC1;font-family:Consolas;font-size:11px;}");
         root->addWidget(logView,1);
@@ -493,7 +512,7 @@ class Window final : public QMainWindow {
             const auto response=request("get_logs");
             if(!response.value("ok").toBool()){logView->setPlainText(response.value("error").toString());return;}
             QStringList lines; for(const auto &line:response.value("data").toObject().value("lines").toArray()) lines<<line.toString();
-            logView->setPlainText(lines.isEmpty()?"No backend events have been recorded yet.":lines.join("\n"));
+            logView->setPlainText(lines.isEmpty()?text("No backend events have been recorded yet."):lines.join("\n"));
         });
         QTimer::singleShot(0,refresh,&QPushButton::click);
         return page;

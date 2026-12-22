@@ -85,12 +85,22 @@ fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), S
     fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())
 }
-fn log_event(message: &str) {
+fn log_event(message: &str) { log_event_level("INFO", message); }
+fn log_warning(message: &str) { log_event_level("WARN", message); }
+fn log_error(message: &str) { log_event_level("ERROR", message); }
+
+fn log_event_level(level: &str, message: &str) {
+    const MAX_LOG_BYTES: u64 = 1024 * 1024;
     if let Ok(path) = app_dir().map(|dir| dir.join("logs/backend.log")) {
         if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+        if fs::metadata(&path).map(|meta| meta.len() >= MAX_LOG_BYTES).unwrap_or(false) {
+            let previous = path.with_extension("log.1");
+            let _ = fs::remove_file(&previous);
+            let _ = fs::rename(&path, &previous);
+        }
         if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
             let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
-            let _ = writeln!(file, "[{timestamp}] {message}");
+            let _ = writeln!(file, "[{timestamp}] [{level}] {message}");
         }
     }
 }
@@ -165,6 +175,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 cfg.process_names.iter().any(|n| p.name().eq_ignore_ascii_case(n)));
             if running && !was_running {
                 started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
+                log_event("Game process detected.");
+            } else if !running && was_running {
+                log_event("Game process no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
             let current_presence = presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
@@ -179,7 +192,12 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             } else if running {
                 if rpc.is_none() {
                     if let Ok(mut client) = DiscordIpcClient::new(&cfg.discord_application_id) {
-                        if client.connect().is_ok() { rpc = Some(client); }
+                        if client.connect().is_ok() {
+                            log_event("Connected to Discord IPC.");
+                            rpc = Some(client);
+                        } else {
+                            log_warning("Discord IPC connection attempt failed.");
+                        }
                     }
                 }
                 if let Some(client) = rpc.as_mut() {
@@ -187,7 +205,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                         .assets(Assets::new().large_image(&cfg.large_image_key).large_text(&cfg.large_image_text))
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
                     if client.set_activity(activity).is_ok() { connected = true; }
-                    else { let _ = client.close(); rpc = None; }
+                    else { log_warning("Discord IPC activity update failed; reconnecting on the next poll."); let _ = client.close(); rpc = None; }
                 }
                 message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
             } else {
@@ -253,8 +271,12 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
     let mut line = String::new();
     if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
     let request: Request = match serde_json::from_str(&line) {
-        Ok(v) => v, Err(e) => { respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
+        Ok(v) => v, Err(e) => { log_warning(&format!("Rejected malformed client request: {e}")); respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
     };
+    let command_name = request.command.clone();
+    if command_name != "get_state" && command_name != "get_logs" {
+        log_event(&format!("Handling backend command: {command_name}"));
+    }
     let result = match request.command.as_str() {
         "get_state" => state.lock().map(|s| serde_json::to_value(&*s).unwrap_or_default()).map_err(|e| e.to_string()),
         "toggle_presence" => {
@@ -335,7 +357,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         "get_logs" => {
             app_dir().map(|dir| {
                 let contents = fs::read_to_string(dir.join("logs/backend.log")).unwrap_or_default();
-                let lines: Vec<&str> = contents.lines().rev().take(250).collect();
+                let lines: Vec<&str> = contents.lines().rev().take(500).collect();
                 serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()})
             })
         },
@@ -385,11 +407,17 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
         _ => Err("Unknown backend command.".into()),
     };
+    if let Err(error) = &result {
+        log_error(&format!("Backend command {command_name} failed: {error}"));
+    }
     respond(&mut stream, result);
 }
 fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
-    let cfg = match load_settings() { Ok(v) => v, Err(_) => return };
+    let cfg = match load_settings() {
+        Ok(v) => v,
+        Err(error) => { log_error(&format!("Could not load backend settings: {error}")); return; }
+    };
     let (language, startup, channel) = read_preferences();
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
@@ -402,7 +430,10 @@ fn main() {
     }));
     log_event("Backend service started.");
     start_worker(cfg, state.clone(), presence.clone());
-    let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
+    let listener = match TcpListener::bind(ADDRESS) {
+        Ok(v) => v,
+        Err(error) => { log_error(&format!("Could not bind local backend listener: {error}")); return; }
+    };
     for stream in listener.incoming().flatten() {
         let shared = state.clone();
         let shared_presence = presence.clone();
