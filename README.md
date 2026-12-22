@@ -4,11 +4,19 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **One-time update note for Beta.7 users:** The Beta.7 updater predates the final release-candidate version ordering and may not automatically recognise `v0.5.0-rc.2` as newer than Beta.7. If you are updating from RC.1, Beta.7 or an earlier Beta build, install RC.2 manually once using the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases). The executable rename means the older updater cannot install the new package directly. To keep your settings, copy the existing `config` folder into the extracted RC.2 folder before launching `GTA-RichP.exe`. RC.2 and later builds can then use the in-app updater.
+> **One-time manual migration for RC.1 and earlier Beta builds:** The older updater expects the previous executable name, `gta-rp-by-sam.exe`, and cannot install the renamed `GTA-RichP.exe` package. Complete this one-time migration:
+>
+> 1. Download the `GTA-RichP-v0.5.0-rc.2-portable.zip` package from the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases).
+> 2. Extract the ZIP into a **new folder**. Do not extract over your existing installation.
+> 3. From your old GTA RichP installation folder, copy the entire `config` folder into the newly extracted RC.2 folder. If Windows asks whether to merge folders, allow it; do not replace the new application files.
+> 4. Launch `GTA-RichP.exe` from the new folder.
+> 5. After confirming RC.2 starts and your settings are present, you can remove the old installation folder.
+>
+> This preserves your saved settings, language, update-channel choice and Custom Presence configuration. Do not delete the old folder until you have verified the new installation. **RC.2 and later builds can use the in-app updater normally.**
 
 ## Release candidate: v0.5.0-rc.2
 
-The v0.5.0 release candidate consolidates the full Beta development cycle. RC.2 completes the Custom Presence master toggle and Restore Defaults fixes, validates main-only, no-image and dual-image presence configurations, and removes remaining user-facing “by Sam” application branding. The Windows executable is now GTA-RichP.exe; the updater automatically migrates existing RC.1 installations while preserving settings and rollback protection. RC builds remain prereleases on the Beta update channel.
+The v0.5.0 release candidate consolidates the full Beta development cycle. RC.2 completes the Custom Presence master toggle and Restore Defaults fixes, validates main-only, no-image and dual-image presence configurations, and removes remaining user-facing “by Sam” application branding. The Windows executable is now GTA-RichP.exe. RC.1 and earlier installations require the one-time manual migration described above; after that, RC.2's updater handles subsequent updates and legacy executable cleanup with rollback protection. RC builds remain prereleases on the Beta update channel.
 
 ## v0.5.0 release notes
 
