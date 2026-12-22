@@ -35,6 +35,10 @@ struct Settings {
     custom_large_image_key: String,
     #[serde(default)]
     custom_small_image_key: String,
+    #[serde(default)]
+    custom_large_image_text: String,
+    #[serde(default)]
+    custom_small_image_text: String,
 }
 #[derive(Clone)]
 struct PresenceConfig {
@@ -42,6 +46,8 @@ struct PresenceConfig {
     state: String,
     large_image_key: String,
     small_image_key: String,
+    large_image_text: String,
+    small_image_text: String,
 }
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
@@ -58,6 +64,8 @@ struct BackendState {
     state: String,
     large_image_key: String,
     small_image_key: String,
+    large_image_text: String,
+    small_image_text: String,
 }
 #[derive(Deserialize)]
 struct Request {
@@ -192,6 +200,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 details: cfg.details.clone(),
                 state: cfg.state.clone(),
                 large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+                small_image_key: cfg.custom_small_image_key.clone(),
+                large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+                small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
             });
             let mut connected = false;
             let message;
@@ -212,8 +223,8 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 }
                 if let Some(client) = rpc.as_mut() {
                     let activity = Activity::new().details(&current_presence.details).state(&current_presence.state)
-                        .assets(Assets::new().large_image(&current_presence.large_image_key).large_text(&cfg.large_image_text)
-                            .small_image(&current_presence.small_image_key).small_text(&cfg.large_image_text))
+                        .assets(Assets::new().large_image(&current_presence.large_image_key).large_text(&current_presence.large_image_text)
+                            .small_image(&current_presence.small_image_key).small_text(&current_presence.small_image_text))
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
                     if client.set_activity(activity).is_ok() { connected = true; }
                     else { log_warning("Discord IPC activity update failed; reconnecting on the next poll."); let _ = client.close(); rpc = None; }
@@ -316,6 +327,8 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 let large_image_key = values.get("large_image_key").and_then(|value| value.as_str())
                     .ok_or_else(|| "Main image asset key is missing.".to_string())?.trim().to_string();
                 let small_image_key = values.get("small_image_key").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
+                let large_image_text = values.get("large_image_text").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
+                let small_image_text = values.get("small_image_text").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
                 if details.chars().count() > 128 || state_text.chars().count() > 128 {
                     return Err("Details and State must each be 128 characters or fewer.".into());
                 }
@@ -325,6 +338,9 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 if small_image_key.chars().count() > 256 {
                     return Err("The small image asset key must be 256 characters or fewer.".into());
                 }
+                if large_image_text.chars().count() > 128 || small_image_text.chars().count() > 128 {
+                    return Err("Image hover text must be 128 characters or fewer.".into());
+                }
                 log_event("Received custom presence update request.");
                 let effective_image_key = if large_image_key.is_empty() { load_settings()?.large_image_key } else { large_image_key.clone() };
                 let mut current = presence.lock().map_err(|error| error.to_string())?;
@@ -332,12 +348,16 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 current.state = state_text.clone();
                 current.large_image_key = effective_image_key.clone();
                 current.small_image_key = small_image_key.clone();
+                current.large_image_text = if large_image_text.is_empty() { load_settings()?.large_image_text } else { large_image_text.clone() };
+                current.small_image_text = if small_image_text.is_empty() { load_settings()?.large_image_text } else { small_image_text.clone() };
                 drop(current);
                 write_settings(|settings| {
                     settings["details"] = serde_json::Value::from(details.clone());
                     settings["state"] = serde_json::Value::from(state_text.clone());
                     settings["custom_large_image_key"] = serde_json::Value::from(large_image_key.clone());
                     settings["custom_small_image_key"] = serde_json::Value::from(small_image_key.clone());
+                    settings["custom_large_image_text"] = serde_json::Value::from(large_image_text.clone());
+                    settings["custom_small_image_text"] = serde_json::Value::from(small_image_text.clone());
                     Ok(())
                 })?;
                 log_event("Applied custom Discord presence text and main image.");
@@ -346,8 +366,10 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                     current_state.state = state_text.clone();
                     current_state.large_image_key = effective_image_key;
                     current_state.small_image_key = small_image_key.clone();
+                    current_state.large_image_text = if large_image_text.is_empty() { load_settings()?.large_image_text } else { large_image_text.clone() };
+                    current_state.small_image_text = if small_image_text.is_empty() { load_settings()?.large_image_text } else { small_image_text.clone() };
                 }
-                Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"applied":true}))
+                Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text,"applied":true}))
             })
         }
         "get_profiles" => read_profiles().map(|profiles| serde_json::json!({"profiles":profiles})),
@@ -472,6 +494,8 @@ fn main() {
         state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
         small_image_key: cfg.custom_small_image_key.clone(),
+        large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+        small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, language, start_with_windows: startup,
@@ -479,6 +503,8 @@ fn main() {
         details: cfg.details.clone(), state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
         small_image_key: cfg.custom_small_image_key.clone(),
+        large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+        small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
         ..Default::default()
     }));
     log_event(&format!("Backend service started (version {}, channel {}).", env!("CARGO_PKG_VERSION"), channel));

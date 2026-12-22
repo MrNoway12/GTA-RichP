@@ -367,19 +367,27 @@ class Window final : public QMainWindow {
         textLayout->addWidget(label("Small Discord image asset key (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *smallImageKey=new QLineEdit; smallImageKey->setPlaceholderText("Leave empty to hide the small image"); smallImageKey->setMaxLength(256); textLayout->addWidget(smallImageKey);
         textLayout->addWidget(label("Optional secondary image shown in the lower-right corner of your Discord activity. Leave empty to hide it.","font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label("Main image hover text (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageText=new QLineEdit; largeImageText->setPlaceholderText("Default: Grand Theft Auto VI"); largeImageText->setMaxLength(128); textLayout->addWidget(largeImageText);
+        textLayout->addWidget(label("Small image hover text (optional)","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageText=new QLineEdit; smallImageText->setPlaceholderText("Default: Grand Theft Auto VI"); smallImageText->setMaxLength(128); textLayout->addWidget(smallImageText);
+        textLayout->addWidget(label("These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title.","font-size:11px;color:#8298A1;"));
         const auto initial=request("get_state").value("data").toObject();
         details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
         state->setText(initial.value("state").toString("Exploring Leonida"));
         largeImageKey->setText(initial.value("large_image_key").toString("gta6"));
         smallImageKey->setText(initial.value("small_image_key").toString());
+        largeImageText->setText(initial.value("large_image_text").toString());
+        smallImageText->setText(initial.value("small_image_text").toString());
         auto *applyPresence=action(text("Apply to Discord"),true);
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         textLayout->addWidget(applyPresence,0,Qt::AlignLeft); textLayout->addWidget(presenceStatus);
-        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,presenceStatus,applyPresence]{
-            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->text().trimmed(), smallKey=smallImageKey->text().trimmed();
+        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
+            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->text().trimmed(), smallKey=smallImageKey->text().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
             if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
             if(imageKey.size()>256 || smallKey.size()>256){presenceStatus->setText("Image asset keys must be 256 characters or fewer.");presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
-            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st},{"large_image_key",imageKey},{"small_image_key",smallKey}}); applyPresence->setEnabled(true);
+            if(largeHover.size()>128 || smallHover.size()>128){presenceStatus->setText("Image hover text must be 128 characters or fewer.");presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st},{"large_image_key",imageKey},{"small_image_key",smallKey},{"large_image_text",largeHover},{"small_image_text",smallHover}}); applyPresence->setEnabled(true);
             presenceStatus->setText(r.value("ok").toBool()?text("Applied! Discord will refresh on the next presence update."):r.value("error").toString());
             presenceStatus->setStyleSheet(r.value("ok").toBool()?"font-size:11px;color:#35D6C5;":"font-size:11px;color:#FF8795;");
         });
