@@ -1,4 +1,4 @@
-# GTA RP by Sam — Development Roadmap
+# GTA RichP — Development Roadmap
 
 This roadmap describes the intended direction of the project. Version scope and ordering may change as features are implemented, tested and reviewed. Stable and Beta remain separate release lines.
 
@@ -90,7 +90,7 @@ This stage depends on a reliable, technically feasible and permitted source of g
 
 ## Product boundaries
 
-GTA RP by Sam is an independent Windows companion application. Its existing process detection and Discord Rich Presence features must not be described as direct GTA VI telemetry. Any real-time game-state integration requires a reliable and permitted data source, and will be validated before implementation.
+GTA RichP is an independent Windows companion application. Its existing process detection and Discord Rich Presence features must not be described as direct GTA VI telemetry. Any real-time game-state integration requires a reliable and permitted data source, and will be validated before implementation.
 
 ## Release-line rules
 
