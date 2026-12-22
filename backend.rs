@@ -120,6 +120,13 @@ fn log_event_level(level: &str, message: &str) {
         }
     }
 }
+fn validate_presence_values(details: &str, state: &str, large_image_key: &str, small_image_key: &str, large_image_text: &str, small_image_text: &str) -> Result<(), String> {
+    if details.trim().is_empty() || state.trim().is_empty() { return Err("Details and State cannot be empty.".into()); }
+    if details.chars().count() > 128 || state.chars().count() > 128 { return Err("Details and State must each be 128 characters or fewer.".into()); }
+    if large_image_key.chars().count() > 256 || small_image_key.chars().count() > 256 { return Err("Image asset keys must be 256 characters or fewer.".into()); }
+    if large_image_text.chars().count() > 128 || small_image_text.chars().count() > 128 { return Err("Image hover text must be 128 characters or fewer.".into()); }
+    Ok(())
+}
 fn save_custom_text(details: &str, state: &str) -> Result<(), String> {
     write_settings(|value| {
         value["details"] = serde_json::Value::from(details);
@@ -204,6 +211,16 @@ mod beta6_asset_tests {
     fn rejects_invalid_or_unexpected_payloads() {
         assert!(parse_discord_assets("not json").is_err());
         assert!(parse_discord_assets(r#"{"message":"unauthorized"}"#).is_err());
+    }
+
+    #[test]
+    fn validates_presence_required_fields_and_character_limits() {
+        assert!(super::validate_presence_values("Details", "State", "gta6", "", "", "").is_ok());
+        assert!(super::validate_presence_values(" ", "State", "gta6", "", "", "").is_err());
+        assert!(super::validate_presence_values("Details", "", "gta6", "", "", "").is_err());
+        assert!(super::validate_presence_values(&"x".repeat(129), "State", "gta6", "", "", "").is_err());
+        assert!(super::validate_presence_values("Details", "State", &"x".repeat(257), "", "", "").is_err());
+        assert!(super::validate_presence_values("Details", "State", "gta6", "", &"x".repeat(129), "").is_err());
     }
 }
 
@@ -324,7 +341,11 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 current.presence_enabled = enabled;
             }
             was_running = running;
-            thread::sleep(Duration::from_secs(cfg.poll_interval_seconds.max(2)));
+            // Keep Discord IPC owned by this worker while reacting promptly to pause/resume.
+            for _ in 0..cfg.poll_interval_seconds.max(2).saturating_mul(10) {
+                thread::sleep(Duration::from_millis(100));
+                if PRESENCE_ENABLED.load(Ordering::Relaxed) != enabled { break; }
+            }
         }
     });
 }
@@ -394,7 +415,38 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         "toggle_presence" => {
             let enabled = !PRESENCE_ENABLED.load(Ordering::Relaxed);
             PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
+            if let Ok(mut current) = state.lock() { current.presence_enabled = enabled; }
+            log_event(if enabled { "Discord presence resumed by user." } else { "Discord presence pause requested; clearing activity." });
             Ok(serde_json::json!({"presence_enabled":enabled}))
+        }
+        "reset_custom_presence" => {
+            let details = "Playing Grand Theft Auto VI".to_string();
+            let state_text = "Exploring Leonida".to_string();
+            let large_image_key = "gta6".to_string();
+            let large_image_text = "Grand Theft Auto VI".to_string();
+            let small_image_text = "Grand Theft Auto VI".to_string();
+            write_settings(|settings| {
+                settings["details"] = serde_json::Value::from(details.clone());
+                settings["state"] = serde_json::Value::from(state_text.clone());
+                settings["custom_large_image_key"] = serde_json::Value::from("");
+                settings["custom_small_image_key"] = serde_json::Value::from("");
+                settings["custom_large_image_text"] = serde_json::Value::from("");
+                settings["custom_small_image_text"] = serde_json::Value::from("");
+                Ok(())
+            })?;
+            if let Ok(mut current) = presence.lock() {
+                current.details = details.clone(); current.state = state_text.clone();
+                current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
+                current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
+            }
+            if let Ok(mut current) = state.lock() {
+                current.details = details.clone(); current.state = state_text.clone();
+                current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
+                current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
+            }
+            log_event("Custom presence settings restored to application defaults.");
+            Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,
+                "small_image_key":"","large_image_text":large_image_text,"small_image_text":small_image_text}))
         }
         "set_custom_presence" => {
             let values = request.value.and_then(|value| value.as_object().cloned())
@@ -409,18 +461,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 let small_image_key = values.get("small_image_key").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
                 let large_image_text = values.get("large_image_text").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
                 let small_image_text = values.get("small_image_text").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
-                if details.chars().count() > 128 || state_text.chars().count() > 128 {
-                    return Err("Details and State must each be 128 characters or fewer.".into());
-                }
-                if large_image_key.chars().count() > 256 {
-                    return Err("The main image asset key must be 256 characters or fewer.".into());
-                }
-                if small_image_key.chars().count() > 256 {
-                    return Err("The small image asset key must be 256 characters or fewer.".into());
-                }
-                if large_image_text.chars().count() > 128 || small_image_text.chars().count() > 128 {
-                    return Err("Image hover text must be 128 characters or fewer.".into());
-                }
+                validate_presence_values(&details, &state_text, &large_image_key, &small_image_key, &large_image_text, &small_image_text)?;
                 log_event("Received custom presence update request.");
                 let effective_image_key = if large_image_key.is_empty() { load_settings()?.large_image_key } else { large_image_key.clone() };
                 let mut current = presence.lock().map_err(|error| error.to_string())?;
@@ -467,7 +508,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let large_image_text = value.get("large_image_text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             let small_image_text = value.get("small_image_text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             if name.is_empty() || name.chars().count() > 40 { Err("Profile name must contain 1 to 40 characters.".into()) }
-            else if details.chars().count() > 128 || state_text.chars().count() > 128 || large_image_key.chars().count() > 256 || small_image_key.chars().count() > 256 || large_image_text.chars().count() > 128 || small_image_text.chars().count() > 128 { Err("Profile text or image settings exceed their character limits.".into()) }
+            else if let Err(error) = validate_presence_values(&details, &state_text, &large_image_key, &small_image_key, &large_image_text, &small_image_text) { Err(error) }
             else {
                 write_settings(|settings| {
                     if !settings["custom_presence_profiles"].is_array() {

@@ -63,6 +63,10 @@ QString translated(int language, const QString &source) {
         {"Resume presence",{"Resume presence","Reprendre","Reanudar presencia","Präsenz fortsetzen","Возобновить","恢复状态","再開"}},
         {"Presence enabled",{"Presence enabled","Présence activée","Presencia activada","Präsenz aktiviert","Статус включён","状态已启用","プレゼンス有効"}},
         {"Presence paused",{"Presence paused","Présence en pause","Presencia pausada","Präsenz pausiert","Статус приостановлен","状态已暂停","プレゼンス一時停止"}},
+        {"PAUSED",{"PAUSED","EN PAUSE","EN PAUSA","PAUSIERT","ПАУЗА","已暂停","一時停止"}},
+        {"Reset to defaults",{"Reset to defaults","Réinitialiser par défaut","Restablecer valores","Auf Standard zurücksetzen","Сбросить настройки","恢复默认设置","既定値に戻す"}},
+        {"Custom presence has been reset to the application defaults.",{"Custom presence has been reset to the application defaults.","La présence personnalisée a été réinitialisée aux valeurs par défaut de l’application.","La presencia personalizada se restableció a los valores predeterminados de la aplicación.","Die benutzerdefinierte Präsenz wurde auf die App-Standards zurückgesetzt.","Пользовательский статус сброшен к настройкам приложения по умолчанию.","自定义状态已恢复为应用默认设置。","カスタムプレゼンスをアプリの既定値に戻しました。"}},
+        {"Details and State cannot be empty.",{"Details and State cannot be empty.","Les champs Détails et État ne peuvent pas être vides.","Los campos Detalles y Estado no pueden estar vacíos.","Details und Status dürfen nicht leer sein.","Поля подробностей и состояния не могут быть пустыми.","详情和状态不能为空。","詳細とステータスは空欄にできません。"}},
         {"Preferences",{"Preferences","Préférences","Preferencias","Einstellungen","Параметры","偏好设置","設定"}},
         {"Language",{"Language","Langue","Idioma","Sprache","Язык","语言","言語"}},
         {"Choose the language used throughout the app.",{"Choose the language used throughout the app.","Choisissez la langue de l’application.","Elige el idioma de la aplicación.","Wählen Sie die Sprache der Anwendung.","Выберите язык приложения.","选择应用程序语言。","アプリの表示言語を選択します。"}},
@@ -151,6 +155,8 @@ QString translated(int language, const QString &source) {
 }
 QString translatedNote(int language, const QString &source) {
     static const QHash<QString, QStringList> notes = {
+        {"v0.5.0-beta.7  ·  Reset, validation and presence reliability", {"v0.5.0-beta.7  ·  Reset, validation and presence reliability", "v0.5.0-beta.7  ·  Réinitialisation, validation et fiabilité de la présence", "v0.5.0-beta.7  ·  Restablecimiento, validación y fiabilidad de presencia", "v0.5.0-beta.7  ·  Zurücksetzen, Validierung und Zuverlässigkeit der Präsenz", "v0.5.0-beta.7  ·  Сброс, проверка и надёжность статуса", "v0.5.0-beta.7  ·  重置、验证和状态可靠性", "v0.5.0-beta.7  ·  リセット、入力検証、プレゼンスの信頼性"}},
+        {"Added a one-click reset for Custom Presence, stricter validation for required text and asset limits, a clear red PAUSED button state with a brief pause flash, and faster pause/resume handling. Pausing clears Discord Rich Presence and disconnects the IPC session; default presence, timestamps and updater behaviour remain part of the regression checks.", {"Added a one-click reset for Custom Presence, stricter validation for required text and asset limits, a clear red PAUSED button state with a brief pause flash, and faster pause/resume handling. Pausing clears Discord Rich Presence and disconnects the IPC session; default presence, timestamps and updater behaviour remain part of the regression checks.", "Ajout d’une réinitialisation en un clic de la présence personnalisée, d’une validation plus stricte des champs obligatoires et des limites des ressources, d’un bouton PAUSED rouge avec un bref flash lors de la pause et d’une réaction plus rapide à la pause/reprise. La mise en pause efface la présence Discord et ferme la session IPC ; la présence par défaut, les horodatages et le programme de mise à jour restent couverts par les vérifications de régression.", "Se añadió un restablecimiento de la presencia personalizada con un clic, validación más estricta de los campos obligatorios y los límites de recursos, un botón PAUSED rojo con un breve destello al pausar y una respuesta más rápida al pausar/reanudar. Al pausar se elimina la presencia de Discord y se cierra la sesión IPC; la presencia predeterminada, las marcas de tiempo y el actualizador siguen incluidos en las comprobaciones de regresión.", "Es wurden ein Ein-Klick-Reset für die benutzerdefinierte Präsenz, strengere Prüfungen für Pflichtfelder und Asset-Grenzen, ein roter PAUSED-Button mit kurzem Aufblitzen beim Pausieren sowie schnellere Pause-/Fortsetzen-Reaktionen ergänzt. Beim Pausieren wird die Discord-Präsenz entfernt und die IPC-Verbindung geschlossen; Standardpräsenz, Zeitstempel und Updater bleiben Teil der Regressionstests.", "Добавлен сброс пользовательского статуса одним нажатием, более строгая проверка обязательных полей и ограничений ресурсов, красная кнопка PAUSED с короткой вспышкой при паузе и более быстрая реакция на паузу/возобновление. При паузе активность Discord очищается, а IPC-сеанс закрывается; стандартный статус, временные метки и обновление остаются частью регрессионных проверок.", "新增一键重置自定义状态、更严格的必填文本和资源长度验证、暂停时短暂闪烁并保持红色的 PAUSED 按钮，以及更快的暂停/恢复响应。暂停时会清除 Discord 状态并断开 IPC 会话；默认状态、时间戳和更新程序仍纳入回归检查。", "カスタムプレゼンスのワンクリックリセット、必須テキストとアセット長の厳格な検証、停止時に短く点滅して赤く表示される PAUSED ボタン、より高速な一時停止/再開処理を追加しました。一時停止するとDiscordプレゼンスを消去し、IPC接続を閉じます。既定のプレゼンス、タイムスタンプ、アップデーターも回帰確認の対象です。"}},
         {"v0.5.0-beta.6hotfix1  ·  Update discovery and version history", {"v0.5.0-beta.6hotfix1  ·  Update discovery and version history", "v0.5.0-beta.6hotfix1  ·  Détection des mises à jour et historique des versions", "v0.5.0-beta.6hotfix1  ·  Detección de actualizaciones e historial de versiones", "v0.5.0-beta.6hotfix1  ·  Update-Erkennung und Versionsverlauf", "v0.5.0-beta.6hotfix1  ·  Поиск обновлений и история версий", "v0.5.0-beta.6hotfix1  ·  更新检查与版本历史", "v0.5.0-beta.6hotfix1  ·  更新確認とバージョン履歴"}},
         {"Fixed update checks and version history to sort releases by semantic version instead of GitHub's publication order. Beta.6 and its hotfixes are now correctly recognised as newer than Beta.5.", {"Fixed update checks and version history to sort releases by semantic version instead of GitHub's publication order. Beta.6 and its hotfixes are now correctly recognised as newer than Beta.5.", "Correction de la vérification des mises à jour et de l’historique : les versions sont désormais triées par numéro sémantique plutôt que par ordre de publication GitHub. Beta.6 et ses correctifs sont correctement reconnus comme plus récents que Beta.5.", "Se corrigieron la búsqueda de actualizaciones y el historial para ordenar las versiones por número semántico en lugar del orden de publicación de GitHub. Beta.6 y sus correcciones ahora se reconocen correctamente como más recientes que Beta.5.", "Update-Prüfung und Versionsverlauf sortieren Veröffentlichungen jetzt nach semantischer Versionsnummer statt nach der GitHub-Reihenfolge. Beta.6 und seine Hotfixes werden korrekt als neuer als Beta.5 erkannt.", "Исправлены проверка обновлений и история версий: выпуски теперь сортируются по номеру версии, а не по порядку публикации GitHub. Beta.6 и его исправления правильно распознаются как более новые, чем Beta.5.", "修复了更新检查和版本历史记录：现在按语义版本号排序，而不是依赖 GitHub 的发布时间顺序。Beta.6 及其热修复版本现在会正确识别为比 Beta.5 更新。", "更新確認とバージョン履歴を修正し、GitHubの公開順ではなくセマンティックバージョン順で並べ替えるようにしました。Beta.6とそのホットフィックスがBeta.5より新しいバージョンとして正しく認識されます。"}},
         {"v0.5.0-beta.6  ·  Custom Rich Presence images", {"v0.5.0-beta.6  ·  Custom Rich Presence images", "v0.5.0-beta.6  ·  Images de présence personnalisée", "v0.5.0-beta.6  ·  Imágenes de presencia personalizada", "v0.5.0-beta.6  ·  Benutzerdefinierte Rich-Presence-Bilder", "v0.5.0-beta.6  ·  Пользовательские изображения статуса", "v0.5.0-beta.6  ·  自定义 Rich Presence 图片", "v0.5.0-beta.6  ·  カスタムRich Presence画像"}},
@@ -305,7 +311,11 @@ class Window final : public QMainWindow {
         if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
         if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
-        if (presenceToggle) presenceToggle->setText(enabled ? text("Pause presence") : text("Resume presence"));
+        if (presenceToggle) {
+            presenceToggle->setText(enabled ? text("Pause presence") : text("PAUSED"));
+            presenceToggle->setStyleSheet(enabled ? QString() :
+                "QPushButton{background:#7F2632;color:#FFFFFF;border:1px solid #E05B68;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:1px;} QPushButton:hover{background:#96313E;border-color:#FF8795;}");
+        }
         if (startupCheck && startupCheck->isChecked()!=s.value("start_with_windows").toBool()) {
             startupCheck->blockSignals(true); startupCheck->setChecked(s.value("start_with_windows").toBool()); startupCheck->blockSignals(false);
         }
@@ -366,7 +376,15 @@ class Window final : public QMainWindow {
         auto *desc=new QVBoxLayout; desc->addWidget(label("Presence status","font-size:14px;font-weight:600;color:#F2F7F8;"));
         desc->addWidget(label("Pause or resume the Discord activity display.","font-size:12px;color:#8FA4AD;"));
         cl->addLayout(desc); cl->addStretch(); presenceToggle=action(text("Pause presence"),true); cl->addWidget(presenceToggle);
-        connect(presenceToggle,&QPushButton::clicked,this,[this]{auto r=request("toggle_presence");if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());applyState();});
+        connect(presenceToggle,&QPushButton::clicked,this,[this]{
+            const bool wasEnabled=request("get_state").value("data").toObject().value("presence_enabled").toBool(true);
+            auto r=request("toggle_presence");
+            if(!r.value("ok").toBool()){QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());return;}
+            if(wasEnabled) {
+                presenceToggle->setStyleSheet("QPushButton{background:#E34B5B;color:#FFFFFF;border:1px solid #FF9AA5;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:1px;}");
+                QTimer::singleShot(220,this,[this]{applyState();});
+            } else applyState();
+        });
         l->addWidget(controls); l->addStretch(); return page;
     }
     QWidget *makeCustomPresence() {
@@ -408,9 +426,23 @@ class Window final : public QMainWindow {
         smallImageKey->setEditText(initial.value("small_image_key").toString());
         largeImageText->setText(initial.value("large_image_text").toString());
         smallImageText->setText(initial.value("small_image_text").toString());
+        auto *presenceActions=new QHBoxLayout;
         auto *applyPresence=action(text("Apply to Discord"),true);
+        auto *resetPresence=action(text("Reset to defaults"));
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
-        textLayout->addWidget(applyPresence,0,Qt::AlignLeft); textLayout->addWidget(presenceStatus);
+        presenceActions->addWidget(applyPresence); presenceActions->addWidget(resetPresence); presenceActions->addStretch();
+        textLayout->addLayout(presenceActions); textLayout->addWidget(presenceStatus);
+        connect(resetPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus]{
+            if(QMessageBox::question(this,text("Reset to defaults"),text("Reset custom presence to the application defaults?"))!=QMessageBox::Yes)return;
+            const auto response=request("reset_custom_presence");
+            if(!response.value("ok").toBool()){presenceStatus->setText(response.value("error").toString());presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            const auto values=response.value("data").toObject();
+            details->setText(values.value("details").toString()); state->setText(values.value("state").toString());
+            largeImageKey->setEditText(values.value("large_image_key").toString()); smallImageKey->setEditText(values.value("small_image_key").toString());
+            largeImageText->setText(values.value("large_image_text").toString()); smallImageText->setText(values.value("small_image_text").toString());
+            presenceStatus->setText(text("Custom presence has been reset to the application defaults."));
+            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+        });
         connect(refreshAssets,&QPushButton::clicked,this,[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
             refreshAssets->setEnabled(false); assetStatus->setText(text("Loading Discord application assets..."));
             const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
@@ -430,6 +462,7 @@ class Window final : public QMainWindow {
         });
         connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
             const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->currentText().trimmed(), smallKey=smallImageKey->currentText().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
+            if(d.isEmpty() || st.isEmpty()){presenceStatus->setText(text("Details and State cannot be empty."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
             if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
             if(imageKey.size()>256 || smallKey.size()>256){presenceStatus->setText(text("Image asset keys must be 256 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
             if(largeHover.size()>128 || smallHover.size()>128){presenceStatus->setText(text("Image hover text must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
@@ -640,6 +673,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.0-beta.7  ·  Reset, validation and presence reliability","Added a one-click reset for Custom Presence, stricter validation for required text and asset limits, a clear red PAUSED button state with a brief pause flash, and faster pause/resume handling. Pausing clears Discord Rich Presence and disconnects the IPC session; default presence, timestamps and updater behaviour remain part of the regression checks."},
             {"v0.5.0-beta.6hotfix1  ·  Update discovery and version history","Fixed update checks and version history to sort releases by semantic version instead of GitHub's publication order. Beta.6 and its hotfixes are now correctly recognised as newer than Beta.5."},
             {"v0.5.0-beta.6  ·  Custom Rich Presence images","Added selectable main and optional small Discord images, custom hover text, a Discord asset picker, and a live preview that renders uploaded images. Image changes can be applied without restarting the app, and image settings are saved with presence profiles. Added seven-language localisation and asset parsing regression tests."},
             {"v0.5.0-beta.5  ·  Custom Presence, profiles and quality improvements","Added persistent Custom Details and State, named presence profiles, complete Custom Presence localisation, collapsed Patch Notes, an improved version-history selector, faster startup and release checks, a dedicated Logs tab with expanded backend diagnostics, and UI refinements."},

@@ -8,11 +8,19 @@ GTA RP by Sam detects the VODKA process and displays a GTA VI activity through D
 >
 > **Do not downgrade to older Beta builds:** Stay on `v0.5.0-beta.6hotfix1` or a newer Beta release. Older Beta releases may be removed from GitHub Releases to avoid users installing versions with the update-discovery issue. If you need to move to an older version for troubleshooting, contact the project maintainer first.
 
-## Development version: v0.5.0-beta.6hotfix1
+## Development version: v0.5.0-beta.7
 
-Beta.6 completes the Custom Presence image workflow. It adds selectable main and optional small Discord assets, custom hover text, Discord asset discovery, an image-backed live preview, live presence updates, profile support, and seven-language localisation. The Windows build and Rust test suite passed in CI, and the feature was manually tested.
+Beta.7 completes the agreed Custom Presence reset and validation work and hardens the existing presence controls. It adds a one-click reset to application defaults, rejects empty required text, gives the pause control a clear red PAUSED state with a brief flash, and wakes the Discord worker promptly so pausing clears the activity without waiting for the full process polling interval. The existing default Rich Presence, timestamps, profile behaviour and updater are retained for regression testing.
 
 ## Beta release notes
+
+### v0.5.0-beta.7 — Reset, validation and presence reliability
+
+- **Reset to defaults:** Restore the application’s default Details, State and GTA VI image, and clear optional image selections and custom hover text in one action.
+- **Input validation:** Require non-empty Details and State and consistently enforce the existing text and asset-key character limits in the UI and Rust backend.
+- **Clear paused state:** The Home button briefly flashes red when pausing, then remains red and displays **PAUSED** until presence is resumed.
+- **Prompt Discord clearing:** Pausing clears the Discord Rich Presence activity and closes the IPC session promptly rather than waiting for the full process polling interval.
+- **Regression focus:** Preserve default presence behaviour, session timestamps, profile compatibility and updater/channel behaviour.
 
 ### v0.5.0-beta.6hotfix1 — Update discovery and version history
 
