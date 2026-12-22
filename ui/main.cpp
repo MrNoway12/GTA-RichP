@@ -35,6 +35,7 @@
 #include <QCoreApplication>
 #include <QScrollArea>
 #include <QLineEdit>
+#include <QPlainTextEdit>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -114,6 +115,7 @@ class Window final : public QMainWindow {
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
+    QPlainTextEdit *logView{};
     QSystemTrayIcon *tray{};
     QTimer pollTimer;
     int language = 0;
@@ -125,8 +127,8 @@ class Window final : public QMainWindow {
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
-        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes());
-        const QStringList names={text("Home"),text("Presence"),"Custom Presence",text("Settings"),text("Patch notes")};
+        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes()); pages->addWidget(makeLogs());
+        const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
@@ -452,6 +454,24 @@ class Window final : public QMainWindow {
         scroll->setWidget(list); root->addWidget(scroll,1);
         return page;
     }
+    QWidget *makeLogs() {
+        auto *page=new QWidget; auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28); root->setSpacing(14);
+        root->addWidget(label(text("Logs"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label("Recent background-service events and diagnostics.","font-size:13px;color:#8FA4AD;"));
+        auto *refresh=action("Refresh logs",true); root->addWidget(refresh,0,Qt::AlignLeft);
+        logView=new QPlainTextEdit; logView->setReadOnly(true); logView->setMaximumBlockCount(250);
+        logView->setStyleSheet("QPlainTextEdit{background:#101C24;border:1px solid #20343E;border-radius:10px;padding:12px;color:#A9BBC1;font-family:Consolas;font-size:11px;}");
+        root->addWidget(logView,1);
+        connect(refresh,&QPushButton::clicked,this,[this]{
+            const auto response=request("get_logs");
+            if(!response.value("ok").toBool()){logView->setPlainText(response.value("error").toString());return;}
+            QStringList lines; for(const auto &line:response.value("data").toObject().value("lines").toArray()) lines<<line.toString();
+            logView->setPlainText(lines.isEmpty()?"No backend events have been recorded yet.":lines.join("\n"));
+        });
+        QTimer::singleShot(0,refresh,&QPushButton::click);
+        return page;
+    }
     void setupTray() {
         tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
         auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RP by Sam"); auto *quit=menu->addAction("Exit");
@@ -489,12 +509,12 @@ public:
 #endif
         brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
-        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),"Custom Presence",text("Settings"),text("Patch notes")};
+        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
         st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
-        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());
+        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
