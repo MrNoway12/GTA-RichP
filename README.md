@@ -4,7 +4,7 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **One-time update note for Beta.7 users:** The Beta.7 updater predates the final release-candidate version ordering and may not automatically recognise `v0.5.0-rc.1) as newer than Beta.7. If you are updating directly from Beta.7, install RC.1 manually once using the GitHub Releases page. RC.1 includes the corrected alpha/beta/RC/final ordering; subsequent RC and final updates can then use the in-app updater.
+> **One-time update note for Beta.7 users:** The Beta.7 updater predates the final release-candidate version ordering and may not automatically recognise `v0.5.0-rc.1` as newer than Beta.7. If you are updating directly from Beta.7, install RC.1 manually once using the GitHub Releases page. RC.1 includes the corrected alpha/beta/RC/final ordering; subsequent RC and final updates can then use the in-app updater.
 
 ## Release candidate: v0.5.0-rc.1
 
