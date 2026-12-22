@@ -138,7 +138,7 @@ fn start_worker(cfg:Settings){ thread::spawn(move||{ let mut sys=System::new(); 
  unsafe fn txt(h:HDC,x:i32,y:i32,s:&str,c:u32,size:i32,bold:bool){let f=CreateFontW(size,0,0,0,if bold{700}else{400},0,0,0,1,0,0,5,0,wide("Segoe UI").as_ptr());let old=SelectObject(h,f as _);SetBkMode(h,TRANSPARENT as i32);SetTextColor(h,c);let translated=tr(s);let w=wide(&translated);TextOutW(h,x,y,w.as_ptr(),(w.len()-1) as i32);SelectObject(h,old);DeleteObject(f as _);}
  unsafe fn pill(h:HDC,x:i32,y:i32,w:i32,label:&str,active:bool){rect(h,x,y,x+w,y+32,if active{ACCENT}else{SURFACE});txt(h,x+14,y+8,label,if active{FRAME}else{FG},12,true)}
  const RUN_KEY:&str="Software\\Microsoft\\Windows\\CurrentVersion\\Run";
- const RUN_VALUE:&str="GTA RichP";
+ const RUN_VALUE:&str="GTA RP by Sam";
  unsafe fn set_startup(enable:bool)->Result<(),String>{
   let key_path=wide(RUN_KEY);let value_name=wide(RUN_VALUE);let mut key=std::ptr::null_mut();
   let status=RegCreateKeyExW(HKEY_CURRENT_USER,key_path.as_ptr(),0,std::ptr::null_mut(),REG_OPTION_NON_VOLATILE,KEY_SET_VALUE,std::ptr::null_mut(),&mut key,std::ptr::null_mut());
