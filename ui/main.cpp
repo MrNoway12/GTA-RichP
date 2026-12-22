@@ -79,7 +79,11 @@ QString translated(int language, const QString &source) {
         {"Game detected",{"Game detected","Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
         {"Session monitoring active",{"Session monitoring active","Surveillance de session active","Supervisión de sesión activa","Sitzungsüberwachung aktiv","Мониторинг активен","会话监控已启动","セッション監視中"}},
         {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
-        {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
+ 
+        {"Enable Custom Presence customisation",{"Enable Custom Presence customisation","Activer la personnalisation de la présence","Activar la personalización de presencia","Custom Presence-Anpassung aktivieren","Включить настройку статуса","启用自定义状态","カスタムプレゼンスのカスタマイズを有効化"}},
+        {"When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images.",{"When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images.","Lorsque cette option est désactivée, GTA RichP utilise son activité Discord d’origine et ignore tous les textes et images personnalisés.","Cuando está desactivado, GTA RichP usa su actividad original de Discord e ignora los textos e imágenes personalizados.","Wenn deaktiviert, verwendet GTA RichP die ursprüngliche Discord-Aktivität und ignoriert alle benutzerdefinierten Texte und Bilder.","Если отключено, GTA RichP использует исходную активность Discord и игнорирует пользовательский текст и изображения.","禁用后，GTA RichP 将使用原始默认 Discord 活动，并忽略所有自定义文字和图片。","無効にすると、GTA RichPは元の既定Discordアクティビティを使用し、カスタムテキストと画像を無視します。"}},
+        {"Custom Presence customisation is enabled.",{"Custom Presence customisation is enabled.","La personnalisation de la présence est activée.","La personalización de presencia está activada.","Custom Presence-Anpassung ist aktiviert.","Настройка статуса включена.","自定义状态已启用。","カスタムプレゼンスのカスタマイズが有効です。"}},
+        {"Original default Discord activity restored.",{"Original default Discord activity restored.","L’activité Discord d’origine a été restaurée.","Se restauró la actividad original de Discord.","Ursprüngliche Discord-Aktivität wiederhergestellt.","Исходная активность Discord восстановлена.","已恢复原始默认 Discord 活动。","元の既定Discordアクティビティに戻しました。"}},
         {"TEXT CONTENT",{"TEXT CONTENT","CONTENU TEXTUEL","CONTENIDO DE TEXTO","TEXTINHALT","ТЕКСТ","文本内容","テキスト内容"}},
         {"Details",{"Details","Détails","Detalles","Details","Подробности","详情","詳細"}},
         {"State",{"State","État","Estado","Status","Состояние","状态","ステータス"}},
@@ -356,6 +360,12 @@ class Window final : public QMainWindow {
         layout->setContentsMargins(0,4,8,4); layout->setSpacing(14);
         auto *textCard=card(); auto *textLayout=new QVBoxLayout(textCard);
         textLayout->setContentsMargins(20,18,20,18); textLayout->setSpacing(10);
+        const auto initial=request("get_state").value("data").toObject();
+        auto *customizationToggle=new QCheckBox(text("Enable Custom Presence customisation"));
+        customizationToggle->setStyleSheet("color:#F2F7F8;font-size:13px;font-weight:650;");
+        customizationToggle->setChecked(initial.value("custom_presence_enabled").toBool(true));
+        textLayout->addWidget(customizationToggle);
+        textLayout->addWidget(label(text("When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images."),"font-size:11px;color:#8298A1;"));
         textLayout->addWidget(label(text("TEXT CONTENT"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         textLayout->addWidget(label(text("Details"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
@@ -373,7 +383,6 @@ class Window final : public QMainWindow {
         textLayout->addWidget(label(text("Small image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *smallImageText=new QLineEdit; smallImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); smallImageText->setMaxLength(128); textLayout->addWidget(smallImageText);
         textLayout->addWidget(label(text("These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title."),"font-size:11px;color:#8298A1;"));
-        const auto initial=request("get_state").value("data").toObject();
         details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
         state->setText(initial.value("state").toString("Exploring Leonida"));
         largeImageKey->setEditText(initial.value("large_image_key").toString("gta6"));
@@ -386,6 +395,19 @@ class Window final : public QMainWindow {
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         presenceActions->addWidget(applyPresence); presenceActions->addWidget(resetPresence); presenceActions->addStretch();
         textLayout->addLayout(presenceActions); textLayout->addWidget(presenceStatus);
+        connect(customizationToggle,&QCheckBox::toggled,this,[this,customizationToggle,presenceStatus](bool enabled){
+            const auto response=request("set_custom_presence_enabled",enabled);
+            if(!response.value("ok").toBool()) {
+                customizationToggle->blockSignals(true);
+                customizationToggle->setChecked(!enabled);
+                customizationToggle->blockSignals(false);
+                presenceStatus->setText(response.value("error").toString());
+                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
+                return;
+            }
+            presenceStatus->setText(text(enabled ? "Custom Presence customisation is enabled." : "Original default Discord activity restored."));
+            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+        });
         connect(resetPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus]{
             if(QMessageBox::question(this,text("Reset to defaults"),text("Reset custom presence to the application defaults?"))!=QMessageBox::Yes)return;
             const auto response=request("reset_custom_presence");
