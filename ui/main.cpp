@@ -423,17 +423,21 @@ class Window final : public QMainWindow {
             for(const auto &item:values) profileCombo->addItem(item.toObject().value("name").toString());
         };
         refreshProfiles();
-        connect(save,&QPushButton::clicked,this,[this,details,state,profileCombo,profileStatus,refreshProfiles]{
+        connect(save,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,profileCombo,profileStatus,refreshProfiles]{
             bool accepted=false; const QString name=QInputDialog::getText(this,text("Save profile"),text("Profile name"),QLineEdit::Normal,profileCombo->currentText(),&accepted).trimmed();
             if(!accepted)return; if(name.isEmpty()){profileStatus->setText(text("Profile name cannot be empty."));return;}
-            const auto r=request("save_profile",QJsonObject{{"name",name},{"details",details->text().trimmed()},{"state",state->text().trimmed()}});
+            const auto r=request("save_profile",QJsonObject{{"name",name},{"details",details->text().trimmed()},{"state",state->text().trimmed()},{"large_image_key",largeImageKey->currentText().trimmed()},{"small_image_key",smallImageKey->currentText().trimmed()},{"large_image_text",largeImageText->text().trimmed()},{"small_image_text",smallImageText->text().trimmed()}});
             profileStatus->setText(r.value("ok").toBool()?text("Profile saved."):r.value("error").toString()); if(r.value("ok").toBool())refreshProfiles();
         });
-        connect(load,&QPushButton::clicked,this,[this,profileCombo,details,state,profileStatus]{
+        connect(load,&QPushButton::clicked,this,[this,profileCombo,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,profileStatus]{
             if(profileCombo->currentText().isEmpty())return;
             const auto r=request("load_profile",profileCombo->currentText());
             if(!r.value("ok").toBool()){profileStatus->setText(r.value("error").toString());return;}
             const auto d=r.value("data").toObject(); details->setText(d.value("details").toString());state->setText(d.value("state").toString());
+            if(d.contains("large_image_key"))largeImageKey->setEditText(d.value("large_image_key").toString());
+            if(d.contains("small_image_key"))smallImageKey->setEditText(d.value("small_image_key").toString());
+            if(d.contains("large_image_text"))largeImageText->setText(d.value("large_image_text").toString());
+            if(d.contains("small_image_text"))smallImageText->setText(d.value("small_image_text").toString());
             profileStatus->setText(text("Profile loaded. Apply to Discord to publish these changes."));
         });
         connect(remove,&QPushButton::clicked,this,[this,profileCombo,profileStatus,refreshProfiles]{

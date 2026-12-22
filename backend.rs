@@ -409,8 +409,12 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let name = value.get("name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             let details = value.get("details").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             let state_text = value.get("state").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let large_image_key = value.get("large_image_key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let small_image_key = value.get("small_image_key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let large_image_text = value.get("large_image_text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let small_image_text = value.get("small_image_text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
             if name.is_empty() || name.chars().count() > 40 { Err("Profile name must contain 1 to 40 characters.".into()) }
-            else if details.chars().count() > 128 || state_text.chars().count() > 128 { Err("Details and State must each be 128 characters or fewer.".into()) }
+            else if details.chars().count() > 128 || state_text.chars().count() > 128 || large_image_key.chars().count() > 256 || small_image_key.chars().count() > 256 || large_image_text.chars().count() > 128 || small_image_text.chars().count() > 128 { Err("Profile text or image settings exceed their character limits.".into()) }
             else {
                 write_settings(|settings| {
                     if !settings["custom_presence_profiles"].is_array() {
@@ -419,7 +423,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                     let profiles = settings["custom_presence_profiles"].as_array_mut()
                         .ok_or_else(|| "Could not access saved profiles.".to_string())?;
                     profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(name.as_str()));
-                    profiles.push(serde_json::json!({"name":name,"details":details,"state":state_text}));
+                    profiles.push(serde_json::json!({"name":name,"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text}));
                     Ok(())
                 }).map(|_| { log_event(&format!("Saved custom presence profile: {name}")); serde_json::json!({"saved":name}) })
             }
@@ -441,11 +445,15 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                     .ok_or_else(|| "The selected profile could not be found.".to_string())?;
                 let details = profile.get("details").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let state_text = profile.get("state").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let large_image_key = profile.get("large_image_key").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let small_image_key = profile.get("small_image_key").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let large_image_text = profile.get("large_image_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let small_image_text = profile.get("small_image_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 save_custom_text(&details, &state_text)?;
                 if let Ok(mut current) = presence.lock() { current.details = details.clone(); current.state = state_text.clone(); }
                 if let Ok(mut current) = state.lock() { current.details = details.clone(); current.state = state_text.clone(); }
                 log_event(&format!("Loaded custom presence profile: {name}"));
-                Ok(serde_json::json!({"name":name,"details":details,"state":state_text}))
+                Ok(serde_json::json!({"name":name,"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text}))
             })
         },
         "get_logs" => {
