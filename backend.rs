@@ -341,12 +341,37 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                     }
                 }
                 if let Some(client) = rpc.as_mut() {
-                    let activity = Activity::new().details(&current_presence.details).state(&current_presence.state)
-                        .assets(Assets::new().large_image(&current_presence.large_image_key).large_text(&current_presence.large_image_text)
-                            .small_image(&current_presence.small_image_key).small_text(&current_presence.small_image_text))
+                    // Only include image fields when the corresponding asset key is present.
+                    // Sending empty image keys can cause Discord to reject an otherwise valid activity.
+                    let mut activity = Activity::new()
+                        .details(&current_presence.details)
+                        .state(&current_presence.state)
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
-                    if client.set_activity(activity).is_ok() { connected = true; }
-                    else { log_warning("Discord IPC activity update failed; reconnecting on the next poll."); let _ = client.close(); rpc = None; }
+                    let has_large_image = !current_presence.large_image_key.trim().is_empty();
+                    let has_small_image = !current_presence.small_image_key.trim().is_empty();
+                    if has_large_image || has_small_image {
+                        let mut assets = Assets::new();
+                        if has_large_image {
+                            assets = assets.large_image(&current_presence.large_image_key);
+                            if !current_presence.large_image_text.trim().is_empty() {
+                                assets = assets.large_text(&current_presence.large_image_text);
+                            }
+                        }
+                        if has_small_image {
+                            assets = assets.small_image(&current_presence.small_image_key);
+                            if !current_presence.small_image_text.trim().is_empty() {
+                                assets = assets.small_text(&current_presence.small_image_text);
+                            }
+                        }
+                        activity = activity.assets(assets);
+                    }
+                    if let Err(error) = client.set_activity(activity) {
+                        log_warning(&format!("Discord IPC activity update failed: {error}; reconnecting on the next poll."));
+                        let _ = client.close();
+                        rpc = None;
+                    } else {
+                        connected = true;
+                    }
                 }
                 message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
             } else {
