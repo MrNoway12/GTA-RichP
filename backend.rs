@@ -136,7 +136,13 @@ fn list_discord_assets(application_id: &str) -> Result<serde_json::Value, String
         .set("User-Agent", "GTA-RP-by-Sam/0.5")
         .call()
         .map_err(|error| format!("Could not retrieve Discord image assets: {error}. You can still enter an asset key manually."))?;
-    let payload: serde_json::Value = response.into_json()
+    let body = response.into_string()
+        .map_err(|error| format!("Could not read Discord's asset response: {error}. You can still enter an asset key manually."))?;
+    parse_discord_assets(&body)
+}
+
+fn parse_discord_assets(body: &str) -> Result<serde_json::Value, String> {
+    let payload: serde_json::Value = serde_json::from_str(body)
         .map_err(|error| format!("Discord returned an unreadable asset list: {error}. You can still enter an asset key manually."))?;
     let entries = payload.as_array()
         .or_else(|| payload.get("assets").and_then(|value| value.as_array()))
@@ -154,6 +160,40 @@ fn list_discord_assets(application_id: &str) -> Result<serde_json::Value, String
     }).collect();
     Ok(serde_json::json!({"assets":assets,"count":assets.len()}))
 }
+#[cfg(test)]
+mod beta6_asset_tests {
+    use super::parse_discord_assets;
+
+    #[test]
+    fn parses_discord_asset_array() {
+        let parsed = parse_discord_assets(r#"[{"id":"123","name":"city_view","type":1}]"#).unwrap();
+        assert_eq!(parsed["count"], 1);
+        assert_eq!(parsed["assets"][0]["name"], "city_view");
+        assert_eq!(parsed["assets"][0]["id"], "123");
+    }
+
+    #[test]
+    fn parses_wrapped_asset_array_and_legacy_key() {
+        let parsed = parse_discord_assets(r#"{"assets":[{"asset_id":"456","key":"small_badge"}]}"#).unwrap();
+        assert_eq!(parsed["count"], 1);
+        assert_eq!(parsed["assets"][0]["name"], "small_badge");
+        assert_eq!(parsed["assets"][0]["id"], "456");
+    }
+
+    #[test]
+    fn ignores_entries_without_a_usable_name() {
+        let parsed = parse_discord_assets(r#"[{"name":" "},{"id":"123"},{"name":"valid"}]"#).unwrap();
+        assert_eq!(parsed["count"], 1);
+        assert_eq!(parsed["assets"][0]["name"], "valid");
+    }
+
+    #[test]
+    fn rejects_invalid_or_unexpected_payloads() {
+        assert!(parse_discord_assets("not json").is_err());
+        assert!(parse_discord_assets(r#"{"message":"unauthorized"}"#).is_err());
+    }
+}
+
 fn read_profiles() -> Result<serde_json::Value, String> {
     let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
     let value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
