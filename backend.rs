@@ -196,6 +196,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 message = "Waiting for VODKA / GTA VI".to_string();
             }
             if let Ok(mut current) = state.lock() {
+                if current.message != message { log_event(&message); }
                 current.game_running = running;
                 current.discord_connected = connected;
                 current.started_at = started_at;
@@ -272,6 +273,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 if details.chars().count() > 128 || state_text.chars().count() > 128 {
                     return Err("Details and State must each be 128 characters or fewer.".into());
                 }
+                log_event("Received custom presence update request.");
                 let mut current = presence.lock().map_err(|error| error.to_string())?;
                 current.details = details.clone();
                 current.state = state_text.clone();
