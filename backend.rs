@@ -31,11 +31,14 @@ struct Settings {
     state: String,
     large_image_key: String,
     large_image_text: String,
+    #[serde(default)]
+    custom_large_image_key: String,
 }
 #[derive(Clone)]
 struct PresenceConfig {
     details: String,
     state: String,
+    large_image_key: String,
 }
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
@@ -50,6 +53,7 @@ struct BackendState {
     update_channel: String,
     details: String,
     state: String,
+    large_image_key: String,
 }
 #[derive(Deserialize)]
 struct Request {
@@ -183,6 +187,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             let current_presence = presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
                 details: cfg.details.clone(),
                 state: cfg.state.clone(),
+                large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
             });
             let mut connected = false;
             let message;
@@ -203,7 +208,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 }
                 if let Some(client) = rpc.as_mut() {
                     let activity = Activity::new().details(&current_presence.details).state(&current_presence.state)
-                        .assets(Assets::new().large_image(&cfg.large_image_key).large_text(&cfg.large_image_text))
+                        .assets(Assets::new().large_image(&current_presence.large_image_key).large_text(&cfg.large_image_text))
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
                     if client.set_activity(activity).is_ok() { connected = true; }
                     else { log_warning("Discord IPC activity update failed; reconnecting on the next poll."); let _ = client.close(); rpc = None; }
@@ -303,21 +308,34 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                     .ok_or_else(|| "Details text is missing.".to_string())?.trim().to_string();
                 let state_text = values.get("state").and_then(|value| value.as_str())
                     .ok_or_else(|| "State text is missing.".to_string())?.trim().to_string();
+                let large_image_key = values.get("large_image_key").and_then(|value| value.as_str())
+                    .ok_or_else(|| "Main image asset key is missing.".to_string())?.trim().to_string();
                 if details.chars().count() > 128 || state_text.chars().count() > 128 {
                     return Err("Details and State must each be 128 characters or fewer.".into());
                 }
+                if large_image_key.chars().count() > 256 {
+                    return Err("The main image asset key must be 256 characters or fewer.".into());
+                }
                 log_event("Received custom presence update request.");
+                let effective_image_key = if large_image_key.is_empty() { load_settings()?.large_image_key } else { large_image_key.clone() };
                 let mut current = presence.lock().map_err(|error| error.to_string())?;
                 current.details = details.clone();
                 current.state = state_text.clone();
+                current.large_image_key = effective_image_key.clone();
                 drop(current);
-                save_custom_text(&details, &state_text)?;
-                log_event("Applied custom Discord presence text.");
+                write_settings(|settings| {
+                    settings["details"] = serde_json::Value::from(details.clone());
+                    settings["state"] = serde_json::Value::from(state_text.clone());
+                    settings["custom_large_image_key"] = serde_json::Value::from(large_image_key.clone());
+                    Ok(())
+                })?;
+                log_event("Applied custom Discord presence text and main image.");
                 if let Ok(mut current_state) = state.lock() {
                     current_state.details = details.clone();
                     current_state.state = state_text.clone();
+                    current_state.large_image_key = effective_image_key;
                 }
-                Ok(serde_json::json!({"details":details,"state":state_text,"applied":true}))
+                Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,"applied":true}))
             })
         }
         "get_profiles" => read_profiles().map(|profiles| serde_json::json!({"profiles":profiles})),
@@ -440,11 +458,14 @@ fn main() {
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
         state: cfg.state.clone(),
+        large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, language, start_with_windows: startup,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
-        details: cfg.details.clone(), state: cfg.state.clone(), ..Default::default()
+        details: cfg.details.clone(), state: cfg.state.clone(),
+        large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+        ..Default::default()
     }));
     log_event(&format!("Backend service started (version {}, channel {}).", env!("CARGO_PKG_VERSION"), channel));
     start_worker(cfg, state.clone(), presence.clone());

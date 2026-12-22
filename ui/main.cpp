@@ -361,16 +361,21 @@ class Window final : public QMainWindow {
         auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
         textLayout->addWidget(label(text("State"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *state=new QLineEdit; state->setPlaceholderText(text("Enter your Discord activity state")); state->setMaxLength(128); textLayout->addWidget(state);
+        textLayout->addWidget(label("Main Discord image asset key","font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageKey=new QLineEdit; largeImageKey->setPlaceholderText("e.g. gta6"); largeImageKey->setMaxLength(256); textLayout->addWidget(largeImageKey);
+        textLayout->addWidget(label("Use an image asset key uploaded to your Discord application. Leave empty to use the default GTA VI image.","font-size:11px;color:#8298A1;"));
         const auto initial=request("get_state").value("data").toObject();
         details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
         state->setText(initial.value("state").toString("Exploring Leonida"));
+        largeImageKey->setText(initial.value("large_image_key").toString("gta6"));
         auto *applyPresence=action(text("Apply to Discord"),true);
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         textLayout->addWidget(applyPresence,0,Qt::AlignLeft); textLayout->addWidget(presenceStatus);
-        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,presenceStatus,applyPresence]{
-            const QString d=details->text().trimmed(), st=state->text().trimmed();
+        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,presenceStatus,applyPresence]{
+            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->text().trimmed();
             if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
-            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st}}); applyPresence->setEnabled(true);
+            if(imageKey.size()>256){presenceStatus->setText("The main image asset key must be 256 characters or fewer.");presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st},{"large_image_key",imageKey}}); applyPresence->setEnabled(true);
             presenceStatus->setText(r.value("ok").toBool()?text("Applied! Discord will refresh on the next presence update."):r.value("error").toString());
             presenceStatus->setStyleSheet(r.value("ok").toBool()?"font-size:11px;color:#35D6C5;":"font-size:11px;color:#FF8795;");
         });
