@@ -21,6 +21,11 @@ use winreg::RegKey;
 const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
 static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+static CUSTOM_PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+const DEFAULT_DETAILS: &str = "Playing Grand Theft Auto VI";
+const DEFAULT_STATE: &str = "Exploring Leonida";
+const DEFAULT_IMAGE_KEY: &str = "gta6";
+const DEFAULT_IMAGE_TEXT: &str = "Grand Theft Auto VI";
 
 #[derive(Deserialize, Clone)]
 struct Settings {
@@ -31,6 +36,8 @@ struct Settings {
     state: String,
     large_image_key: String,
     large_image_text: String,
+    #[serde(default = "default_true")]
+    custom_presence_enabled: bool,
     #[serde(default)]
     custom_large_image_key: String,
     #[serde(default)]
@@ -56,6 +63,7 @@ struct BackendState {
     started_at: Option<i64>,
     message: String,
     presence_enabled: bool,
+    custom_presence_enabled: bool,
     language: usize,
     start_with_windows: bool,
     version: String,
@@ -72,6 +80,8 @@ struct Request {
     command: String,
     value: Option<serde_json::Value>,
 }
+
+fn default_true() -> bool { true }
 
 fn app_dir() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| e.to_string())?
@@ -250,7 +260,7 @@ fn save_language(index: usize) -> Result<(), String> {
 fn set_startup(enabled: bool) -> Result<(), String> {
     let exe = std::env::current_exe()
         .map_err(|e| format!("Cannot locate GTA RP executable: {e}"))?;
-    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("gta-rp-by-sam.exe");
+    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("GTA-RichP.exe");
     let run_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
@@ -293,14 +303,26 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 log_event("Game process no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
-            let current_presence = presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
-                details: cfg.details.clone(),
-                state: cfg.state.clone(),
-                large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
-                small_image_key: cfg.custom_small_image_key.clone(),
-                large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
-                small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
-            });
+            let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let current_presence = if custom_presence_enabled {
+                presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
+                    details: cfg.details.clone(),
+                    state: cfg.state.clone(),
+                    large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+                    small_image_key: cfg.custom_small_image_key.clone(),
+                    large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+                    small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
+                })
+            } else {
+                PresenceConfig {
+                    details: DEFAULT_DETAILS.to_string(),
+                    state: DEFAULT_STATE.to_string(),
+                    large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+                    small_image_key: String::new(),
+                    large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                    small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                }
+            };
             let mut connected = false;
             let message;
             if !enabled {
@@ -319,12 +341,37 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                     }
                 }
                 if let Some(client) = rpc.as_mut() {
-                    let activity = Activity::new().details(&current_presence.details).state(&current_presence.state)
-                        .assets(Assets::new().large_image(&current_presence.large_image_key).large_text(&current_presence.large_image_text)
-                            .small_image(&current_presence.small_image_key).small_text(&current_presence.small_image_text))
+                    // Only include image fields when the corresponding asset key is present.
+                    // Sending empty image keys can cause Discord to reject an otherwise valid activity.
+                    let mut activity = Activity::new()
+                        .details(&current_presence.details)
+                        .state(&current_presence.state)
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
-                    if client.set_activity(activity).is_ok() { connected = true; }
-                    else { log_warning("Discord IPC activity update failed; reconnecting on the next poll."); let _ = client.close(); rpc = None; }
+                    let has_large_image = !current_presence.large_image_key.trim().is_empty();
+                    let has_small_image = !current_presence.small_image_key.trim().is_empty();
+                    if has_large_image || has_small_image {
+                        let mut assets = Assets::new();
+                        if has_large_image {
+                            assets = assets.large_image(&current_presence.large_image_key);
+                            if !current_presence.large_image_text.trim().is_empty() {
+                                assets = assets.large_text(&current_presence.large_image_text);
+                            }
+                        }
+                        if has_small_image {
+                            assets = assets.small_image(&current_presence.small_image_key);
+                            if !current_presence.small_image_text.trim().is_empty() {
+                                assets = assets.small_text(&current_presence.small_image_text);
+                            }
+                        }
+                        activity = activity.assets(assets);
+                    }
+                    if let Err(error) = client.set_activity(activity) {
+                        log_warning(&format!("Discord IPC activity update failed: {error}; reconnecting on the next poll."));
+                        let _ = client.close();
+                        rpc = None;
+                    } else {
+                        connected = true;
+                    }
                 }
                 message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
             } else {
@@ -419,6 +466,24 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             log_event(if enabled { "Discord presence resumed by user." } else { "Discord presence pause requested; clearing activity." });
             Ok(serde_json::json!({"presence_enabled":enabled}))
         }
+        "set_custom_presence_enabled" => {
+            let enabled = request.value.as_ref().and_then(|value| value.as_bool())
+                .ok_or_else(|| "Custom Presence setting must be true or false.".to_string());
+            enabled.and_then(|enabled| {
+                write_settings(|settings| {
+                    settings["custom_presence_enabled"] = serde_json::Value::from(enabled);
+                    Ok(())
+                })?;
+                CUSTOM_PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
+                if let Ok(mut current) = state.lock() { current.custom_presence_enabled = enabled; }
+                log_event(if enabled {
+                    "Custom Presence customization enabled."
+                } else {
+                    "Custom Presence customization disabled; restoring original default Discord activity."
+                });
+                Ok(serde_json::json!({"custom_presence_enabled":enabled}))
+            })
+        }
         "reset_custom_presence" => {
             let details = "Playing Grand Theft Auto VI".to_string();
             let state_text = "Exploring Leonida".to_string();
@@ -428,6 +493,10 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             write_settings(|settings| {
                 settings["details"] = serde_json::Value::from(details.clone());
                 settings["state"] = serde_json::Value::from(state_text.clone());
+                // Restore the canonical application assets as well as clearing overrides.
+                // This repairs existing settings files where the base asset key was blank or stale.
+                settings["large_image_key"] = serde_json::Value::from(large_image_key.clone());
+                settings["large_image_text"] = serde_json::Value::from(large_image_text.clone());
                 settings["custom_large_image_key"] = serde_json::Value::from("");
                 settings["custom_small_image_key"] = serde_json::Value::from("");
                 settings["custom_large_image_text"] = serde_json::Value::from("");
@@ -620,6 +689,7 @@ fn main() {
     };
     log_event("Backend settings loaded successfully.");
     let (language, startup, channel) = read_preferences();
+    CUSTOM_PRESENCE_ENABLED.store(cfg.custom_presence_enabled, Ordering::Relaxed);
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
         state: cfg.state.clone(),
@@ -629,7 +699,8 @@ fn main() {
         small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
-        presence_enabled: true, language, start_with_windows: startup,
+        presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
+        language, start_with_windows: startup,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
         details: cfg.details.clone(), state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },

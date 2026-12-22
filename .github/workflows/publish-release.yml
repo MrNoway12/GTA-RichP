@@ -42,7 +42,7 @@ jobs:
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
-          $exe = "build-ui/Release/gta-rp-by-sam.exe"
+          $exe = "build-ui/Release/GTA-RichP.exe"
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
@@ -73,6 +73,6 @@ jobs:
 
             This release was built and tested by the Windows release pipeline.
 
-            Download the portable ZIP, extract it, and run gta-rp-by-sam.exe.
+            Download the portable ZIP, extract it, and run GTA-RichP.exe.
             User settings are stored separately and preserved by the updater.
           files: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip
