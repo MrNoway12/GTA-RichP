@@ -187,7 +187,8 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             let mut connected = false;
             let message;
             if !enabled {
-                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                if was_running || rpc.is_some() { log_event("Discord presence monitoring paused."); }
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC while presence was paused."); }
                 message = "Presence paused".to_string();
             } else if running {
                 if rpc.is_none() {
@@ -209,7 +210,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 }
                 message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
             } else {
-                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC because the game is no longer detected."); }
                 started_at = None;
                 message = "Waiting for VODKA / GTA VI".to_string();
             }
@@ -227,7 +228,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
     });
 }
 fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
+    log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
+    log_event(&format!("Selected update package {}.", release.tag));
     let selected_channel = read_preferences().2;
     if tag.is_some() && !ota::matches_channel(&release.tag, &selected_channel) {
         return Err(format!(
@@ -245,17 +248,25 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, St
     }
     let dir = app_dir()?;
     let archive = dir.join(format!(".gta-rp-update-{}.zip", release.tag.replace(|c: char| !c.is_ascii_alphanumeric(), "_")));
-    ota::download_verified(&release, &archive)?;
+    log_event(&format!("Downloading update package {}.", release.tag));
+    if let Err(error) = ota::download_verified(&release, &archive) {
+        log_error(&format!("Update package {} failed download or SHA-256 verification: {error}", release.tag));
+        return Err(error);
+    }
+    log_event(&format!("Downloaded and verified update package {}.", release.tag));
     let attempt = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
     let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}-{attempt}", std::process::id()));
     fs::create_dir(&helper_dir).map_err(|e| format!("Cannot create a unique updater folder: {e}"))?;
     let helper = helper_dir.join("gta-rp-updater.exe");
     if let Err(error) = ota::extract_updater(&archive, &helper) {
+        log_error(&format!("Could not extract updater helper: {error}"));
         let _ = fs::remove_dir_all(&helper_dir);
         return Err(error);
     }
+    log_event("Extracted updater helper.");
     Command::new(&helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
-        .spawn().map_err(|e| format!("Could not start updater helper at {}: {e}", helper.display()))?;
+        .spawn().map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
+    log_event(&format!("Updater helper launched for {}.", release.tag));
     Ok(format!("Installing {}. The application will restart automatically.", release.tag))
 }
 fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
@@ -379,6 +390,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         }
         "list_releases" => {
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
+            log_event(&format!("Checking GitHub release history for the {channel} channel."));
             ota::releases().map(|items| serde_json::json!({"releases":items.iter()
                 .filter(|r| {
                     let prerelease = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
@@ -391,11 +403,15 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         },
         "check_update" => {
             let channel=state.lock().map(|s|s.update_channel.clone()).unwrap_or_else(|_|"stable".into());
-            ota::latest_release(&channel).map(|r| serde_json::json!({
+            log_event(&format!("Checking for updates on the {channel} channel."));
+            ota::latest_release(&channel).map(|r| {
+                log_event(&format!("Latest {channel} release is {}.", r.tag));
+                serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
                     || (channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
-            }))
+                })
+            })
         }
         "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
         "install_version" => {
@@ -414,10 +430,12 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
 }
 fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
+    log_event("Backend service initialising.");
     let cfg = match load_settings() {
         Ok(v) => v,
         Err(error) => { log_error(&format!("Could not load backend settings: {error}")); return; }
     };
+    log_event("Backend settings loaded successfully.");
     let (language, startup, channel) = read_preferences();
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
@@ -425,16 +443,21 @@ fn main() {
     }));
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, language, start_with_windows: startup,
-        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel,
+        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
         details: cfg.details.clone(), state: cfg.state.clone(), ..Default::default()
     }));
-    log_event("Backend service started.");
+    log_event(&format!("Backend service started (version {}, channel {}).", env!("CARGO_PKG_VERSION"), channel));
     start_worker(cfg, state.clone(), presence.clone());
     let listener = match TcpListener::bind(ADDRESS) {
         Ok(v) => v,
         Err(error) => { log_error(&format!("Could not bind local backend listener: {error}")); return; }
     };
-    for stream in listener.incoming().flatten() {
+    log_event(&format!("Backend command listener ready at {ADDRESS}."));
+    for incoming in listener.incoming() {
+        let stream = match incoming {
+            Ok(stream) => stream,
+            Err(error) => { log_warning(&format!("Incoming local client connection failed: {error}")); continue; }
+        };
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));

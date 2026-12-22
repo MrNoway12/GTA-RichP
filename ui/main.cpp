@@ -99,6 +99,21 @@ QString translated(int language, const QString &source) {
         {"Profile loaded. Apply to Discord to publish these changes.",{"Profile loaded. Apply to Discord to publish these changes.","Profil chargé. Appliquez-le à Discord pour publier ces modifications.","Perfil cargado. Aplica los cambios a Discord para publicarlos.","Profil geladen. Wende die Änderungen auf Discord an, um sie zu veröffentlichen.","Профиль загружен. Примените изменения в Discord, чтобы опубликовать их.","配置文件已加载。应用到 Discord 以发布这些更改。","プロファイルを読み込みました。Discordに適用して変更を反映してください。"}},
         {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
         {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}},
+        {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
+        {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
+        {"The selected profile could not be found.",{"The selected profile could not be found.","Le profil sélectionné est introuvable.","No se encontró el perfil seleccionado.","Das ausgewählte Profil wurde nicht gefunden.","Выбранный профиль не найден.","找不到所选配置文件。","選択したプロファイルが見つかりません。"}},
+        {"Profile name must contain 1 to 40 characters.",{"Profile name must contain 1 to 40 characters.","Le nom du profil doit contenir entre 1 et 40 caractères.","El nombre del perfil debe tener entre 1 y 40 caracteres.","Der Profilname muss 1 bis 40 Zeichen enthalten.","Имя профиля должно содержать от 1 до 40 символов.","配置文件名称必须为 1 到 40 个字符。","プロファイル名は1～40文字にしてください。"}},
+        {"Details and State must each be 128 characters or fewer.",{"Details and State must each be 128 characters or fewer.","Les détails et l’état ne doivent pas dépasser 128 caractères chacun.","Los detalles y el estado no deben superar los 128 caracteres cada uno.","Details und Status dürfen jeweils höchstens 128 Zeichen enthalten.","Подробности и состояние не должны превышать 128 символов каждое.","详情和状态各不得超过 128 个字符。","詳細とステータスはそれぞれ128文字以内にしてください。"}},
+        {"Could not access saved profiles.",{"Could not access saved profiles.","Impossible d’accéder aux profils enregistrés.","No se pudo acceder a los perfiles guardados.","Auf gespeicherte Profile konnte nicht zugegriffen werden.","Не удалось получить доступ к сохранённым профилям.","无法访问已保存的配置文件。","保存済みプロファイルにアクセスできません。"}},
+        {"Update channel",{"Update channel","Canal de mise à jour","Canal de actualización","Update-Kanal","Канал обновлений","更新通道","更新チャンネル"}},
+        {"Beta channel selected. Preview releases will be offered.",{"Beta channel selected. Preview releases will be offered.","Canal Beta sélectionné. Les versions de préversion seront proposées.","Canal Beta seleccionado. Se ofrecerán versiones preliminares.","Beta-Kanal ausgewählt. Vorabversionen werden angeboten.","Выбран канал Beta. Будут предлагаться предварительные версии.","已选择 Beta 通道。将提供预览版本。","Betaチャンネルを選択しました。プレビュー版が提供されます。"}},
+        {"Stable channel selected.",{"Stable channel selected.","Canal Stable sélectionné.","Canal Stable seleccionado.","Stable-Kanal ausgewählt.","Выбран канал Stable.","已选择 Stable 通道。","Stableチャンネルを選択しました。"}},
+        {"Version installer",{"Version installer","Programme d’installation de version","Instalador de versión","Versionsinstaller","Установщик версии","版本安装程序","バージョンインストーラー"}},
+        {"This may replace your current version. Your settings will be preserved.",{"This may replace your current version. Your settings will be preserved.","Cela peut remplacer votre version actuelle. Vos paramètres seront conservés.","Esto puede reemplazar tu versión actual. Se conservará tu configuración.","Dies kann deine aktuelle Version ersetzen. Deine Einstellungen bleiben erhalten.","Это может заменить текущую версию. Ваши настройки будут сохранены.","这可能会替换当前版本。您的设置将被保留。","現在のバージョンが置き換えられる場合があります。設定は保持されます。"}},
+        {"Could not enable Start with Windows",{"Could not enable Start with Windows","Impossible d’activer le démarrage avec Windows","No se pudo activar el inicio con Windows","Autostart mit Windows konnte nicht aktiviert werden","Не удалось включить запуск с Windows","无法启用 Windows 启动","Windows起動時の実行を有効にできませんでした"}},
+        {"Could not disable Start with Windows",{"Could not disable Start with Windows","Impossible de désactiver le démarrage avec Windows","No se pudo desactivar el inicio con Windows","Autostart mit Windows konnte nicht deaktiviert werden","Не удалось отключить запуск с Windows","无法禁用 Windows 启动","Windows起動時の実行を無効にできませんでした"}},
+        {"GTA RP by Sam will start when you sign in to Windows.",{"GTA RP by Sam will start when you sign in to Windows.","GTA RP by Sam démarrera lorsque vous ouvrirez votre session Windows.","GTA RP by Sam se iniciará al iniciar sesión en Windows.","GTA RP by Sam wird beim Anmelden bei Windows gestartet.","GTA RP by Sam будет запускаться при входе в Windows.","登录 Windows 时将启动 GTA RP by Sam。","Windowsへのサインイン時にGTA RP by Samが起動します。"}},
+        {"GTA RP by Sam will no longer start automatically with Windows.",{"GTA RP by Sam will no longer start automatically with Windows.","GTA RP by Sam ne démarrera plus automatiquement avec Windows.","GTA RP by Sam ya no se iniciará automáticamente con Windows.","GTA RP by Sam wird nicht mehr automatisch mit Windows gestartet.","GTA RP by Sam больше не будет запускаться вместе с Windows.","GTA RP by Sam 将不再随 Windows 自动启动。","GTA RP by SamはWindows起動時に自動実行されなくなります。"}},
         {"Refresh logs",{"Refresh logs","Actualiser les journaux","Actualizar registros","Protokolle aktualisieren","Обновить журналы","刷新日志","ログを更新"}},
         {"No backend events have been recorded yet.",{"No backend events have been recorded yet.","Aucun événement du service n’a encore été enregistré.","Todavía no se han registrado eventos del servicio.","Es wurden noch keine Backend-Ereignisse aufgezeichnet.","События фоновой службы ещё не записывались.","尚未记录后台服务事件。","バックエンドイベントはまだ記録されていません。"}},
         {"Select an older version",{"Select an older version","Sélectionner une ancienne version","Seleccionar una versión anterior","Ältere Version auswählen","Выберите предыдущую версию","选择旧版本","以前のバージョンを選択"}},
@@ -201,7 +216,7 @@ class Window final : public QMainWindow {
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
         socket.connectToHost(QHostAddress::LocalHost, 39142);
-        if (!socket.waitForConnected(1000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
+        if (!socket.waitForConnected(250)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
@@ -216,7 +231,7 @@ class Window final : public QMainWindow {
             if (socket.bytesAvailable() > maxResponseBytes) {
                 return QJsonObject{{"ok",false},{"error","The background service response exceeded the maximum allowed size."}};
             }
-            const qint64 remaining = 10000 - responseTimer.elapsed();
+            const qint64 remaining = 2500 - responseTimer.elapsed();
             if (remaining <= 0 || !socket.waitForReadyRead(static_cast<int>(remaining))) {
                 return QJsonObject{{"ok",false},{"error","The GTA RP background service did not return a complete response. Please try again."}};
             }
@@ -238,7 +253,7 @@ class Window final : public QMainWindow {
         if (request("get_state").value("ok").toBool()) return true;
         const QString backend = QDir(QCoreApplication::applicationDirPath()).filePath("gta-rp-backend.exe");
         if (!QFileInfo::exists(backend)) {
-            QMessageBox::critical(this,"GTA RP by Sam","The backend file gta-rp-backend.exe is missing.");
+            QMessageBox::critical(this,"GTA RP by Sam",text("The backend file gta-rp-backend.exe is missing."));
             return false;
         }
         backendStarted = QProcess::startDetached(backend,{"--backend-service"},QCoreApplication::applicationDirPath());
@@ -247,7 +262,7 @@ class Window final : public QMainWindow {
             QThread::msleep(100);
             if (request("get_state").value("ok").toBool()) return true;
         }
-        QMessageBox::critical(this,"GTA RP by Sam","The background service could not be started.");
+        QMessageBox::critical(this,"GTA RP by Sam",text("The background service could not be started."));
         return false;
     }
     void applyState() {
@@ -396,7 +411,7 @@ class Window final : public QMainWindow {
         auto *preview=card(); auto *previewLayout=new QVBoxLayout(preview);
         previewLayout->setContentsMargins(20,18,20,18); previewLayout->setSpacing(8);
         previewLayout->addWidget(label(text("LIVE PREVIEW"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        previewLayout->addWidget(label("Grand Theft Auto VI","font-size:19px;font-weight:650;color:#F2F7F8;"));
+        previewLayout->addWidget(label(text("Grand Theft Auto VI"),"font-size:19px;font-weight:650;color:#F2F7F8;"));
         auto *previewDetails=label(details->text(),"font-size:12px;color:#A9BBC1;");
         auto *previewState=label(state->text(),"font-size:12px;color:#8298A1;");
         previewLayout->addWidget(previewDetails); previewLayout->addWidget(previewState);
@@ -407,7 +422,7 @@ class Window final : public QMainWindow {
     }
     QWidget *makeSettings() {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
-        l->addWidget(label("SETTINGS  /  APPLICATION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        l->addWidget(label(text("SETTINGS  /  APPLICATION"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         l->addWidget(label(text("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         auto *c=card(); auto *cl=new QVBoxLayout(c); cl->setContentsMargins(22,20,22,20); cl->setSpacing(16);
         auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
@@ -425,13 +440,13 @@ class Window final : public QMainWindow {
         auto *versionStatus=label(text("Choose a previous release to install it."),"font-size:11px;color:#8298A1;"); cl->addWidget(versionStatus);
         auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
         auto *channelRow=new QHBoxLayout;
-        channelRow->addWidget(label("Update channel","font-size:13px;font-weight:600;color:#F2F7F8;"));
+        channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
-            if(!r.value("ok").toBool()) QMessageBox::warning(this,"Update channel",r.value("error").toString());
-            else QMessageBox::information(this,"Update channel",index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected.");
+            if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
+            else QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
         });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
@@ -442,9 +457,9 @@ class Window final : public QMainWindow {
             if(!r.value("ok").toBool()) {
                 const QString error=r.value("error").toString().isEmpty() ? "Windows could not change the startup setting. No additional error details were returned." : r.value("error").toString();
                 startupCheck->blockSignals(true); startupCheck->setChecked(!enabled); startupCheck->blockSignals(false);
-                QMessageBox::critical(this, enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows", error);
+                QMessageBox::critical(this, text(enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows"), text(error));
             } else {
-                QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
+                QMessageBox::information(this,"GTA RP by Sam",text(enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows."));
             }
         });
         connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,refreshVersions,installVersion,versionStatus,versionTags]{
@@ -469,7 +484,7 @@ class Window final : public QMainWindow {
             const QString choice=olderVersions->currentText();
             const QString tag=versionTags->value(choice);
             if(tag.isEmpty()) return;
-            if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+text("? This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
+            if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+"? "+text("This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
             const auto installed=request("install_version",tag);
             if(installed.value("ok").toBool()){
                 QMessageBox::information(this,text("Version installer"),installed.value("data").toObject().value("message").toString());
