@@ -52,7 +52,7 @@ jobs:
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
           New-Item -ItemType Directory -Force "release" | Out-Null
-          $package = "release/GTA-RP-by-Sam-v$version"
+          $package = "release/GTA-RichP-v$version"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
@@ -65,9 +65,9 @@ jobs:
             $settings.update_channel = "beta"
             $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
           }
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v$version-portable.zip"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RichP-v$version-portable.zip"
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable
-          path: release/GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable.zip
+          name: GTA-RichP-v${{ env.APP_VERSION }}-portable
+          path: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip
