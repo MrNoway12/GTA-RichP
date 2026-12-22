@@ -4,6 +4,8 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
+> **Important — one-time manual update required for older Beta builds:** If you are running any version older than `v0.5.0-beta.6hotfix1` (for example, Beta.5 or Beta.6), the updater may not detect the newer Beta releases correctly. You must manually download and install `v0.5.0-beta.6hotfix1` once from the [GitHub Releases page](https://github.com/SamLaStreet/GTA-RP-by-Sam/releases). After updating to Beta.6hotfix1, update detection and version-history ordering are fixed, and future Beta updates can be installed through the app as normal.
+
 ## Development version: v0.5.0-beta.6hotfix1
 
 Beta.6 completes the Custom Presence image workflow. It adds selectable main and optional small Discord assets, custom hover text, Discord asset discovery, an image-backed live preview, live presence updates, profile support, and seven-language localisation. The Windows build and Rust test suite passed in CI, and the feature was manually tested.
