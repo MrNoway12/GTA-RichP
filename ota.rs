@@ -72,6 +72,16 @@ pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
             page_url: release.html_url, asset_name: asset.name.clone(), asset_url: asset.browser_download_url.clone(),
             sha256, published_at: release.published_at.unwrap_or_default() })
     }).collect();
+    let mut parsed = parsed;
+    parsed.sort_by(|a,b| {
+        let newer = is_newer(&b.tag, &a.tag);
+        let older = is_newer(&a.tag, &b.tag);
+        match (newer, older) {
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            _ => b.published_at.cmp(&a.published_at),
+        }
+    });
     if let Ok(mut guard) = cache.lock() {
         *guard = Some((Instant::now(), parsed.clone()));
     }
@@ -115,7 +125,7 @@ pub fn extract_updater(archive_path: &std::path::Path, destination: &std::path::
 /// Supports the project's public tags, including v0.3.5-hotfix1.
 /// Returns true only when the remote version is newer.
 pub fn is_newer(remote: &str, installed: &str) -> bool {
-    fn parse(value: &str) -> Option<(u64,u64,u64,u8,u64)> {
+    fn parse(value: &str) -> Option<(u64,u64,u64,u8,u64,u64)> {
         let value=value.trim().strip_prefix("v").unwrap_or(value.trim());
         let (base, suffix)=value.split_once("-").map(|(a,b)|(a,Some(b))).unwrap_or((value,None));
         let mut parts=base.split(".");
@@ -124,11 +134,17 @@ pub fn is_newer(remote: &str, installed: &str) -> bool {
         let patch=parts.next()?.parse().ok()?;
         if parts.next().is_some(){return None;}
         match suffix {
-            Some(s) if s.starts_with("beta.") => Some((major,minor,patch,0,s[5..].parse().ok()?)),
-            Some(s) if s.starts_with("alpha.") => Some((major,minor,patch,0,s[6..].parse().ok()?)),
-            Some(s) if s.starts_with("rc.") => Some((major,minor,patch,0,s[3..].parse().ok()?)),
-            Some(s) if s.starts_with("hotfix") => Some((major,minor,patch,2,s[6..].parse().ok()?)),
-            None => Some((major,minor,patch,1,0)),
+            Some(s) if s.starts_with("beta.") || s.starts_with("alpha.") || s.starts_with("rc.") => {
+                let prefix=if s.starts_with("beta.") {5} else if s.starts_with("alpha.") {6} else {3};
+                let sequence=&s[prefix..];
+                if let Some((number,hotfix))=sequence.split_once("hotfix") {
+                    Some((major,minor,patch,0,number.parse().ok()?,hotfix.parse().ok()?))
+                } else {
+                    Some((major,minor,patch,0,sequence.parse().ok()?,0))
+                }
+            },
+            Some(s) if s.starts_with("hotfix") => Some((major,minor,patch,2,s[6..].parse().ok()?,0)),
+            None => Some((major,minor,patch,1,0,0)),
             _ => None,
         }
     }
@@ -204,6 +220,9 @@ mod tests {
         assert!(is_newer("v0.4.5-beta.1", "v0.4.4"));
         assert!(is_newer("v0.4.5", "v0.4.5-beta.1"));
         assert!(is_newer("v0.5.0-beta.2", "v0.5.0-beta.1"));
+        assert!(is_newer("v0.5.0-beta.6hotfix1", "v0.5.0-beta.6"));
+        assert!(is_newer("v0.5.0-beta.7", "v0.5.0-beta.6hotfix1"));
+        assert!(!is_newer("v0.5.0-beta.6hotfix1", "v0.5.0-beta.6hotfix1"));
         assert!(!is_newer("v0.4.5-beta.1", "v0.4.5"));
     }
 
