@@ -50,7 +50,7 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, Str
         if entry.is_dir() { continue; }
         let relative = safe_relative(entry.name())?;
         if relative == Path::new("config/settings.json") { continue; }
-        if relative == Path::new("gta-rp-by-sam.exe") { found_exe = true; }
+        if relative == Path::new("GTA-RichP.exe") { found_exe = true; }
         if relative == Path::new("icon.ico") { found_icon = true; }
         let target = staging.join(&relative);
         if let Some(parent) = target.parent() {
@@ -60,7 +60,7 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, Str
         std::io::copy(&mut entry, &mut output).map_err(|e| format!("Cannot extract update file: {e}"))?;
         files.push(relative);
     }
-    if !found_exe { return Err("Update ZIP does not contain gta-rp-by-sam.exe.".into()); }
+    if !found_exe { return Err("Update ZIP does not contain GTA-RichP.exe.".into()); }
     if !found_icon { return Err("Update ZIP does not contain icon.ico; installation was stopped to protect the application and tray icons.".into()); }
     Ok(files)
 }
@@ -89,10 +89,15 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&backup);
     fs::create_dir_all(&staging).map_err(|e| format!("Cannot create staging folder: {e}"))?;
     fs::create_dir_all(backup.join("files")).map_err(|e| format!("Cannot create backup folder: {e}"))?;
-    let files = match safe_extract(archive, &staging) {
+    let mut files = match safe_extract(archive, &staging) {
         Ok(v) => v,
         Err(e) => { let _=fs::remove_dir_all(&staging);let _=fs::remove_dir_all(&backup);return Err(e); }
     };
+    // Include the legacy GUI executable in rollback so RC.1 installs migrate safely.
+    let legacy_exe = PathBuf::from("gta-rp-by-sam.exe");
+    let remove_legacy_exe = install_dir.join(&legacy_exe).is_file()
+        && !files.iter().any(|path| path == &legacy_exe);
+    if remove_legacy_exe { files.push(legacy_exe.clone()); }
     fs::write(backup.join("manifest.txt"), files.iter().map(|p|p.to_string_lossy()).collect::<Vec<_>>().join("\n"))
         .map_err(|e| format!("Cannot write update manifest: {e}"))?;
     for relative in &files {
@@ -107,6 +112,20 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
         if let Some(parent)=current.parent(){if let Err(error)=fs::create_dir_all(parent){rollback(install_dir,&backup);return Err(error.to_string());}}
         if let Err(error)=fs::rename(&new_file,&current){rollback(install_dir,&backup);return Err(format!("Installation failed while replacing {}: {error}",relative.display()));}
     }
+    // Back up and remove the old GUI executable only after new files are installed.
+    if remove_legacy_exe {
+        let current = install_dir.join(&legacy_exe);
+        let saved = backup.join("files").join(&legacy_exe);
+        if let Some(parent) = saved.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+        if let Err(error) = fs::copy(&current, &saved) {
+            rollback(install_dir, &backup);
+            return Err(format!("Cannot back up legacy executable: {error}"));
+        }
+        if let Err(error) = fs::remove_file(&current) {
+            rollback(install_dir, &backup);
+            return Err(format!("Cannot remove legacy executable: {error}"));
+        }
+    }
     let _ = fs::remove_dir_all(&staging);
     Ok(backup)
 }
@@ -119,7 +138,7 @@ fn run() -> Result<(), String> {
     if !install_dir.is_dir()||!archive.is_file(){return Err("Install folder or update archive was not found.".into());}
     wait_for_process(pid)?;
     let backup=install(&install_dir,&archive)?;
-    let app=install_dir.join("gta-rp-by-sam.exe");
+    let app=install_dir.join("GTA-RichP.exe");
     if let Err(error)=Command::new(app).current_dir(&install_dir).spawn(){
         rollback(&install_dir,&backup);
         return Err(format!("Could not restart GTA RP; previous files were restored: {error}"));
@@ -154,9 +173,9 @@ mod tests {
         let mut zip = ZipWriter::new(file);
         let options = FileOptions::default();
         for (name, bytes) in [
-            ("GTA-RP-by-Sam-v0.4.6/gta-rp-by-sam.exe", b"exe".as_slice()),
-            ("GTA-RP-by-Sam-v0.4.6/icon.ico", b"icon".as_slice()),
-            ("GTA-RP-by-Sam-v0.4.6/config/settings.json", b"{\"language\":1}".as_slice()),
+            ("GTA-RichP-v0.4.6/GTA-RichP.exe", b"exe".as_slice()),
+            ("GTA-RichP-v0.4.6/icon.ico", b"icon".as_slice()),
+            ("GTA-RichP-v0.4.6/config/settings.json", b"{\"language\":1}".as_slice()),
         ] {
             zip.start_file(name, options).unwrap();
             zip.write_all(bytes).unwrap();
@@ -191,9 +210,9 @@ mod tests {
         let mut zip = ZipWriter::new(file);
         let options = FileOptions::default();
         for (name, bytes) in [
-            ("GTA-RP-by-Sam-v0.4.7/gta-rp-by-sam.exe", b"new-exe".as_slice()),
-            ("GTA-RP-by-Sam-v0.4.7/icon.ico", b"new-icon".as_slice()),
-            ("GTA-RP-by-Sam-v0.4.7/config/settings.json", b"{\"language\":0,\"update_channel\":\"stable\"}".as_slice()),
+            ("GTA-RichP-v0.4.7/GTA-RichP.exe", b"new-exe".as_slice()),
+            ("GTA-RichP-v0.4.7/icon.ico", b"new-icon".as_slice()),
+            ("GTA-RichP-v0.4.7/config/settings.json", b"{\"language\":0,\"update_channel\":\"stable\"}".as_slice()),
         ] {
             zip.start_file(name, options).unwrap();
             zip.write_all(bytes).unwrap();
@@ -202,7 +221,8 @@ mod tests {
 
         let backup = super::install(&install_dir, &archive_path).unwrap();
         assert_eq!(fs::read_to_string(install_dir.join("config/settings.json")).unwrap(), user_settings);
-        assert_eq!(fs::read(install_dir.join("gta-rp-by-sam.exe")).unwrap(), b"new-exe");
+        assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"new-exe");
+        assert!(!install_dir.join("gta-rp-by-sam.exe").exists());
         assert_eq!(fs::read(install_dir.join("icon.ico")).unwrap(), b"new-icon");
 
         let _ = fs::remove_dir_all(&backup);
@@ -218,8 +238,8 @@ mod tests {
         let file = fs::File::create(&archive_path).unwrap();
         let mut zip = ZipWriter::new(file);
         for (name, bytes) in [
-            ("GTA-RP-by-Sam-v0.4.7/gta-rp-by-sam.exe", b"new-exe".as_slice()),
-            ("GTA-RP-by-Sam-v0.4.7/icon.ico", b"new-icon".as_slice()),
+            ("GTA-RichP-v0.4.7/GTA-RichP.exe", b"new-exe".as_slice()),
+            ("GTA-RichP-v0.4.7/icon.ico", b"new-icon".as_slice()),
         ] {
             zip.start_file(name, FileOptions::default()).unwrap();
             zip.write_all(bytes).unwrap();
@@ -229,7 +249,7 @@ mod tests {
         let error = super::install(&root, &archive_path).unwrap_err();
         assert!(error.contains("existing config/settings.json is missing"));
         assert!(!root.join(".gta-rp-update-staging").exists());
-        assert!(!root.join("gta-rp-by-sam.exe").exists());
+        assert!(!root.join("GTA-RichP.exe").exists());
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -241,7 +261,7 @@ mod tests {
         let archive_path = root.join("update.zip");
         let file = fs::File::create(&archive_path).unwrap();
         let mut zip = ZipWriter::new(file);
-        zip.start_file("GTA-RP-by-Sam-v0.4.6/gta-rp-by-sam.exe", FileOptions::default()).unwrap();
+        zip.start_file("GTA-RichP-v0.4.6/GTA-RichP.exe", FileOptions::default()).unwrap();
         zip.write_all(b"exe").unwrap();
         zip.finish().unwrap();
         let staging = root.join("staging");
