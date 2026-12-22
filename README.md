@@ -4,76 +4,36 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **One-time manual migration for RC.1 and earlier Beta builds:** The older updater expects the previous executable name, `gta-rp-by-sam.exe`, and cannot install the renamed `GTA-RichP.exe` package. Complete this one-time migration:
->
-> 1. Download the `GTA-RichP-v0.5.0-rc.2-portable.zip` package from the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases).
-> 2. Extract the ZIP into a **new folder**. Do not extract over your existing installation.
-> 3. From your old GTA RichP installation folder, copy the entire `config` folder into the newly extracted RC.2 folder. If Windows asks whether to merge folders, allow it; do not replace the new application files.
-> 4. Launch `GTA-RichP.exe` from the new folder.
-> 5. After confirming RC.2 starts and your settings are present, you can remove the old installation folder.
->
-> This preserves your saved settings, language, update-channel choice and Custom Presence configuration. Do not delete the old folder until you have verified the new installation. **RC.2 and later builds can use the in-app updater normally.**
+## Current version: v0.5.0
 
-## Release candidate: v0.5.0-rc.2
+**v0.5.0 is the first Stable release of the Custom Rich Presence feature line.** It consolidates the complete Beta and Release Candidate development cycle into one production release.
 
-The v0.5.0 release candidate consolidates the full Beta development cycle. RC.2 completes the Custom Presence master toggle and Restore Defaults fixes, validates main-only, no-image and dual-image presence configurations, and removes remaining user-facing “by Sam” application branding. The Windows executable is now GTA-RichP.exe. RC.1 and earlier installations require the one-time manual migration described above; after that, RC.2's updater handles subsequent updates and legacy executable cleanup with rollback protection. RC builds remain prereleases on the Beta update channel.
+### What's new in v0.5.0
 
-## v0.5.0 release notes
-
-### v0.5.0 — Custom Rich Presence and application reliability
-
-The v0.5.0 release consolidates the work delivered throughout the Beta development cycle.
-
-- **Custom Presence foundations:** Added a dedicated Custom Presence workspace and live-preview layout, then connected the controls to the Rust service.
-- **Live Details and State:** Edit Discord activity text and apply changes without restarting, with required-field and length validation.
-- **Persistent settings and profiles:** Preserve custom text across restarts and create, load, overwrite and delete named presence profiles.
-- **Custom Discord images:** Select a main image and optional small image from uploaded Discord application assets or enter keys manually. Configure independent hover text, preview the actual images and apply changes live.
-- **Seven-language support:** Localised Custom Presence controls, status messages and Patch Notes in English, French, Spanish, German, Russian, Chinese and Japanese.
+- **Custom Presence editor:** Added a dedicated workspace for configuring the Details and State shown in Discord Rich Presence, with live updates and a preview.
+- **Persistent settings and profiles:** Custom text and image settings are saved locally. Create, load, overwrite and delete named Custom Presence profiles.
+- **Custom Discord images:** Select a main image and optional small image from available Discord application assets or enter asset keys manually. Configure independent hover text and preview the actual images.
+- **Master customisation toggle:** Disable all Custom Presence customisation to restore the original default Discord activity without losing saved custom settings.
+- **Reset and validation:** Restore the application defaults and validate required text, character limits and image asset values.
+- **Seven-language support:** Custom Presence controls, status messages and Patch Notes are localised in English, French, Spanish, German, Russian, Chinese and Japanese.
 - **Logs and usability:** Added a dedicated Logs page with backend diagnostics, collapsed Patch Notes, a clearer version-history selector, faster startup and release checks, and interface refinements.
-- **Reset and validation:** Added a one-click reset to defaults and consistent backend validation for required text and asset limits.
 - **Pause and resume:** Added a clear PAUSED state and prompt worker response. Pausing clears Discord Rich Presence and closes the IPC session.
-- **Presence continuity:** Preserved default Rich Presence behaviour, timestamps, profile compatibility and existing process detection.
-- **Updater reliability:** Integrated tested Stable maintenance improvements, improved Stable/Beta channel filtering and manual release validation, preserved user settings, and added safer package handling and rollback.
-- **Correct version discovery:** Sort Stable and Beta releases by semantic version, including compound Beta hotfix versions; show newest supported versions first and exclude releases older than v0.4.5.
-- **Verified updates:** Verify downloaded portable packages with SHA-256 and protect user settings during in-place updates.
-- **Regression coverage:** Added tests for version precedence, release filtering, image asset parsing, input validation, settings preservation and updater package safety.
+- **Updater reliability:** Improved Stable/Beta channel handling, semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer installation/rollback.
+- **Rebrand:** The Windows application is now named GTA RichP and uses GTA-RichP.exe.
 
+> **One-time manual migration for v0.4.x Stable and RC.1 or earlier Beta installations:** Their older updater cannot install the renamed GTA-RichP.exe package. Download the v0.5.0 portable ZIP, extract it into a new folder, copy your existing config folder into that new folder, and launch GTA-RichP.exe. Do not remove the old installation until you have confirmed the new app starts and your settings are present. RC.2 and later installations can update in-app normally.
 
-## Stable v0.4.7 improvements integrated into Beta
-
-The Beta branch includes the maintenance and updater reliability work delivered in Stable v0.4.7:
-
-- Reliable newline-terminated backend responses, including fragmented TCP response handling and JSON validation.
-- Correct Stable/Beta release-history filtering and validation of manually selected releases against the active channel.
-- Support for returning from a Beta prerelease to the latest Stable release, including the downgrade path.
-- Protection of existing user settings during full updates and downgrades, with safer handling when settings are missing.
-- Updater package validation requiring the application icon, plus regression tests for settings preservation and incomplete packages.
-
-These are shared reliability improvements; the Beta version, branding, update-channel defaults and feature roadmap remain Beta-specific.
-
-The Stable channel remains on the v0.4.x release line. The Beta channel previews v0.5.x builds. Beta releases are prereleases and are offered only to users who select the Beta update channel.
-
-**v0.4.5 introduced the first integration of the Stable and Beta update channels.**
-
-### What's new in v0.4.5
-
-- **Stable and Beta channels:** Choose between the regular Stable channel and the Beta channel for preview builds. Stable is selected by default.
-- **Independent release discovery:** Stable and Beta updates are checked separately, so each channel receives the appropriate releases.
-- **Version history:** Browse previous releases and manually install an older version.
-- **Verified updates:** Portable update downloads are checked with SHA-256 before installation.
-- **Beta build identification:** Development/Beta builds display clear Beta branding. The production Stable build does not display Beta branding.
-
-### Included from previous releases
+## Included from previous releases
 
 - Complete interface redesign using Qt 6.
 - Live VODKA process detection and Discord Rich Presence status.
 - Working pause and resume controls.
-- Seven languages: English, French, Spanish, German, Russian, Chinese and Japanese, with saved preference.
+- Seven languages with saved preference.
 - Windows startup integration and system tray behaviour.
 - Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
 - Windows GUI application mode, so the app does not open an unwanted console window.
 
-Download the Windows portable ZIP from the [latest GitHub release](https://github.com/MrNoway12/GTA-RichP/releases/latest), extract it, and launch `GTA-RichP.exe`. No Rust, Cargo or Qt installation is required.
+Download the Windows portable ZIP from the [latest GitHub release](https://github.com/MrNoway12/GTA-RichP/releases/latest), extract it, and launch GTA-RichP.exe. No Rust, Cargo or Qt installation is required.
 
 ## Features
 
@@ -85,25 +45,27 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Optional launch with Windows.
 - Dark, resizable Qt interface.
 - Custom Details and State with persistent settings.
-- Named Custom Presence profiles.
+- Named Custom Presence profiles and custom Discord images.
+- Live Rich Presence preview.
+- Master toggle to restore the original default activity.
 - Patch Notes and release history.
 - Stable and Beta update channels, with Stable selected by default.
 - GitHub update checks, verified portable downloads, in-place installation and rollback handling.
 - Browse previous releases and manually install older versions.
-- Dedicated Logs tab with live backend diagnostics for startup, settings, service connections, Discord presence, game detection, GitHub release checks, update downloads/verification, updater activity and errors.
+- Dedicated Logs tab with backend diagnostics.
 
 ## Release strategy
 
-- **Stable / v0.4.x:** maintenance releases are developed on `release/0.4.x` and merged back into `main` after testing.
-- **v0.5.0:** release-candidate testing is performed on `feature/v0.5.0-rc` before any promotion to `main`. RC tags remain prereleases and use the Beta update channel.
-- Stable and Beta releases use separate version tags and update-channel discovery. A Beta build is never published as the latest Stable release.
-- The v0.5.0 release notes consolidate the complete Beta development history into one user-facing feature summary.
+- **Stable:** main is the production release line. v0.5.0 is the first Stable release of the Custom Rich Presence feature set.
+- **Beta:** develop remains the active preview/development line for future features.
+- Stable and Beta releases use separate version tags and update-channel discovery. Beta prereleases remain clearly identified and are never published as the latest Stable release.
+- The v0.5.0 Patch Notes consolidate the complete Beta and Release Candidate development cycle into one user-facing release summary.
 
 ## Roadmap
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.0** | Custom Rich Presence | Release candidate consolidating the full Beta development cycle, including custom text, profiles, images, localisation, diagnostics and updater reliability. |
+| **v0.5.0** | Custom Rich Presence | Stable release: custom text, profiles, images, localisation, diagnostics and updater reliability. |
 | **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
 | **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
 | **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
@@ -112,7 +74,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Building on Windows
 
-The v0.5.0 beta application uses a Qt 6 frontend and a Rust backend/updater.
+The v0.5.0 application uses a Qt 6 frontend and a Rust backend/updater.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -142,15 +104,27 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.0 | GitHub OTA update checks, verified portable package downloads and safer in-place updates. |
 | v0.4.1 | Improved Presence panel layout and spacing. |
 | v0.4.2 | Official Qt 6 interface release, connected Rust backend, updated controls and settings, and full-package OTA installer. |
-| v0.4.3 | GUI polish: cleaner styling, scrollable Patch Notes, improved game-status badges, and simplified Presence preview. |
+| v0.4.3 | GUI polish: cleaner styling, scrollable Patch Notes, improved game-status badges and simplified Presence preview. |
 | v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
-| v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
-| v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history with manual older-version installation, SHA-256 update verification, and Beta-only development branding. |
+| v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app Patch Notes. |
+| v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history, SHA-256 update verification and Beta-only development branding. |
+| v0.4.6 | Fixed Windows application icon persistence, strengthened package validation and added regression tests. |
+| v0.4.6-hotfix1 | Added missing in-app v0.4.5/v0.4.6 notes and synchronised the displayed version with Cargo metadata. |
+| v0.4.7 | Improved backend response handling, channel separation, Beta-to-Stable downgrade support and settings preservation. |
+| v0.4.8 | Introduced the green Stable identity while keeping Beta branding exclusive to preview builds. |
+| v0.4.8-hotfix1 | Corrected Stable build branding and restored recent Patch Notes. |
+| v0.4.8-hotfix2 | Confirmed the green STABLE badge and standard production window title in the tested Stable build. |
 | v0.5.0-beta.1 | Started the Custom Rich Presence development line. |
 | v0.5.0-beta.2 | Integrated Stable v0.4.7 updater reliability, channel validation, Beta-to-Stable downgrade support, settings preservation and regression tests. |
 | v0.5.0-beta.3 | Added Custom Presence UI foundations, image/profile placeholders, a live preview layout and scrollbar refinements. |
-| v0.5.0-beta.4 | Made Custom Details and State functional, added Apply to Discord with live updates and 128-character validation. |
-| v0.5.0-beta.5 | Added persistent Details and State, named presence profiles, complete Custom Presence and Patch Notes localisation, a dedicated Logs tab with expanded backend diagnostics, faster startup/release checks, a dropdown version selector and UI refinements. |
+| v0.5.0-beta.4 | Made Custom Details and State functional, with Apply-to-Discord live updates and 128-character validation. |
+| v0.5.0-beta.5 | Added persistent Details and State, named profiles, localisation, Logs diagnostics, faster startup/release checks, a dropdown version selector and UI refinements. |
+| v0.5.0-beta.6 | Added custom main and optional small Discord images, hover text, asset selection, live image preview and profile integration. |
+| v0.5.0-beta.6hotfix1 | Fixed release discovery and semantic version ordering for compound prerelease hotfix versions. |
+| v0.5.0-beta.7 | Added Reset to Defaults, input validation, and reliable pause/resume behaviour that clears Discord activity while paused. |
+| v0.5.0-rc.1 | Rebranded the application to GTA RichP, consolidated v0.5.0 Patch Notes, and hardened updater/version handling. |
+| v0.5.0-rc.2 | Added the Custom Presence master toggle, fixed Restore Defaults image handling, validated image combinations and completed the executable rename. |
+| **v0.5.0** | **First Stable release:** consolidates the complete Custom Presence feature set and reliability work from the Beta and RC cycle. |
 
 ## Credits
 
