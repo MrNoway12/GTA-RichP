@@ -1,4 +1,4 @@
-GTA RP by Sam — v0.4.1
+GTA RichP — v0.5.0-rc.1
 
 PORTABLE BUILD
 1. Download and extract the v0.4.1 portable ZIP.
