@@ -51,9 +51,11 @@ pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
         }
     }
 
-    let response = ureq::get(RELEASE_API)
+    let agent = ureq::AgentBuilder::new()
         .timeout_connect(RELEASE_REQUEST_TIMEOUT)
         .timeout_read(RELEASE_REQUEST_TIMEOUT)
+        .build();
+    let response = agent.get(RELEASE_API)
         .set("User-Agent", USER_AGENT)
         .set("Accept", "application/vnd.github+json").call()
         .map_err(|e| format!("GitHub release check failed: {e}"))?;
