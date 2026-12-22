@@ -495,7 +495,6 @@ class Window final : public QMainWindow {
             target->setText(fallback);
             if(url.isEmpty()) return;
             QNetworkRequest networkRequest{QUrl(url)};
-            networkRequest.setTransferTimeout(10000);
             auto *reply=imageNetwork->get(networkRequest);
             QObject::connect(reply,&QNetworkReply::finished,target,[reply,target,url]{
                 const QByteArray data=reply->readAll();
