@@ -131,7 +131,7 @@ fn show_error(message:&str){
     use std::{ffi::OsStr,os::windows::ffi::OsStrExt};
     use winapi::um::winuser::{MessageBoxW,MB_ICONERROR,MB_OK};
     let text:Vec<u16>=OsStr::new(message).encode_wide().chain(Some(0)).collect();
-    let title:Vec<u16>=OsStr::new("GTA RP by Sam Updater").encode_wide().chain(Some(0)).collect();
+    let title:Vec<u16>=OsStr::new("GTA RichP Updater").encode_wide().chain(Some(0)).collect();
     unsafe{MessageBoxW(std::ptr::null_mut(),text.as_ptr(),title.as_ptr(),MB_OK|MB_ICONERROR);}
 }
 #[cfg(not(windows))]
