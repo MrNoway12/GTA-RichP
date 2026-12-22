@@ -244,104 +244,78 @@ class Window final : public QMainWindow {
         auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28);
         root->setSpacing(14);
-        root->addWidget(label("BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        root->addWidget(label("Custom Rich Presence","font-size:29px;font-weight:700;color:#F2F7F8;"));
-        root->addWidget(label("Customise the Details and State shown in your Discord Rich Presence. More customisation tools are coming in future Beta updates.","font-size:13px;color:#8FA4AD;"));
-
-        auto *scroll=new QScrollArea;
-        scroll->setWidgetResizable(true);
-        scroll->setFrameShape(QFrame::NoFrame);
+        root->addWidget(label(text("BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("Custom Rich Presence"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label(text("Customise the Details and State shown in your Discord Rich Presence."),"font-size:13px;color:#8FA4AD;"));
+        auto *scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         scroll->setStyleSheet("QScrollArea { background:transparent; border:0; } QScrollArea > QWidget > QWidget { background:transparent; }");
-        auto *content=new QWidget;
-        auto *layout=new QVBoxLayout(content);
-        layout->setContentsMargins(0,4,8,4);
-        layout->setSpacing(14);
-
-        auto *notice=card();
-        auto *noticeLayout=new QVBoxLayout(notice);
-        noticeLayout->setContentsMargins(20,16,20,16);
-        noticeLayout->setSpacing(6);
-        noticeLayout->addWidget(label("BETA.4  /  CUSTOM TEXT","font-size:10px;font-weight:800;letter-spacing:1.5px;color:#35D6C5;"));
-        noticeLayout->addWidget(label("Details and State can now be applied to Discord while the game is running. Changes are session-only in this first implementation and will reset when the background service restarts.","font-size:12px;color:#A9BBC1;"));
-        layout->addWidget(notice);
-
-        auto *textCard=card();
-        auto *textLayout=new QVBoxLayout(textCard);
-        textLayout->setContentsMargins(20,18,20,18);
-        textLayout->setSpacing(10);
-        textLayout->addWidget(label("TEXT CONTENT","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        textLayout->addWidget(label("Details","font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *details=new QLineEdit;
-        details->setPlaceholderText("Enter your Discord activity details");
-        details->setMaxLength(128);
-        textLayout->addWidget(details);
-        textLayout->addWidget(label("State","font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *state=new QLineEdit;
-        state->setPlaceholderText("Enter your Discord activity state");
-        state->setMaxLength(128);
-        textLayout->addWidget(state);
-        const auto currentPresence=request("get_state").value("data").toObject();
-        details->setText(currentPresence.value("details").toString("Playing Grand Theft Auto VI"));
-        state->setText(currentPresence.value("state").toString("Exploring Leonida"));
-        auto *applyPresence=action("Apply to Discord",true);
-        auto *presenceStatus=label("Changes are applied to the live Discord activity while the game is detected.","font-size:11px;color:#8298A1;");
-        textLayout->addWidget(applyPresence,0,Qt::AlignLeft);
-        textLayout->addWidget(presenceStatus);
+        auto *content=new QWidget; auto *layout=new QVBoxLayout(content);
+        layout->setContentsMargins(0,4,8,4); layout->setSpacing(14);
+        auto *textCard=card(); auto *textLayout=new QVBoxLayout(textCard);
+        textLayout->setContentsMargins(20,18,20,18); textLayout->setSpacing(10);
+        textLayout->addWidget(label(text("TEXT CONTENT"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        textLayout->addWidget(label(text("Details"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
+        textLayout->addWidget(label(text("State"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *state=new QLineEdit; state->setPlaceholderText(text("Enter your Discord activity state")); state->setMaxLength(128); textLayout->addWidget(state);
+        const auto initial=request("get_state").value("data").toObject();
+        details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
+        state->setText(initial.value("state").toString("Exploring Leonida"));
+        auto *applyPresence=action(text("Apply to Discord"),true);
+        auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
+        textLayout->addWidget(applyPresence,0,Qt::AlignLeft); textLayout->addWidget(presenceStatus);
         connect(applyPresence,&QPushButton::clicked,this,[this,details,state,presenceStatus,applyPresence]{
-            const QString detailsText=details->text().trimmed();
-            const QString stateText=state->text().trimmed();
-            if(detailsText.size()>128 || stateText.size()>128) {
-                presenceStatus->setText("Each field must be 128 characters or fewer.");
-                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
-                return;
-            }
-            applyPresence->setEnabled(false);
-            const auto response=request("set_custom_presence",QJsonObject{{"details",detailsText},{"state",stateText}});
-            applyPresence->setEnabled(true);
-            if(!response.value("ok").toBool()) {
-                presenceStatus->setText(response.value("error").toString("Could not apply custom presence."));
-                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
-                return;
-            }
-            presenceStatus->setText("Applied! Discord will refresh on the next presence update.");
-            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+            const QString d=details->text().trimmed(), st=state->text().trimmed();
+            if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st}}); applyPresence->setEnabled(true);
+            presenceStatus->setText(r.value("ok").toBool()?text("Applied! Discord will refresh on the next presence update."):r.value("error").toString());
+            presenceStatus->setStyleSheet(r.value("ok").toBool()?"font-size:11px;color:#35D6C5;":"font-size:11px;color:#FF8795;");
         });
         layout->addWidget(textCard);
-
-        auto *images=card();
-        auto *imagesLayout=new QVBoxLayout(images);
-        imagesLayout->setContentsMargins(20,18,20,18);
-        imagesLayout->setSpacing(8);
-        imagesLayout->addWidget(label("PRESENCE IMAGES","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        imagesLayout->addWidget(label("Large image","font-size:13px;font-weight:650;color:#F2F7F8;"));
-        imagesLayout->addWidget(label("Image selection and preview will be available in a future Beta.","font-size:12px;color:#8298A1;"));
-        imagesLayout->addWidget(label("Small image","font-size:13px;font-weight:650;color:#F2F7F8;"));
-        imagesLayout->addWidget(label("Image selection and preview will be available in a future Beta.","font-size:12px;color:#8298A1;"));
-        layout->addWidget(images);
-
-        auto *profiles=card();
-        auto *profilesLayout=new QVBoxLayout(profiles);
-        profilesLayout->setContentsMargins(20,18,20,18);
-        profilesLayout->setSpacing(8);
-        profilesLayout->addWidget(label("PROFILES","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        profilesLayout->addWidget(label("Your custom presence profiles will be organised here.","font-size:12px;color:#A9BBC1;"));
-        auto *profileButton=action("Create profile");
-        profileButton->setEnabled(false);
-        profilesLayout->addWidget(profileButton,0,Qt::AlignLeft);
+        auto *profiles=card(); auto *pl=new QVBoxLayout(profiles);
+        pl->setContentsMargins(20,18,20,18); pl->setSpacing(9);
+        pl->addWidget(label(text("PROFILES"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        auto *profileRow=new QHBoxLayout; auto *profileCombo=new QComboBox; profileCombo->setMinimumWidth(220);
+        auto *load=action(text("Load profile"),true); auto *save=action(text("Save profile")); auto *remove=action(text("Delete profile"));
+        profileRow->addWidget(profileCombo,1); profileRow->addWidget(load); profileRow->addWidget(save); profileRow->addWidget(remove); pl->addLayout(profileRow);
+        auto *profileStatus=label(text("Profiles are saved locally and remain available after restarting the app."),"font-size:11px;color:#8298A1;"); pl->addWidget(profileStatus);
+        auto refreshProfiles=[this,profileCombo]{
+            const auto response=request("get_profiles"); profileCombo->clear();
+            if(!response.value("ok").toBool()) return;
+            const auto values=response.value("data").toObject().value("profiles").toArray();
+            for(const auto &item:values) profileCombo->addItem(item.toObject().value("name").toString());
+        };
+        refreshProfiles();
+        connect(save,&QPushButton::clicked,this,[this,details,state,profileCombo,profileStatus,refreshProfiles]{
+            bool accepted=false; const QString name=QInputDialog::getText(this,text("Save profile"),text("Profile name"),QLineEdit::Normal,profileCombo->currentText(),&accepted).trimmed();
+            if(!accepted)return; if(name.isEmpty()){profileStatus->setText(text("Profile name cannot be empty."));return;}
+            const auto r=request("save_profile",QJsonObject{{"name",name},{"details",details->text().trimmed()},{"state",state->text().trimmed()}});
+            profileStatus->setText(r.value("ok").toBool()?text("Profile saved."):r.value("error").toString()); if(r.value("ok").toBool())refreshProfiles();
+        });
+        connect(load,&QPushButton::clicked,this,[this,profileCombo,details,state,profileStatus]{
+            if(profileCombo->currentText().isEmpty())return;
+            const auto r=request("load_profile",profileCombo->currentText());
+            if(!r.value("ok").toBool()){profileStatus->setText(r.value("error").toString());return;}
+            const auto d=r.value("data").toObject(); details->setText(d.value("details").toString());state->setText(d.value("state").toString());
+            profileStatus->setText(text("Profile loaded. Apply to Discord to publish these changes."));
+        });
+        connect(remove,&QPushButton::clicked,this,[this,profileCombo,profileStatus,refreshProfiles]{
+            const QString name=profileCombo->currentText(); if(name.isEmpty())return;
+            if(QMessageBox::question(this,text("Delete profile"),text("Delete this saved profile?"))!=QMessageBox::Yes)return;
+            const auto r=request("delete_profile",name); profileStatus->setText(r.value("ok").toBool()?text("Profile deleted."):r.value("error").toString());refreshProfiles();
+        });
         layout->addWidget(profiles);
-
-        auto *preview=card();
-        auto *previewLayout=new QVBoxLayout(preview);
-        previewLayout->setContentsMargins(20,18,20,18);
-        previewLayout->setSpacing(8);
-        previewLayout->addWidget(label("LIVE PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        auto *preview=card(); auto *previewLayout=new QVBoxLayout(preview);
+        previewLayout->setContentsMargins(20,18,20,18); previewLayout->setSpacing(8);
+        previewLayout->addWidget(label(text("LIVE PREVIEW"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         previewLayout->addWidget(label("Grand Theft Auto VI","font-size:19px;font-weight:650;color:#F2F7F8;"));
-        previewLayout->addWidget(label("Custom Discord activity preview will appear here.","font-size:12px;color:#A9BBC1;"));
-        layout->addWidget(preview);
-        layout->addStretch();
-        scroll->setWidget(content);
-        root->addWidget(scroll,1);
+        auto *previewDetails=label(details->text(),"font-size:12px;color:#A9BBC1;");
+        auto *previewState=label(state->text(),"font-size:12px;color:#8298A1;");
+        previewLayout->addWidget(previewDetails); previewLayout->addWidget(previewState);
+        connect(details,&QLineEdit::textChanged,previewDetails,&QLabel::setText);
+        connect(state,&QLineEdit::textChanged,previewState,&QLabel::setText);
+        layout->addWidget(preview); layout->addStretch(); scroll->setWidget(content); root->addWidget(scroll,1);
         return page;
     }
     QWidget *makeSettings() {
