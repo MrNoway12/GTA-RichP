@@ -443,10 +443,16 @@ class Window final : public QMainWindow {
         for(const auto &entry:notes) {
             auto *c=card(); c->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
             auto *cl=new QVBoxLayout(c); cl->setContentsMargins(20,16,20,16); cl->setSpacing(8);
-            auto *title=label(entry.first,"font-size:13px;font-weight:700;color:#35D6C5;");
+            auto *title=new QPushButton(QString::fromUtf8("▸  ")+entry.first);
+            title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
             auto *description=label(entry.second,"font-size:12px;color:#A9BBC1;line-height:1.35;");
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
             description->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+            description->hide();
+            connect(title,&QPushButton::toggled,this,[title,description,entry](bool expanded){
+                title->setText(QString::fromUtf8(expanded?"▾  ":"▸  ")+entry.first);
+                description->setVisible(expanded);
+            });
             cl->addWidget(title); cl->addWidget(description);
             items->addWidget(c);
         }
