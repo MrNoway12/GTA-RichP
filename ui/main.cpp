@@ -36,6 +36,7 @@
 #include <QScrollArea>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QSharedPointer>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -383,7 +384,7 @@ class Window final : public QMainWindow {
                 QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
             }
         });
-        connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,installVersion,versionStatus,versionTags]{
+        connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,refreshVersions,installVersion,versionStatus,versionTags]{
             refreshVersions->setEnabled(false); versionStatus->setText(text("Loading available releases..."));
             const auto response=request("list_releases"); refreshVersions->setEnabled(true);
             if(!response.value("ok").toBool()){versionStatus->setText(response.value("error").toString());return;}
