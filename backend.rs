@@ -90,7 +90,7 @@ fn read_preferences() -> (usize, bool, String) {
         .filter(|x| *x == "stable" || *x == "beta").unwrap_or("stable").to_string();
     let startup = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
-        .and_then(|key| key.get_value::<String, _>("GTA RichP")).is_ok();
+        .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
     (language, startup, channel)
 }
 fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), String>) -> Result<(), String> {
@@ -261,11 +261,11 @@ fn set_startup(enabled: bool) -> Result<(), String> {
         let (key, _) = hkcu.create_subkey(run_key)
             .map_err(|e| format!("Cannot open the Windows startup registry key: {e}"))?;
         let command = format!("\"{}\"", app.display());
-        key.set_value("GTA RichP", &command)
+        key.set_value("GTA RP by Sam", &command)
             .map_err(|e| format!("Windows could not save the startup entry: {e}"))?;
     } else {
         match hkcu.open_subkey_with_flags(run_key, winreg::enums::KEY_SET_VALUE) {
-            Ok(key) => match key.delete_value("GTA RichP") {
+            Ok(key) => match key.delete_value("GTA RP by Sam") {
                 Ok(()) => {},
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
                 Err(error) => return Err(format!("Windows could not remove the startup entry: {error}")),
