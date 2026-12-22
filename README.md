@@ -19,7 +19,8 @@ Beta.5 completes this round of the Custom Presence work. It adds persistent cust
 - **Version history selector:** Reworked the older-version selector into an in-page dropdown, consistent with the other selection controls.
 - **Startup responsiveness:** Reduced local frontend/backend connection waiting time to make first launch noticeably faster.
 - **Release-check responsiveness:** Retained cached release data and bounded network connection/read timeouts to avoid unnecessarily long waits during GitHub release checks.
-- **Backend diagnostics:** Expanded logging for service startup and settings, listener readiness, Discord connection and presence changes, game detection, GitHub release checks, update downloads and verification, updater extraction/launch, and errors.
+- **Logs tab:** Added a dedicated Logs page in the application so backend activity is visible in one place.
+- **Expanded backend diagnostics:** Added detailed log events for service initialisation and startup, loaded settings, listener readiness and connection failures, Discord connection/disconnection and presence pause/resume/update events, game detection, GitHub release checks, update downloads and SHA-256 verification, updater extraction and launch, and errors. The Logs page surfaces these events to make troubleshooting easier.
 - **UI refinements:** Centred the “Leonida is calling.” dashboard message and refined the scrollbar presentation.
 - **Beta build identity:** Correctly labels the build as v0.5.0-beta.5 and uses the Beta update-channel configuration in the develop-targeted pull request build.
 
@@ -104,7 +105,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Stable and Beta update channels, with Stable selected by default.
 - GitHub update checks, verified portable downloads, in-place installation and rollback handling.
 - Browse previous releases and manually install older versions.
-- Backend diagnostic log view.
+- Dedicated Logs tab with live backend diagnostics for startup, settings, service connections, Discord presence, game detection, GitHub release checks, update downloads/verification, updater activity and errors.
 
 ## Release strategy
 
@@ -164,7 +165,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.5.0-beta.2 | Integrated Stable v0.4.7 updater reliability, channel validation, Beta-to-Stable downgrade support, settings preservation and regression tests. |
 | v0.5.0-beta.3 | Added Custom Presence UI foundations, image/profile placeholders, a live preview layout and scrollbar refinements. |
 | v0.5.0-beta.4 | Made Custom Details and State functional, added Apply to Discord with live updates and 128-character validation. |
-| v0.5.0-beta.5 | Added persistent Details and State, named presence profiles, complete Custom Presence and Patch Notes localisation, faster startup/release checks, expanded backend diagnostics, a dropdown version selector and UI refinements. |
+| v0.5.0-beta.5 | Added persistent Details and State, named presence profiles, complete Custom Presence and Patch Notes localisation, a dedicated Logs tab with expanded backend diagnostics, faster startup/release checks, a dropdown version selector and UI refinements. |
 
 ## Credits
 
