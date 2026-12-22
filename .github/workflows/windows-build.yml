@@ -36,7 +36,8 @@ jobs:
       - name: Configure Qt application
         shell: pwsh
         run: |
-          $beta = if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause" -or $env:GITHUB_REF -eq "refs/heads/feature/v0.5.0-rc") { "ON" } else { "OFF" }
+          $isBeta = $env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
+          $beta = if ($isBeta) { "ON" } else { "OFF" }
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
           cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta -DAPP_VERSION_STRING="$version"
