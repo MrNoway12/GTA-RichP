@@ -128,7 +128,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 
 ## Credits
 
-**Created by Sam La Street**
+**Created by [@MrNoway12](https://github.com/MrNoway12)**
 
 Developed with the assistance of AI.
 
