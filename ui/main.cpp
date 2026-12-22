@@ -37,6 +37,11 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QSharedPointer>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QPixmap>
+#include <QUrl>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -121,6 +126,23 @@ QString translated(int language, const QString &source) {
         {"Install selected version",{"Install selected version","Installer la version sélectionnée","Instalar la versión seleccionada","Ausgewählte Version installieren","Установить выбранную версию","安装所选版本","選択したバージョンをインストール"}},
         {"No downloadable releases are available.",{"No downloadable releases are available.","Aucune version téléchargeable n’est disponible.","No hay versiones descargables disponibles.","Keine herunterladbaren Versionen verfügbar.","Нет доступных версий для загрузки.","没有可下载的发行版本。","ダウンロード可能なリリースはありません。"}},
         {"Select a release, then choose Install.",{"Select a release, then choose Install.","Sélectionnez une version, puis cliquez sur Installer.","Selecciona una versión y después elige Instalar.","Wähle eine Version und anschließend Installieren.","Выберите выпуск, затем нажмите «Установить».","选择一个版本，然后点击安装。","リリースを選択し、インストールを選んでください。"}},
+        {"Main Discord image asset",{"Main Discord image asset","Image principale Discord","Imagen principal de Discord","Discord-Hauptbild","Основное изображение Discord","Discord 主图片","Discordメイン画像"}},
+        {"Select or enter an asset key",{"Select or enter an asset key","Sélectionnez ou saisissez une clé d’image","Selecciona o introduce una clave de imagen","Bildschlüssel auswählen oder eingeben","Выберите или введите ключ изображения","选择或输入图片资源键","アセットキーを選択または入力"}},
+        {"Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image.",{"Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image.","Choisissez une image téléversée sur Discord ou saisissez sa clé. Laissez vide pour utiliser l’image GTA VI par défaut.","Elige una imagen subida a Discord o introduce su clave. Déjalo vacío para usar la imagen predeterminada de GTA VI.","Wähle ein auf Discord hochgeladenes Bild oder gib den Bildschlüssel ein. Leer lassen, um das GTA-VI-Standardbild zu verwenden.","Выберите загруженное в Discord изображение или введите его ключ. Оставьте пустым, чтобы использовать изображение GTA VI по умолчанию.","选择已上传到 Discord 的图片或手动输入资源键。留空则使用默认 GTA VI 图片。","Discordにアップロードした画像を選択するか、キーを入力してください。空欄の場合はGTA VIの既定画像を使用します。"}},
+        {"Small Discord image asset (optional)",{"Small Discord image asset (optional)","Petite image Discord (facultative)","Imagen pequeña de Discord (opcional)","Kleines Discord-Bild (optional)","Маленькое изображение Discord (необязательно)","Discord 小图片（可选）","Discordの小さい画像（任意）"}},
+        {"Select or enter a key; empty hides the image",{"Select or enter a key; empty hides the image","Sélectionnez ou saisissez une clé ; vide pour masquer l’image","Selecciona o introduce una clave; vacío oculta la imagen","Schlüssel auswählen oder eingeben; leer blendet das Bild aus","Выберите или введите ключ; пустое значение скрывает изображение","选择或输入资源键；留空则隐藏图片","キーを選択または入力してください。空欄の場合は画像を非表示にします"}},
+        {"Optional secondary image shown in the lower-right corner of your Discord activity.",{"Optional secondary image shown in the lower-right corner of your Discord activity.","Image secondaire facultative affichée en bas à droite de votre activité Discord.","Imagen secundaria opcional que aparece en la esquina inferior derecha de tu actividad de Discord.","Optionales Zweitbild unten rechts in deiner Discord-Aktivität.","Дополнительное изображение в правом нижнем углу активности Discord.","显示在 Discord 活动右下角的可选辅助图片。","Discordアクティビティの右下に表示する任意のサブ画像です。"}},
+        {"Refresh Discord assets",{"Refresh Discord assets","Actualiser les images Discord","Actualizar imágenes de Discord","Discord-Bilder aktualisieren","Обновить изображения Discord","刷新 Discord 图片","Discordアセットを更新"}},
+        {"Refresh to load images uploaded to your Discord application.",{"Refresh to load images uploaded to your Discord application.","Actualisez pour charger les images téléversées dans votre application Discord.","Actualiza para cargar las imágenes subidas a tu aplicación de Discord.","Aktualisieren, um Bilder zu laden, die in deine Discord-Anwendung hochgeladen wurden.","Обновите список, чтобы загрузить изображения, добавленные в приложение Discord.","刷新以加载上传到 Discord 应用的图片。","更新してDiscordアプリにアップロードした画像を読み込みます。"}},
+        {"Main image hover text (optional)",{"Main image hover text (optional)","Texte au survol de l’image principale (facultatif)","Texto al pasar el cursor sobre la imagen principal (opcional)","Tooltip für das Hauptbild (optional)","Текст при наведении на основное изображение (необязательно)","主图片悬停提示文字（可选）","メイン画像のホバーテキスト（任意）"}},
+        {"Small image hover text (optional)",{"Small image hover text (optional)","Texte au survol de la petite image (facultatif)","Texto al pasar el cursor sobre la imagen pequeña (opcional)","Tooltip für das kleine Bild (optional)","Текст при наведении на маленькое изображение (необязательно)","小图片悬停提示文字（可选）","小さい画像のホバーテキスト（任意）"}},
+        {"Default: Grand Theft Auto VI",{"Default: Grand Theft Auto VI","Par défaut : Grand Theft Auto VI","Predeterminado: Grand Theft Auto VI","Standard: Grand Theft Auto VI","По умолчанию: Grand Theft Auto VI","默认：Grand Theft Auto VI","既定：Grand Theft Auto VI"}},
+        {"These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title.",{"These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title.","Ces textes s’affichent au survol de chaque image dans Discord. Laissez un champ vide pour utiliser le titre du jeu par défaut.","Estos textos aparecen al pasar el cursor sobre cada imagen en Discord. Deja un campo vacío para usar el título predeterminado del juego.","Diese Texte erscheinen, wenn jemand in Discord mit der Maus über ein Bild fährt. Leer lassen, um den Standard-Spieltitel zu verwenden.","Эти сообщения отображаются при наведении на изображения в Discord. Оставьте поле пустым, чтобы использовать название игры по умолчанию.","这些文字会在鼠标悬停于 Discord 图片上时显示。留空则使用默认游戏名称。","Discordで画像にカーソルを合わせると表示されます。空欄の場合は既定のゲーム名を使用します。"}},
+        {"Loading Discord application assets...",{"Loading Discord application assets...","Chargement des images de l’application Discord...","Cargando imágenes de la aplicación de Discord...","Discord-Anwendungsbilder werden geladen...","Загрузка изображений приложения Discord...","正在加载 Discord 应用图片...","Discordアプリのアセットを読み込んでいます..."}},
+        {"No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported.",{"No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported.","Aucune image téléversée trouvée. Ajoutez des images dans le portail développeur Discord, puis actualisez. La saisie manuelle reste possible.","No se encontraron imágenes. Sube imágenes en el Portal de Desarrolladores de Discord y actualiza; también puedes introducir claves manualmente.","Keine hochgeladenen Bilder gefunden. Lade Bilder im Discord Developer Portal hoch und aktualisiere. Manuelle Schlüssel sind weiterhin möglich.","Загруженные изображения не найдены. Добавьте их в Discord Developer Portal и обновите список. Можно также ввести ключ вручную.","未找到已上传的图片。请在 Discord 开发者门户上传图片后刷新；仍可手动输入资源键。","アップロード済み画像がありません。Discord Developer Portalで画像をアップロードして更新してください。キーの手入力も可能です。"}},
+        {"Loaded %1 Discord image asset(s).",{"Loaded %1 Discord image asset(s).","%1 image(s) Discord chargée(s).","Se cargaron %1 imágenes de Discord.","%1 Discord-Bild(er) geladen.","Загружено изображений Discord: %1.","已加载 %1 个 Discord 图片资源。","Discordアセットを%1件読み込みました。"}},
+        {"Image asset keys must be 256 characters or fewer.",{"Image asset keys must be 256 characters or fewer.","Les clés d’image ne doivent pas dépasser 256 caractères.","Las claves de imagen no pueden superar los 256 caracteres.","Bildschlüssel dürfen höchstens 256 Zeichen lang sein.","Ключи изображений должны содержать не более 256 символов.","图片资源键不得超过 256 个字符。","アセットキーは256文字以内にしてください。"}},
+        {"Image hover text must be 128 characters or fewer.",{"Image hover text must be 128 characters or fewer.","Le texte au survol ne doit pas dépasser 128 caractères.","El texto al pasar el cursor no puede superar los 128 caracteres.","Tooltip-Text darf höchstens 128 Zeichen lang sein.","Текст при наведении должен содержать не более 128 символов.","悬停提示文字不得超过 128 个字符。","ホバーテキストは128文字以内にしてください。"}},
         {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}}
 
     };
@@ -129,6 +151,10 @@ QString translated(int language, const QString &source) {
 }
 QString translatedNote(int language, const QString &source) {
     static const QHash<QString, QStringList> notes = {
+        {"v0.5.0-beta.6  ·  Custom Rich Presence images", {"v0.5.0-beta.6  ·  Custom Rich Presence images", "v0.5.0-beta.6  ·  Images de présence personnalisée", "v0.5.0-beta.6  ·  Imágenes de presencia personalizada", "v0.5.0-beta.6  ·  Benutzerdefinierte Rich-Presence-Bilder", "v0.5.0-beta.6  ·  Пользовательские изображения статуса", "v0.5.0-beta.6  ·  自定义 Rich Presence 图片", "v0.5.0-beta.6  ·  カスタムRich Presence画像"}},
+        {"Added selectable main and optional small Discord images, custom hover text, a Discord asset picker, and a live preview that renders uploaded images. Image changes can be applied without restarting the app, and image settings are saved with presence profiles. Added seven-language localisation and asset parsing regression tests.", {"Added selectable main and optional small Discord images, custom hover text, a Discord asset picker, and a live preview that renders uploaded images. Image changes can be applied without restarting the app, and image settings are saved with presence profiles. Added seven-language localisation and asset parsing regression tests.", "Ajout d’une image Discord principale et d’une petite image facultative, de textes personnalisés au survol, d’un sélecteur d’assets Discord et d’un aperçu affichant les images importées. Les changements peuvent être appliqués sans redémarrer l’application et les paramètres sont enregistrés avec les profils. Ajout des traductions en sept langues et de tests de régression pour l’analyse des assets.", "Se añadieron una imagen principal de Discord y otra pequeña opcional, textos personalizados al pasar el cursor, un selector de recursos de Discord y una vista previa que muestra las imágenes cargadas. Los cambios se aplican sin reiniciar la aplicación y se guardan en los perfiles. Se añadieron traducciones a siete idiomas y pruebas de regresión para los recursos.", "Haupt- und optionale kleine Discord-Bilder, eigene Tooltip-Texte, eine Discord-Asset-Auswahl und eine Live-Vorschau mit den tatsächlich hochgeladenen Bildern wurden ergänzt. Bildänderungen lassen sich ohne Neustart übernehmen und werden in Präsenzprofilen gespeichert. Dazu kamen Übersetzungen in sieben Sprachen und Regressionstests für die Asset-Auswertung.", "Добавлены основное и дополнительное малое изображение Discord, собственные подсказки, выбор ресурсов Discord и предпросмотр загруженных изображений. Изменения применяются без перезапуска приложения, а параметры изображений сохраняются в профилях. Добавлены переводы на семь языков и регрессионные тесты обработки ресурсов.", "新增 Discord 主图和可选小图、自定义悬停提示、Discord 资源选择器，以及可显示已上传图片的实时预览。图片更改无需重启应用即可应用，并与状态配置文件一起保存。新增七种语言翻译和资源解析回归测试。", "Discordのメイン画像と任意の小画像、カスタムホバーテキスト、Discordアセット選択機能、アップロード済み画像を表示するライブプレビューを追加しました。画像の変更はアプリの再起動なしで適用でき、プレゼンスプロファイルに保存されます。7言語の翻訳とアセット解析の回帰テストも追加しました。"}},
+        {"v0.5.0-beta.5  ·  Custom Presence, profiles and quality improvements", {"v0.5.0-beta.5  ·  Custom Presence, profiles and quality improvements", "v0.5.0-beta.5  ·  Présence personnalisée, profils et améliorations", "v0.5.0-beta.5  ·  Presencia personalizada, perfiles y mejoras", "v0.5.0-beta.5  ·  Benutzerdefinierte Präsenz, Profile und Verbesserungen", "v0.5.0-beta.5  ·  Настраиваемый статус, профили и улучшения", "v0.5.0-beta.5  ·  自定义状态、配置文件和改进", "v0.5.0-beta.5  ·  カスタムプレゼンス、プロファイル、品質改善"}},
+        {"Added persistent Custom Details and State, named presence profiles, complete localisation for Custom Presence, collapsed Patch Notes, an improved version-history selector, faster startup and release checks, a dedicated Logs tab with expanded backend diagnostics, and UI refinements.", {"Added persistent Custom Details and State, named presence profiles, complete localisation for Custom Presence, collapsed Patch Notes, an improved version-history selector, faster startup and release checks, a dedicated Logs tab with expanded backend diagnostics, and UI refinements.", "Ajout des champs Détails et État persistants, de profils de présence nommés, de la localisation complète de la présence personnalisée, de notes de version repliées, d’un sélecteur d’historique amélioré, d’un démarrage et de vérifications de mises à jour plus rapides, d’un onglet Journaux avec diagnostics détaillés et d’améliorations de l’interface.", "Se añadieron Detalles y Estado persistentes, perfiles de presencia con nombre, localización completa de la presencia personalizada, notas de versión plegadas, un selector de historial mejorado, inicio y comprobaciones de actualizaciones más rápidos, una pestaña de registros con diagnósticos ampliados y mejoras de interfaz.", "Persistente Details- und Statusfelder, benannte Präsenzprofile, vollständige Lokalisierung der benutzerdefinierten Präsenz, eingeklappte Versionshinweise, eine verbesserte Versionsauswahl, schnellerer Start und schnellere Update-Prüfungen, ein eigener Protokoll-Tab mit erweiterten Backend-Diagnosen sowie UI-Verbesserungen wurden ergänzt.", "Добавлены постоянные поля подробностей и состояния, именованные профили статуса, полная локализация настраиваемого статуса, свёрнутые примечания к выпускам, улучшенный выбор истории версий, ускоренный запуск и проверка обновлений, отдельная вкладка журналов с расширенной диагностикой и улучшения интерфейса.", "新增可持久保存的详情和状态、命名状态配置文件、自定义状态完整本地化、默认折叠的更新日志、改进的版本历史选择器、更快的启动和更新检查、包含扩展后台诊断的独立日志页，以及界面优化。", "カスタム詳細とステータスの永続化、名前付きプレゼンスプロファイル、カスタムプレゼンスの完全な多言語化、折りたたみ式Patch Notes、改善されたバージョン履歴セレクター、起動と更新確認の高速化、詳細なバックエンド診断を表示するログタブ、UIの改善を追加しました。"}},
         {"v0.5.0-beta.4  ·  Custom Details and State (development)", {"v0.5.0-beta.4  ·  Custom Details and State (development)", "v0.5.0-beta.4  ·  Détails et état personnalisés (développement)", "v0.5.0-beta.4  ·  Detalles y estado personalizados (desarrollo)", "v0.5.0-beta.4  ·  Benutzerdefinierte Details und Status (Entwicklung)", "v0.5.0-beta.4  ·  Настраиваемые подробности и состояние (разработка)", "v0.5.0-beta.4  ·  自定义详情和状态（开发版）", "v0.5.0-beta.4  ·  カスタム詳細とステータス（開発版）"}},
         {"Made the Details and State fields functional. Custom text is sent to the Rust background service and applied to the live Discord Rich Presence without restarting the app. Each field supports up to 128 characters. Changes are session-only in this first implementation; saving profiles and persistence are planned for later Beta work.", {"Made the Details and State fields functional. Custom text is sent to the Rust background service and applied to the live Discord Rich Presence without restarting the app. Each field supports up to 128 characters. Changes are session-only in this first implementation; saving profiles and persistence are planned for later Beta work.", "Les champs Détails et État sont désormais fonctionnels. Le texte personnalisé est envoyé au service d’arrière-plan Rust et appliqué à la présence Discord sans redémarrer l’application. Chaque champ accepte jusqu’à 128 caractères. Dans cette première version, les modifications ne durent que pendant la session ; l’enregistrement des profils et la persistance sont prévus dans une prochaine version bêta.", "Los campos Detalles y Estado ya funcionan. El texto personalizado se envía al servicio en segundo plano de Rust y se aplica a la presencia de Discord sin reiniciar la aplicación. Cada campo admite hasta 128 caracteres. En esta primera versión, los cambios solo duran durante la sesión; el guardado de perfiles y la persistencia están previstos para futuras versiones beta.", "Die Felder Details und Status sind jetzt funktionsfähig. Benutzerdefinierter Text wird an den Rust-Hintergrunddienst gesendet und ohne Neustart der App auf die Discord-Präsenz angewendet. Jedes Feld unterstützt bis zu 128 Zeichen. In dieser ersten Implementierung gelten Änderungen nur für die Sitzung; das Speichern von Profilen und die dauerhafte Speicherung sind für spätere Beta-Versionen geplant.", "Поля «Подробности» и «Состояние» стали функциональными. Пользовательский текст отправляется фоновой службе Rust и применяется к активности Discord без перезапуска приложения. Каждое поле поддерживает до 128 символов. В первой реализации изменения действуют только в течение сеанса; сохранение профилей и постоянное хранение запланированы для следующих бета-версий.", "详情和状态输入框现已可用。自定义文本会发送到 Rust 后台服务，并在不重启应用的情况下应用到实时 Discord 状态。每个字段最多支持 128 个字符。此初始版本中的更改仅在当前会话期间有效；配置文件保存和持久化功能计划在后续 Beta 版本中推出。", "詳細とステータスの入力欄が機能するようになりました。カスタムテキストはRustバックグラウンドサービスに送信され、アプリを再起動せずにDiscordのプレゼンスへ反映されます。各フィールドは最大128文字です。この初期実装では変更はセッション中のみ有効で、プロファイルの保存と永続化は今後のベータ版で予定されています。"}},
         {"v0.5.0-beta.3  ·  Custom Presence UI foundations", {"v0.5.0-beta.3  ·  Custom Presence UI foundations", "v0.5.0-beta.3  ·  Bases de l’interface de présence personnalisée", "v0.5.0-beta.3  ·  Fundamentos de la interfaz de presencia personalizada", "v0.5.0-beta.3  ·  Grundlagen der Benutzeroberfläche für benutzerdefinierte Präsenz", "v0.5.0-beta.3  ·  Основа интерфейса настраиваемого статуса", "v0.5.0-beta.3  ·  自定义状态界面基础", "v0.5.0-beta.3  ·  カスタムプレゼンスUIの基盤"}},
@@ -361,16 +387,51 @@ class Window final : public QMainWindow {
         auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
         textLayout->addWidget(label(text("State"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *state=new QLineEdit; state->setPlaceholderText(text("Enter your Discord activity state")); state->setMaxLength(128); textLayout->addWidget(state);
+        textLayout->addWidget(label(text("Main Discord image asset"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); textLayout->addWidget(largeImageKey);
+        textLayout->addWidget(label(text("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image."),"font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label(text("Small Discord image asset (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); textLayout->addWidget(smallImageKey);
+        textLayout->addWidget(label(text("Optional secondary image shown in the lower-right corner of your Discord activity."),"font-size:11px;color:#8298A1;"));
+        auto *assetControls=new QHBoxLayout; auto *refreshAssets=action(text("Refresh Discord assets")); auto *assetStatus=label(text("Refresh to load images uploaded to your Discord application."),"font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); textLayout->addLayout(assetControls);
+        textLayout->addWidget(label(text("Main image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageText=new QLineEdit; largeImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); largeImageText->setMaxLength(128); textLayout->addWidget(largeImageText);
+        textLayout->addWidget(label(text("Small image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageText=new QLineEdit; smallImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); smallImageText->setMaxLength(128); textLayout->addWidget(smallImageText);
+        textLayout->addWidget(label(text("These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title."),"font-size:11px;color:#8298A1;"));
         const auto initial=request("get_state").value("data").toObject();
         details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
         state->setText(initial.value("state").toString("Exploring Leonida"));
+        largeImageKey->setEditText(initial.value("large_image_key").toString("gta6"));
+        smallImageKey->setEditText(initial.value("small_image_key").toString());
+        largeImageText->setText(initial.value("large_image_text").toString());
+        smallImageText->setText(initial.value("small_image_text").toString());
         auto *applyPresence=action(text("Apply to Discord"),true);
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         textLayout->addWidget(applyPresence,0,Qt::AlignLeft); textLayout->addWidget(presenceStatus);
-        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,presenceStatus,applyPresence]{
-            const QString d=details->text().trimmed(), st=state->text().trimmed();
+        connect(refreshAssets,&QPushButton::clicked,this,[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
+            refreshAssets->setEnabled(false); assetStatus->setText(text("Loading Discord application assets..."));
+            const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
+            if(!response.value("ok").toBool()) { assetStatus->setText(response.value("error").toString()); return; }
+            const QString mainSelection=largeImageKey->currentText(), smallSelection=smallImageKey->currentText();
+            largeImageKey->clear(); smallImageKey->clear();
+            largeImageKey->addItem(""); smallImageKey->addItem("");
+            const auto assets=response.value("data").toObject().value("assets").toArray();
+            for(const auto &entry:assets) {
+                const QString key=entry.toObject().value("name").toString(); if(key.isEmpty()) continue;
+                const QString imageUrl=entry.toObject().value("image_url").toString();
+                largeImageKey->addItem(key,imageUrl); smallImageKey->addItem(key,imageUrl);
+            }
+            largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
+            if(assets.isEmpty()) assetStatus->setText(text("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported."));
+            else assetStatus->setText(text("Loaded %1 Discord image asset(s).").arg(assets.size()));
+        });
+        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
+            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->currentText().trimmed(), smallKey=smallImageKey->currentText().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
             if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
-            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st}}); applyPresence->setEnabled(true);
+            if(imageKey.size()>256 || smallKey.size()>256){presenceStatus->setText(text("Image asset keys must be 256 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            if(largeHover.size()>128 || smallHover.size()>128){presenceStatus->setText(text("Image hover text must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st},{"large_image_key",imageKey},{"small_image_key",smallKey},{"large_image_text",largeHover},{"small_image_text",smallHover}}); applyPresence->setEnabled(true);
             presenceStatus->setText(r.value("ok").toBool()?text("Applied! Discord will refresh on the next presence update."):r.value("error").toString());
             presenceStatus->setStyleSheet(r.value("ok").toBool()?"font-size:11px;color:#35D6C5;":"font-size:11px;color:#FF8795;");
         });
@@ -389,17 +450,21 @@ class Window final : public QMainWindow {
             for(const auto &item:values) profileCombo->addItem(item.toObject().value("name").toString());
         };
         refreshProfiles();
-        connect(save,&QPushButton::clicked,this,[this,details,state,profileCombo,profileStatus,refreshProfiles]{
+        connect(save,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,profileCombo,profileStatus,refreshProfiles]{
             bool accepted=false; const QString name=QInputDialog::getText(this,text("Save profile"),text("Profile name"),QLineEdit::Normal,profileCombo->currentText(),&accepted).trimmed();
             if(!accepted)return; if(name.isEmpty()){profileStatus->setText(text("Profile name cannot be empty."));return;}
-            const auto r=request("save_profile",QJsonObject{{"name",name},{"details",details->text().trimmed()},{"state",state->text().trimmed()}});
+            const auto r=request("save_profile",QJsonObject{{"name",name},{"details",details->text().trimmed()},{"state",state->text().trimmed()},{"large_image_key",largeImageKey->currentText().trimmed()},{"small_image_key",smallImageKey->currentText().trimmed()},{"large_image_text",largeImageText->text().trimmed()},{"small_image_text",smallImageText->text().trimmed()}});
             profileStatus->setText(r.value("ok").toBool()?text("Profile saved."):r.value("error").toString()); if(r.value("ok").toBool())refreshProfiles();
         });
-        connect(load,&QPushButton::clicked,this,[this,profileCombo,details,state,profileStatus]{
+        connect(load,&QPushButton::clicked,this,[this,profileCombo,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,profileStatus]{
             if(profileCombo->currentText().isEmpty())return;
             const auto r=request("load_profile",profileCombo->currentText());
             if(!r.value("ok").toBool()){profileStatus->setText(r.value("error").toString());return;}
             const auto d=r.value("data").toObject(); details->setText(d.value("details").toString());state->setText(d.value("state").toString());
+            if(d.contains("large_image_key"))largeImageKey->setEditText(d.value("large_image_key").toString());
+            if(d.contains("small_image_key"))smallImageKey->setEditText(d.value("small_image_key").toString());
+            if(d.contains("large_image_text"))largeImageText->setText(d.value("large_image_text").toString());
+            if(d.contains("small_image_text"))smallImageText->setText(d.value("small_image_text").toString());
             profileStatus->setText(text("Profile loaded. Apply to Discord to publish these changes."));
         });
         connect(remove,&QPushButton::clicked,this,[this,profileCombo,profileStatus,refreshProfiles]{
@@ -409,14 +474,70 @@ class Window final : public QMainWindow {
         });
         layout->addWidget(profiles);
         auto *preview=card(); auto *previewLayout=new QVBoxLayout(preview);
-        previewLayout->setContentsMargins(20,18,20,18); previewLayout->setSpacing(8);
+        previewLayout->setContentsMargins(20,18,20,18); previewLayout->setSpacing(10);
         previewLayout->addWidget(label(text("LIVE PREVIEW"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        previewLayout->addWidget(label(text("Grand Theft Auto VI"),"font-size:19px;font-weight:650;color:#F2F7F8;"));
-        auto *previewDetails=label(details->text(),"font-size:12px;color:#A9BBC1;");
-        auto *previewState=label(state->text(),"font-size:12px;color:#8298A1;");
-        previewLayout->addWidget(previewDetails); previewLayout->addWidget(previewState);
+        auto *discordCard=new QFrame; discordCard->setStyleSheet("QFrame{background:#1E252D;border:1px solid #303943;border-radius:10px;}");
+        auto *discordLayout=new QHBoxLayout(discordCard); discordLayout->setContentsMargins(14,14,14,14); discordLayout->setSpacing(12);
+        auto *imageColumn=new QVBoxLayout; imageColumn->setContentsMargins(0,0,0,0); imageColumn->setSpacing(5);
+        auto *mainImage=new QFrame; mainImage->setFixedSize(88,88); mainImage->setStyleSheet("QFrame{background:#303B47;border:1px solid #526171;border-radius:9px;}");
+        auto *mainImageLayout=new QVBoxLayout(mainImage); mainImageLayout->setContentsMargins(5,5,5,5);
+        auto *mainImageLabel=label("gta6","font-size:10px;font-weight:700;color:#DCE5ED;"); mainImageLabel->setAlignment(Qt::AlignCenter); mainImageLabel->setWordWrap(true); mainImageLayout->addWidget(mainImageLabel);
+        auto *smallImage=new QFrame; smallImage->setFixedSize(40,40); smallImage->setStyleSheet("QFrame{background:#465361;border:2px solid #1E252D;border-radius:20px;}");
+        auto *smallImageLayout=new QVBoxLayout(smallImage); smallImageLayout->setContentsMargins(3,3,3,3);
+        auto *smallImageLabel=label("","font-size:8px;font-weight:700;color:#FFFFFF;"); smallImageLabel->setAlignment(Qt::AlignCenter); smallImageLabel->setWordWrap(true); smallImageLayout->addWidget(smallImageLabel);
+        imageColumn->addWidget(mainImage); imageColumn->addWidget(smallImage,0,Qt::AlignRight); discordLayout->addLayout(imageColumn);
+        auto *activityColumn=new QVBoxLayout; activityColumn->setSpacing(5);
+        activityColumn->addWidget(label(text("Grand Theft Auto VI"),"font-size:14px;font-weight:700;color:#F2F7F8;"));
+        auto *previewDetails=label(details->text(),"font-size:12px;color:#E1E7EC;");
+        auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;");
+        activityColumn->addWidget(previewDetails); activityColumn->addWidget(previewState); activityColumn->addStretch();
+        discordLayout->addLayout(activityColumn,1); previewLayout->addWidget(discordCard);
+        auto *imageNetwork=new QNetworkAccessManager(this);
+        auto loadPreviewImage=[imageNetwork](QLabel *target,const QString &url,const QString &fallback){
+            target->setProperty("previewImageUrl",url);
+            target->setPixmap(QPixmap());
+            target->setText(fallback);
+            if(url.isEmpty()) return;
+            QNetworkRequest networkRequest{QUrl(url)};
+            auto *reply=imageNetwork->get(networkRequest);
+            QObject::connect(reply,&QNetworkReply::finished,target,[reply,target,url]{
+                const QByteArray data=reply->readAll();
+                const bool current=target->property("previewImageUrl").toString()==url;
+                if(current && reply->error()==QNetworkReply::NoError){
+                    QPixmap pixmap;
+                    if(pixmap.loadFromData(data)){
+                        target->setText(QString());
+                        target->setPixmap(pixmap.scaled(target->size(),Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation));
+                    }
+                }
+                reply->deleteLater();
+            });
+        };
+        auto assetUrlFor=[](QComboBox *combo){
+            const QString selected=combo->currentText().trimmed();
+            for(int i=0;i<combo->count();++i)
+                if(combo->itemText(i)==selected) return combo->itemData(i).toString();
+            return QString();
+        };
+        auto updatePreview=[mainImage,mainImageLabel,smallImage,smallImageLabel,largeImageKey,smallImageKey,largeImageText,smallImageText,loadPreviewImage,assetUrlFor]{
+            const QString mainKey=largeImageKey->currentText().trimmed().isEmpty()?QString("gta6"):largeImageKey->currentText().trimmed();
+            const QString smallKey=smallImageKey->currentText().trimmed();
+            const QString mainTip=largeImageText->text().trimmed().isEmpty()?QString("Grand Theft Auto VI"):largeImageText->text().trimmed();
+            const QString smallTip=smallImageText->text().trimmed().isEmpty()?QString("Grand Theft Auto VI"):smallImageText->text().trimmed();
+            loadPreviewImage(mainImageLabel,assetUrlFor(largeImageKey),mainKey);
+            mainImage->setToolTip(mainTip); mainImageLabel->setToolTip(mainTip);
+            smallImage->setVisible(!smallKey.isEmpty());
+            if(!smallKey.isEmpty()) loadPreviewImage(smallImageLabel,assetUrlFor(smallImageKey),smallKey);
+            else { smallImageLabel->setPixmap(QPixmap()); smallImageLabel->clear(); }
+            smallImage->setToolTip(smallTip); smallImageLabel->setToolTip(smallTip);
+        };
         connect(details,&QLineEdit::textChanged,previewDetails,&QLabel::setText);
         connect(state,&QLineEdit::textChanged,previewState,&QLabel::setText);
+        connect(largeImageKey,&QComboBox::currentTextChanged,this,[updatePreview](const QString &){updatePreview();});
+        connect(smallImageKey,&QComboBox::currentTextChanged,this,[updatePreview](const QString &){updatePreview();});
+        connect(largeImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
+        connect(smallImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
+        updatePreview();
         layout->addWidget(preview); layout->addStretch(); scroll->setWidget(content); root->addWidget(scroll,1);
         return page;
     }
@@ -517,6 +638,8 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.0-beta.6  ·  Custom Rich Presence images","Added selectable main and optional small Discord images, custom hover text, a Discord asset picker, and a live preview that renders uploaded images. Image changes can be applied without restarting the app, and image settings are saved with presence profiles. Added seven-language localisation and asset parsing regression tests."},
+            {"v0.5.0-beta.5  ·  Custom Presence, profiles and quality improvements","Added persistent Custom Details and State, named presence profiles, complete Custom Presence localisation, collapsed Patch Notes, an improved version-history selector, faster startup and release checks, a dedicated Logs tab with expanded backend diagnostics, and UI refinements."},
             {"v0.5.0-beta.4  ·  Custom Details and State (development)","Made the Details and State fields functional. Custom text is sent to the Rust background service and applied to the live Discord Rich Presence without restarting the app. Each field supports up to 128 characters. Changes are session-only in this first implementation; saving profiles and persistence are planned for later Beta work."},
             {"v0.5.0-beta.3  ·  Custom Presence UI foundations","Added the Custom Presence page with visual placeholders for Details, State, large and small images, profiles and a live preview. Refreshed vertical and horizontal scrollbars. These controls were visual-only in Beta.3."},
             {"v0.5.0-beta.2  ·  Stable reliability fixes integrated into Beta","Integrated the tested Stable v0.4.7 improvements into the Beta channel: reliable backend response handling, correct Stable/Beta release filtering, manual release channel validation, Beta-to-Stable downgrade support, and stronger settings and updater package protection."},
