@@ -77,6 +77,35 @@ fn read_preferences() -> (usize, bool, String) {
         .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
     (language, startup, channel)
 }
+fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), String>) -> Result<(), String> {
+    let path = settings_path()?;
+    let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    update(&mut value)?;
+    fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+fn log_event(message: &str) {
+    if let Ok(path) = app_dir().map(|dir| dir.join("logs/backend.log")) {
+        if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+            let _ = writeln!(file, "[{timestamp}] {message}");
+        }
+    }
+}
+fn save_custom_text(details: &str, state: &str) -> Result<(), String> {
+    write_settings(|value| {
+        value["details"] = serde_json::Value::from(details);
+        value["state"] = serde_json::Value::from(state);
+        Ok(())
+    })
+}
+fn read_profiles() -> Result<serde_json::Value, String> {
+    let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
+    let value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    Ok(value.get("custom_presence_profiles").cloned().unwrap_or_else(|| serde_json::json!([])))
+}
 fn save_channel(channel: &str) -> Result<(), String> {
     if channel != "stable" && channel != "beta" { return Err("Invalid update channel.".into()); }
     let path = settings_path()?;
@@ -247,6 +276,8 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 current.details = details.clone();
                 current.state = state_text.clone();
                 drop(current);
+                save_custom_text(&details, &state_text)?;
+                log_event("Applied custom Discord presence text.");
                 if let Ok(mut current_state) = state.lock() {
                     current_state.details = details.clone();
                     current_state.state = state_text.clone();
@@ -254,6 +285,54 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 Ok(serde_json::json!({"details":details,"state":state_text,"applied":true}))
             })
         }
+        "get_profiles" => read_profiles().map(|profiles| serde_json::json!({"profiles":profiles})),
+        "save_profile" => {
+            let value = request.value.unwrap_or(serde_json::Value::Null);
+            let name = value.get("name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let details = value.get("details").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let state_text = value.get("state").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            if name.is_empty() || name.chars().count() > 40 { Err("Profile name must contain 1 to 40 characters.".into()) }
+            else if details.chars().count() > 128 || state_text.chars().count() > 128 { Err("Details and State must each be 128 characters or fewer.".into()) }
+            else {
+                write_settings(|settings| {
+                    let profiles = settings["custom_presence_profiles"].as_array_mut()
+                        .get_or_insert_with(|| Vec::new());
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(&name));
+                    profiles.push(serde_json::json!({"name":name,"details":details,"state":state_text}));
+                    Ok(())
+                }).map(|_| { log_event(&format!("Saved custom presence profile: {name}")); serde_json::json!({"saved":name}) })
+            }
+        },
+        "delete_profile" => {
+            let name = request.value.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            write_settings(|settings| {
+                if let Some(profiles) = settings["custom_presence_profiles"].as_array_mut() {
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(&name));
+                }
+                Ok(())
+            }).map(|_| { log_event(&format!("Deleted custom presence profile: {name}")); serde_json::json!({"deleted":name}) })
+        },
+        "load_profile" => {
+            let name = request.value.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            read_profiles().and_then(|profiles| {
+                let profile = profiles.as_array().and_then(|items| items.iter()
+                    .find(|p| p.get("name").and_then(|v| v.as_str()) == Some(&name)))
+                    .ok_or_else(|| "The selected profile could not be found.".to_string())?;
+                let details = profile.get("details").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let state_text = profile.get("state").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                save_custom_text(&details, &state_text)?;
+                if let Ok(mut current) = presence.lock() { current.details = details.clone(); current.state = state_text.clone(); }
+                if let Ok(mut current) = state.lock() { current.details = details.clone(); current.state = state_text.clone(); }
+                log_event(&format!("Loaded custom presence profile: {name}"));
+                Ok(serde_json::json!({"name":name,"details":details,"state":state_text}))
+            })
+        },
+        "get_logs" => {
+            let path = app_dir()?.join("logs/backend.log");
+            let contents = fs::read_to_string(path).unwrap_or_default();
+            let lines: Vec<&str> = contents.lines().rev().take(250).collect();
+            Ok(serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()}))
+        },
         "set_language" => {
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
             index.and_then(|i| save_language(i).map(|_| { if let Ok(mut s)=state.lock(){s.language=i;} serde_json::json!({"language":i,"name":LANGUAGES[i]}) }))
@@ -315,6 +394,7 @@ fn main() {
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel,
         details: cfg.details.clone(), state: cfg.state.clone(), ..Default::default()
     }));
+    log_event("Backend service started.");
     start_worker(cfg, state.clone(), presence.clone());
     let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
     for stream in listener.incoming().flatten() {
