@@ -4,11 +4,11 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-> **One-time update note for Beta.7 users:** The Beta.7 updater predates the final release-candidate version ordering and may not automatically recognise `v0.5.0-rc.1` as newer than Beta.7. If you are updating directly from Beta.7, install RC.1 manually once using the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases). RC.1 includes the corrected alpha/beta/RC/final ordering; subsequent RC and final updates can then use the in-app updater.
+> **One-time update note for Beta.7 users:** The Beta.7 updater predates the final release-candidate version ordering and may not automatically recognise `v0.5.0-rc.2` as newer than Beta.7. If you are updating directly from Beta.7 or an earlier Beta build, install RC.2 manually once using the [GitHub Releases page](https://github.com/MrNoway12/GTA-RichP/releases). RC.2 includes the corrected alpha/beta/RC/final ordering and executable-name migration; subsequent RC and final updates can then use the in-app updater. Existing RC.1 installations can update in-app.
 
-## Release candidate: v0.5.0-rc.1
+## Release candidate: v0.5.0-rc.2
 
-The v0.5.0 release candidate consolidates the full Beta development cycle. RC.1 introduces the GTA RichP application branding, one consolidated set of v0.5.0 Patch Notes, updated repository-aware release discovery, and explicit alpha/beta/RC/final version precedence. The existing Beta functionality and update-channel separation remain in place for final regression testing.
+The v0.5.0 release candidate consolidates the full Beta development cycle. RC.2 completes the Custom Presence master toggle and Restore Defaults fixes, validates main-only, no-image and dual-image presence configurations, and removes remaining user-facing “by Sam” application branding. The Windows executable is now GTA-RichP.exe; the updater automatically migrates existing RC.1 installations while preserving settings and rollback protection. RC builds remain prereleases on the Beta update channel.
 
 ## v0.5.0 release notes
 
@@ -65,7 +65,7 @@ The Stable channel remains on the v0.4.x release line. The Beta channel previews
 - Full-package OTA installer with SHA-256 verification, settings preservation and rollback protection.
 - Windows GUI application mode, so the app does not open an unwanted console window.
 
-Download the Windows portable ZIP from the [latest GitHub release](https://github.com/MrNoway12/GTA-RichP/releases/latest), extract it, and launch `gta-rp-by-sam.exe`. No Rust, Cargo or Qt installation is required.
+Download the Windows portable ZIP from the [latest GitHub release](https://github.com/MrNoway12/GTA-RichP/releases/latest), extract it, and launch `GTA-RichP.exe`. No Rust, Cargo or Qt installation is required.
 
 ## Features
 
