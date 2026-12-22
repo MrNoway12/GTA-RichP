@@ -97,8 +97,15 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     let legacy_exe = PathBuf::from("gta-rp-by-sam.exe");
     let remove_legacy_exe = install_dir.join(&legacy_exe).is_file()
         && !files.iter().any(|path| path == &legacy_exe);
-    if remove_legacy_exe { files.push(legacy_exe.clone()); }
-    fs::write(backup.join("manifest.txt"), files.iter().map(|p|p.to_string_lossy()).collect::<Vec<_>>().join("\n"))
+    let mut manifest_files = files.clone();
+    if remove_legacy_exe {
+        let saved = backup.join("files").join(&legacy_exe);
+        if let Some(parent) = saved.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
+        fs::copy(install_dir.join(&legacy_exe), &saved)
+            .map_err(|e| format!("Cannot back up legacy executable: {e}"))?;
+        manifest_files.push(legacy_exe.clone());
+    }
+    fs::write(backup.join("manifest.txt"), manifest_files.iter().map(|p|p.to_string_lossy()).collect::<Vec<_>>().join("\n"))
         .map_err(|e| format!("Cannot write update manifest: {e}"))?;
     for relative in &files {
         let new_file = staging.join(relative);
@@ -115,12 +122,6 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     // Back up and remove the old GUI executable only after new files are installed.
     if remove_legacy_exe {
         let current = install_dir.join(&legacy_exe);
-        let saved = backup.join("files").join(&legacy_exe);
-        if let Some(parent) = saved.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
-        if let Err(error) = fs::copy(&current, &saved) {
-            rollback(install_dir, &backup);
-            return Err(format!("Cannot back up legacy executable: {error}"));
-        }
         if let Err(error) = fs::remove_file(&current) {
             rollback(install_dir, &backup);
             return Err(format!("Cannot remove legacy executable: {error}"));
