@@ -260,7 +260,7 @@ fn save_language(index: usize) -> Result<(), String> {
 fn set_startup(enabled: bool) -> Result<(), String> {
     let exe = std::env::current_exe()
         .map_err(|e| format!("Cannot locate GTA RP executable: {e}"))?;
-    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("gta-rp-by-sam.exe");
+    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("GTA-RichP.exe");
     let run_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
