@@ -67,7 +67,28 @@ QString translated(int language, const QString &source) {
         {"Waiting for game",{"Waiting for game","En attente du jeu","Esperando al juego","Warte auf Spiel","Ожидание игры","等待游戏","ゲーム待機中"}},
         {"Game detected",{"Game detected","Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
         {"Session monitoring active",{"Session monitoring active","Surveillance de session active","Supervisión de sesión activa","Sitzungsüberwachung aktiv","Мониторинг активен","会话监控已启动","セッション監視中"}},
-        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}}
+        {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
+        {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
+        {"TEXT CONTENT",{"TEXT CONTENT","CONTENU TEXTUEL","CONTENIDO DE TEXTO","TEXTINHALT","ТЕКСТ","文本内容","テキスト内容"}},
+        {"Details",{"Details","Détails","Detalles","Details","Подробности","详情","詳細"}},
+        {"State",{"State","État","Estado","Status","Состояние","状态","ステータス"}},
+        {"Enter your Discord activity details",{"Enter your Discord activity details","Saisissez les détails de votre activité Discord","Introduce los detalles de tu actividad de Discord","Details deiner Discord-Aktivität eingeben","Введите описание активности Discord","输入 Discord 活动详情","Discordアクティビティの詳細を入力"}},
+        {"Enter your Discord activity state",{"Enter your Discord activity state","Saisissez l’état de votre activité Discord","Introduce el estado de tu actividad de Discord","Status deiner Discord-Aktivität eingeben","Введите состояние активности Discord","输入 Discord 活动状态","Discordアクティビティの状態を入力"}},
+        {"Apply to Discord",{"Apply to Discord","Appliquer à Discord","Aplicar a Discord","Auf Discord anwenden","Применить в Discord","应用到 Discord","Discordに適用"}},
+        {"Each field must be 128 characters or fewer.",{"Each field must be 128 characters or fewer.","Chaque champ doit contenir 128 caractères maximum.","Cada campo debe tener 128 caracteres o menos.","Jedes Feld darf höchstens 128 Zeichen enthalten.","Каждое поле должно содержать не более 128 символов.","每个字段最多可输入 128 个字符。","各フィールドは128文字以内にしてください。"}},
+        {"Applied! Discord will refresh on the next presence update.",{"Applied! Discord will refresh on the next presence update.","Appliqué ! Discord sera actualisé à la prochaine mise à jour.","¡Aplicado! Discord se actualizará en la próxima actualización de presencia.","Übernommen! Discord wird beim nächsten Präsenz-Update aktualisiert.","Применено! Discord обновится при следующем обновлении статуса.","已应用！Discord 将在下次状态更新时刷新。","適用しました。次回のプレゼンス更新時にDiscordが更新されます。"}},
+        {"PROFILES",{"PROFILES","PROFILS","PERFILES","PROFILE","ПРОФИЛИ","配置文件","プロファイル"}},
+        {"Load profile",{"Load profile","Charger le profil","Cargar perfil","Profil laden","Загрузить профиль","加载配置文件","プロファイルを読み込む"}},
+        {"Save profile",{"Save profile","Enregistrer le profil","Guardar perfil","Profil speichern","Сохранить профиль","保存配置文件","プロファイルを保存"}},
+        {"Delete profile",{"Delete profile","Supprimer le profil","Eliminar perfil","Profil löschen","Удалить профиль","删除配置文件","プロファイルを削除"}},
+        {"Profiles are saved locally and remain available after restarting the app.",{"Profiles are saved locally and remain available after restarting the app.","Les profils sont enregistrés localement et restent disponibles après le redémarrage.","Los perfiles se guardan localmente y siguen disponibles al reiniciar la aplicación.","Profile werden lokal gespeichert und sind nach einem Neustart weiterhin verfügbar.","Профили сохраняются локально и доступны после перезапуска приложения.","配置文件保存在本地，重启应用后仍可使用。","プロファイルはローカルに保存され、アプリ再起動後も利用できます。"}},
+        {"Profile saved.",{"Profile saved.","Profil enregistré.","Perfil guardado.","Profil gespeichert.","Профиль сохранён.","配置文件已保存。","プロファイルを保存しました。"}},
+        {"Profile loaded.",{"Profile loaded.","Profil chargé.","Perfil cargado.","Profil geladen.","Профиль загружен.","配置文件已加载。","プロファイルを読み込みました。"}},
+        {"Profile deleted.",{"Profile deleted.","Profil supprimé.","Perfil eliminado.","Profil gelöscht.","Профиль удалён.","配置文件已删除。","プロファイルを削除しました。"}},
+        {"Profile name cannot be empty.",{"Profile name cannot be empty.","Le nom du profil ne peut pas être vide.","El nombre del perfil no puede estar vacío.","Der Profilname darf nicht leer sein.","Имя профиля не может быть пустым.","配置文件名称不能为空。","プロファイル名を空にすることはできません。"}},
+        {"LIVE PREVIEW",{"LIVE PREVIEW","APERÇU EN DIRECT","VISTA PREVIA EN VIVO","LIVE-VORSCHAU","ПРЕДПРОСМОТР","实时预览","ライブプレビュー"}},
+        {"Logs",{"Logs","Journaux","Registros","Protokolle","Журналы","日志","ログ"}},
+        {"        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}}
     };
     const int index = qBound(0, language, 6);
     return words.contains(source) ? words.value(source).value(index, source) : source;
@@ -204,7 +225,7 @@ class Window final : public QMainWindow {
         auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
         heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
         hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
-        hl->addWidget(label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
+        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); hl->addWidget(heroHint); root->addWidget(hero);
         auto *row=new QHBoxLayout; row->setSpacing(16);
         auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
         gl->addWidget(label(text("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
