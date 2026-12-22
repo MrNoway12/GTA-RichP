@@ -34,6 +34,14 @@
 #include <QDir>
 #include <QCoreApplication>
 #include <QScrollArea>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QSharedPointer>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QPixmap>
+#include <QUrl>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -55,6 +63,10 @@ QString translated(int language, const QString &source) {
         {"Resume presence",{"Resume presence","Reprendre","Reanudar presencia","Präsenz fortsetzen","Возобновить","恢复状态","再開"}},
         {"Presence enabled",{"Presence enabled","Présence activée","Presencia activada","Präsenz aktiviert","Статус включён","状态已启用","プレゼンス有効"}},
         {"Presence paused",{"Presence paused","Présence en pause","Presencia pausada","Präsenz pausiert","Статус приостановлен","状态已暂停","プレゼンス一時停止"}},
+        {"PAUSED",{"PAUSED","EN PAUSE","EN PAUSA","PAUSIERT","ПАУЗА","已暂停","一時停止"}},
+        {"Reset to defaults",{"Reset to defaults","Réinitialiser par défaut","Restablecer valores","Auf Standard zurücksetzen","Сбросить настройки","恢复默认设置","既定値に戻す"}},
+        {"Custom presence has been reset to the application defaults.",{"Custom presence has been reset to the application defaults.","La présence personnalisée a été réinitialisée aux valeurs par défaut de l’application.","La presencia personalizada se restableció a los valores predeterminados de la aplicación.","Die benutzerdefinierte Präsenz wurde auf die App-Standards zurückgesetzt.","Пользовательский статус сброшен к настройкам приложения по умолчанию.","自定义状态已恢复为应用默认设置。","カスタムプレゼンスをアプリの既定値に戻しました。"}},
+        {"Details and State cannot be empty.",{"Details and State cannot be empty.","Les champs Détails et État ne peuvent pas être vides.","Los campos Detalles y Estado no pueden estar vacíos.","Details und Status dürfen nicht leer sein.","Поля подробностей и состояния не могут быть пустыми.","详情和状态不能为空。","詳細とステータスは空欄にできません。"}},
         {"Preferences",{"Preferences","Préférences","Preferencias","Einstellungen","Параметры","偏好设置","設定"}},
         {"Language",{"Language","Langue","Idioma","Sprache","Язык","语言","言語"}},
         {"Choose the language used throughout the app.",{"Choose the language used throughout the app.","Choisissez la langue de l’application.","Elige el idioma de la aplicación.","Wählen Sie die Sprache der Anwendung.","Выберите язык приложения.","选择应用程序语言。","アプリの表示言語を選択します。"}},
@@ -66,10 +78,93 @@ QString translated(int language, const QString &source) {
         {"Waiting for game",{"Waiting for game","En attente du jeu","Esperando al juego","Warte auf Spiel","Ожидание игры","等待游戏","ゲーム待機中"}},
         {"Game detected",{"Game detected","Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
         {"Session monitoring active",{"Session monitoring active","Surveillance de session active","Supervisión de sesión activa","Sitzungsüberwachung aktiv","Мониторинг активен","会话监控已启动","セッション監視中"}},
-        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}}
+        {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
+        {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
+ 
+        {"Enable Custom Presence customisation",{"Enable Custom Presence customisation","Activer la personnalisation de la présence","Activar la personalización de presencia","Custom Presence-Anpassung aktivieren","Включить настройку статуса","启用自定义状态","カスタムプレゼンスのカスタマイズを有効化"}},
+        {"When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images.",{"When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images.","Lorsque cette option est désactivée, GTA RichP utilise son activité Discord d’origine et ignore tous les textes et images personnalisés.","Cuando está desactivado, GTA RichP usa su actividad original de Discord e ignora los textos e imágenes personalizados.","Wenn deaktiviert, verwendet GTA RichP die ursprüngliche Discord-Aktivität und ignoriert alle benutzerdefinierten Texte und Bilder.","Если отключено, GTA RichP использует исходную активность Discord и игнорирует пользовательский текст и изображения.","禁用后，GTA RichP 将使用原始默认 Discord 活动，并忽略所有自定义文字和图片。","無効にすると、GTA RichPは元の既定Discordアクティビティを使用し、カスタムテキストと画像を無視します。"}},
+        {"Custom Presence customisation is enabled.",{"Custom Presence customisation is enabled.","La personnalisation de la présence est activée.","La personalización de presencia está activada.","Custom Presence-Anpassung ist aktiviert.","Настройка статуса включена.","自定义状态已启用。","カスタムプレゼンスのカスタマイズが有効です。"}},
+        {"Original default Discord activity restored.",{"Original default Discord activity restored.","L’activité Discord d’origine a été restaurée.","Se restauró la actividad original de Discord.","Ursprüngliche Discord-Aktivität wiederhergestellt.","Исходная активность Discord восстановлена.","已恢复原始默认 Discord 活动。","元の既定Discordアクティビティに戻しました。"}},
+        {"TEXT CONTENT",{"TEXT CONTENT","CONTENU TEXTUEL","CONTENIDO DE TEXTO","TEXTINHALT","ТЕКСТ","文本内容","テキスト内容"}},
+        {"Details",{"Details","Détails","Detalles","Details","Подробности","详情","詳細"}},
+        {"State",{"State","État","Estado","Status","Состояние","状态","ステータス"}},
+        {"Enter your Discord activity details",{"Enter your Discord activity details","Saisissez les détails de votre activité Discord","Introduce los detalles de tu actividad de Discord","Details deiner Discord-Aktivität eingeben","Введите описание активности Discord","输入 Discord 活动详情","Discordアクティビティの詳細を入力"}},
+        {"Enter your Discord activity state",{"Enter your Discord activity state","Saisissez l’état de votre activité Discord","Introduce el estado de tu actividad de Discord","Status deiner Discord-Aktivität eingeben","Введите состояние активности Discord","输入 Discord 活动状态","Discordアクティビティの状態を入力"}},
+        {"Apply to Discord",{"Apply to Discord","Appliquer à Discord","Aplicar a Discord","Auf Discord anwenden","Применить в Discord","应用到 Discord","Discordに適用"}},
+        {"Each field must be 128 characters or fewer.",{"Each field must be 128 characters or fewer.","Chaque champ doit contenir 128 caractères maximum.","Cada campo debe tener 128 caracteres o menos.","Jedes Feld darf höchstens 128 Zeichen enthalten.","Каждое поле должно содержать не более 128 символов.","每个字段最多可输入 128 个字符。","各フィールドは128文字以内にしてください。"}},
+        {"Applied! Discord will refresh on the next presence update.",{"Applied! Discord will refresh on the next presence update.","Appliqué ! Discord sera actualisé à la prochaine mise à jour.","¡Aplicado! Discord se actualizará en la próxima actualización de presencia.","Übernommen! Discord wird beim nächsten Präsenz-Update aktualisiert.","Применено! Discord обновится при следующем обновлении статуса.","已应用！Discord 将在下次状态更新时刷新。","適用しました。次回のプレゼンス更新時にDiscordが更新されます。"}},
+        {"PROFILES",{"PROFILES","PROFILS","PERFILES","PROFILE","ПРОФИЛИ","配置文件","プロファイル"}},
+        {"Load profile",{"Load profile","Charger le profil","Cargar perfil","Profil laden","Загрузить профиль","加载配置文件","プロファイルを読み込む"}},
+        {"Save profile",{"Save profile","Enregistrer le profil","Guardar perfil","Profil speichern","Сохранить профиль","保存配置文件","プロファイルを保存"}},
+        {"Delete profile",{"Delete profile","Supprimer le profil","Eliminar perfil","Profil löschen","Удалить профиль","删除配置文件","プロファイルを削除"}},
+        {"Profiles are saved locally and remain available after restarting the app.",{"Profiles are saved locally and remain available after restarting the app.","Les profils sont enregistrés localement et restent disponibles après le redémarrage.","Los perfiles se guardan localmente y siguen disponibles al reiniciar la aplicación.","Profile werden lokal gespeichert und sind nach einem Neustart weiterhin verfügbar.","Профили сохраняются локально и доступны после перезапуска приложения.","配置文件保存在本地，重启应用后仍可使用。","プロファイルはローカルに保存され、アプリ再起動後も利用できます。"}},
+        {"Profile saved.",{"Profile saved.","Profil enregistré.","Perfil guardado.","Profil gespeichert.","Профиль сохранён.","配置文件已保存。","プロファイルを保存しました。"}},
+        {"Profile loaded.",{"Profile loaded.","Profil chargé.","Perfil cargado.","Profil geladen.","Профиль загружен.","配置文件已加载。","プロファイルを読み込みました。"}},
+        {"Profile deleted.",{"Profile deleted.","Profil supprimé.","Perfil eliminado.","Profil gelöscht.","Профиль удалён.","配置文件已删除。","プロファイルを削除しました。"}},
+        {"Profile name cannot be empty.",{"Profile name cannot be empty.","Le nom du profil ne peut pas être vide.","El nombre del perfil no puede estar vacío.","Der Profilname darf nicht leer sein.","Имя профиля не может быть пустым.","配置文件名称不能为空。","プロファイル名を空にすることはできません。"}},
+        {"LIVE PREVIEW",{"LIVE PREVIEW","APERÇU EN DIRECT","VISTA PREVIA EN VIVO","LIVE-VORSCHAU","ПРЕДПРОСМОТР","实时预览","ライブプレビュー"}},
+        {"Logs",{"Logs","Journaux","Registros","Protokolle","Журналы","日志","ログ"}},
+        {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}},
+
+        {"BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY",{"BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY","ESPACE BÊTA  /  ACTIVITÉ DISCORD PERSONNALISÉE","ESPACIO BETA  /  ACTIVIDAD PERSONALIZADA DE DISCORD","BETA-BEREICH  /  BENUTZERDEFINIERTE DISCORD-AKTIVITÄT","БЕТА-РАЗДЕЛ  /  НАСТРАИВАЕМАЯ АКТИВНОСТЬ DISCORD","测试工作区  /  自定义 Discord 活动","ベータワークスペース  /  カスタムDiscordアクティビティ"}},
+        {"Customise the Details and State shown in your Discord Rich Presence.",{"Customise the Details and State shown in your Discord Rich Presence.","Personnalisez les détails et l’état affichés dans votre présence Discord.","Personaliza los detalles y el estado que aparecen en tu presencia de Discord.","Passe Details und Status deiner Discord-Präsenz an.","Настройте подробности и состояние, отображаемые в Discord.","自定义 Discord 状态中显示的详情和状态。","Discordプレゼンスに表示する詳細とステータスをカスタマイズします。"}},
+        {"Changes are applied to the live Discord activity while the game is detected.",{"Changes are applied to the live Discord activity while the game is detected.","Les modifications sont appliquées à l’activité Discord lorsque le jeu est détecté.","Los cambios se aplican a la actividad de Discord cuando se detecta el juego.","Änderungen werden bei erkanntem Spiel direkt auf die Discord-Aktivität angewendet.","Изменения применяются к активности Discord, когда обнаружена игра.","检测到游戏时，更改会应用到实时 Discord 活动。","ゲーム検出中、変更はDiscordアクティビティに反映されます。"}},
+        {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
+        {"Profile loaded. Apply to Discord to publish these changes.",{"Profile loaded. Apply to Discord to publish these changes.","Profil chargé. Appliquez-le à Discord pour publier ces modifications.","Perfil cargado. Aplica los cambios a Discord para publicarlos.","Profil geladen. Wende die Änderungen auf Discord an, um sie zu veröffentlichen.","Профиль загружен. Примените изменения в Discord, чтобы опубликовать их.","配置文件已加载。应用到 Discord 以发布这些更改。","プロファイルを読み込みました。Discordに適用して変更を反映してください。"}},
+        {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
+        {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}},
+        {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
+        {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
+        {"The selected profile could not be found.",{"The selected profile could not be found.","Le profil sélectionné est introuvable.","No se encontró el perfil seleccionado.","Das ausgewählte Profil wurde nicht gefunden.","Выбранный профиль не найден.","找不到所选配置文件。","選択したプロファイルが見つかりません。"}},
+        {"Profile name must contain 1 to 40 characters.",{"Profile name must contain 1 to 40 characters.","Le nom du profil doit contenir entre 1 et 40 caractères.","El nombre del perfil debe tener entre 1 y 40 caracteres.","Der Profilname muss 1 bis 40 Zeichen enthalten.","Имя профиля должно содержать от 1 до 40 символов.","配置文件名称必须为 1 到 40 个字符。","プロファイル名は1～40文字にしてください。"}},
+        {"Details and State must each be 128 characters or fewer.",{"Details and State must each be 128 characters or fewer.","Les détails et l’état ne doivent pas dépasser 128 caractères chacun.","Los detalles y el estado no deben superar los 128 caracteres cada uno.","Details und Status dürfen jeweils höchstens 128 Zeichen enthalten.","Подробности и состояние не должны превышать 128 символов каждое.","详情和状态各不得超过 128 个字符。","詳細とステータスはそれぞれ128文字以内にしてください。"}},
+        {"Could not access saved profiles.",{"Could not access saved profiles.","Impossible d’accéder aux profils enregistrés.","No se pudo acceder a los perfiles guardados.","Auf gespeicherte Profile konnte nicht zugegriffen werden.","Не удалось получить доступ к сохранённым профилям.","无法访问已保存的配置文件。","保存済みプロファイルにアクセスできません。"}},
+        {"Update channel",{"Update channel","Canal de mise à jour","Canal de actualización","Update-Kanal","Канал обновлений","更新通道","更新チャンネル"}},
+        {"Beta channel selected. Preview releases will be offered.",{"Beta channel selected. Preview releases will be offered.","Canal Beta sélectionné. Les versions de préversion seront proposées.","Canal Beta seleccionado. Se ofrecerán versiones preliminares.","Beta-Kanal ausgewählt. Vorabversionen werden angeboten.","Выбран канал Beta. Будут предлагаться предварительные версии.","已选择 Beta 通道。将提供预览版本。","Betaチャンネルを選択しました。プレビュー版が提供されます。"}},
+        {"Stable channel selected.",{"Stable channel selected.","Canal Stable sélectionné.","Canal Stable seleccionado.","Stable-Kanal ausgewählt.","Выбран канал Stable.","已选择 Stable 通道。","Stableチャンネルを選択しました。"}},
+        {"Version installer",{"Version installer","Programme d’installation de version","Instalador de versión","Versionsinstaller","Установщик версии","版本安装程序","バージョンインストーラー"}},
+        {"This may replace your current version. Your settings will be preserved.",{"This may replace your current version. Your settings will be preserved.","Cela peut remplacer votre version actuelle. Vos paramètres seront conservés.","Esto puede reemplazar tu versión actual. Se conservará tu configuración.","Dies kann deine aktuelle Version ersetzen. Deine Einstellungen bleiben erhalten.","Это может заменить текущую версию. Ваши настройки будут сохранены.","这可能会替换当前版本。您的设置将被保留。","現在のバージョンが置き換えられる場合があります。設定は保持されます。"}},
+        {"Could not enable Start with Windows",{"Could not enable Start with Windows","Impossible d’activer le démarrage avec Windows","No se pudo activar el inicio con Windows","Autostart mit Windows konnte nicht aktiviert werden","Не удалось включить запуск с Windows","无法启用 Windows 启动","Windows起動時の実行を有効にできませんでした"}},
+        {"Could not disable Start with Windows",{"Could not disable Start with Windows","Impossible de désactiver le démarrage avec Windows","No se pudo desactivar el inicio con Windows","Autostart mit Windows konnte nicht deaktiviert werden","Не удалось отключить запуск с Windows","无法禁用 Windows 启动","Windows起動時の実行を無効にできませんでした"}},
+        {"GTA RichP will start when you sign in to Windows.",{"GTA RichP will start when you sign in to Windows.","GTA RichP démarrera lorsque vous ouvrirez votre session Windows.","GTA RichP se iniciará al iniciar sesión en Windows.","GTA RichP wird beim Anmelden bei Windows gestartet.","GTA RichP будет запускаться при входе в Windows.","登录 Windows 时将启动 GTA RichP。","Windowsへのサインイン時にGTA RichPが起動します。"}},
+        {"GTA RichP will no longer start automatically with Windows.",{"GTA RichP will no longer start automatically with Windows.","GTA RichP ne démarrera plus automatiquement avec Windows.","GTA RichP ya no se iniciará automáticamente con Windows.","GTA RichP wird nicht mehr automatisch mit Windows gestartet.","GTA RichP больше не будет запускаться вместе с Windows.","GTA RichP 将不再随 Windows 自动启动。","GTA RichPはWindows起動時に自動実行されなくなります。"}},
+        {"Refresh logs",{"Refresh logs","Actualiser les journaux","Actualizar registros","Protokolle aktualisieren","Обновить журналы","刷新日志","ログを更新"}},
+        {"No backend events have been recorded yet.",{"No backend events have been recorded yet.","Aucun événement du service n’a encore été enregistré.","Todavía no se han registrado eventos del servicio.","Es wurden noch keine Backend-Ereignisse aufgezeichnet.","События фоновой службы ещё не записывались.","尚未记录后台服务事件。","バックエンドイベントはまだ記録されていません。"}},
+        {"Select an older version",{"Select an older version","Sélectionner une ancienne version","Seleccionar una versión anterior","Ältere Version auswählen","Выберите предыдущую версию","选择旧版本","以前のバージョンを選択"}},
+        {"Load versions",{"Load versions","Charger les versions","Cargar versiones","Versionen laden","Загрузить версии","加载版本","バージョンを読み込む"}},
+        {"Install selected version",{"Install selected version","Installer la version sélectionnée","Instalar la versión seleccionada","Ausgewählte Version installieren","Установить выбранную версию","安装所选版本","選択したバージョンをインストール"}},
+        {"No downloadable releases are available.",{"No downloadable releases are available.","Aucune version téléchargeable n’est disponible.","No hay versiones descargables disponibles.","Keine herunterladbaren Versionen verfügbar.","Нет доступных версий для загрузки.","没有可下载的发行版本。","ダウンロード可能なリリースはありません。"}},
+        {"Select a release, then choose Install.",{"Select a release, then choose Install.","Sélectionnez une version, puis cliquez sur Installer.","Selecciona una versión y después elige Instalar.","Wähle eine Version und anschließend Installieren.","Выберите выпуск, затем нажмите «Установить».","选择一个版本，然后点击安装。","リリースを選択し、インストールを選んでください。"}},
+        {"Main Discord image asset",{"Main Discord image asset","Image principale Discord","Imagen principal de Discord","Discord-Hauptbild","Основное изображение Discord","Discord 主图片","Discordメイン画像"}},
+        {"Select or enter an asset key",{"Select or enter an asset key","Sélectionnez ou saisissez une clé d’image","Selecciona o introduce una clave de imagen","Bildschlüssel auswählen oder eingeben","Выберите или введите ключ изображения","选择或输入图片资源键","アセットキーを選択または入力"}},
+        {"Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image.",{"Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image.","Choisissez une image téléversée sur Discord ou saisissez sa clé. Laissez vide pour utiliser l’image GTA VI par défaut.","Elige una imagen subida a Discord o introduce su clave. Déjalo vacío para usar la imagen predeterminada de GTA VI.","Wähle ein auf Discord hochgeladenes Bild oder gib den Bildschlüssel ein. Leer lassen, um das GTA-VI-Standardbild zu verwenden.","Выберите загруженное в Discord изображение или введите его ключ. Оставьте пустым, чтобы использовать изображение GTA VI по умолчанию.","选择已上传到 Discord 的图片或手动输入资源键。留空则使用默认 GTA VI 图片。","Discordにアップロードした画像を選択するか、キーを入力してください。空欄の場合はGTA VIの既定画像を使用します。"}},
+        {"Small Discord image asset (optional)",{"Small Discord image asset (optional)","Petite image Discord (facultative)","Imagen pequeña de Discord (opcional)","Kleines Discord-Bild (optional)","Маленькое изображение Discord (необязательно)","Discord 小图片（可选）","Discordの小さい画像（任意）"}},
+        {"Select or enter a key; empty hides the image",{"Select or enter a key; empty hides the image","Sélectionnez ou saisissez une clé ; vide pour masquer l’image","Selecciona o introduce una clave; vacío oculta la imagen","Schlüssel auswählen oder eingeben; leer blendet das Bild aus","Выберите или введите ключ; пустое значение скрывает изображение","选择或输入资源键；留空则隐藏图片","キーを選択または入力してください。空欄の場合は画像を非表示にします"}},
+        {"Optional secondary image shown in the lower-right corner of your Discord activity.",{"Optional secondary image shown in the lower-right corner of your Discord activity.","Image secondaire facultative affichée en bas à droite de votre activité Discord.","Imagen secundaria opcional que aparece en la esquina inferior derecha de tu actividad de Discord.","Optionales Zweitbild unten rechts in deiner Discord-Aktivität.","Дополнительное изображение в правом нижнем углу активности Discord.","显示在 Discord 活动右下角的可选辅助图片。","Discordアクティビティの右下に表示する任意のサブ画像です。"}},
+        {"Refresh Discord assets",{"Refresh Discord assets","Actualiser les images Discord","Actualizar imágenes de Discord","Discord-Bilder aktualisieren","Обновить изображения Discord","刷新 Discord 图片","Discordアセットを更新"}},
+        {"Refresh to load images uploaded to your Discord application.",{"Refresh to load images uploaded to your Discord application.","Actualisez pour charger les images téléversées dans votre application Discord.","Actualiza para cargar las imágenes subidas a tu aplicación de Discord.","Aktualisieren, um Bilder zu laden, die in deine Discord-Anwendung hochgeladen wurden.","Обновите список, чтобы загрузить изображения, добавленные в приложение Discord.","刷新以加载上传到 Discord 应用的图片。","更新してDiscordアプリにアップロードした画像を読み込みます。"}},
+        {"Main image hover text (optional)",{"Main image hover text (optional)","Texte au survol de l’image principale (facultatif)","Texto al pasar el cursor sobre la imagen principal (opcional)","Tooltip für das Hauptbild (optional)","Текст при наведении на основное изображение (необязательно)","主图片悬停提示文字（可选）","メイン画像のホバーテキスト（任意）"}},
+        {"Small image hover text (optional)",{"Small image hover text (optional)","Texte au survol de la petite image (facultatif)","Texto al pasar el cursor sobre la imagen pequeña (opcional)","Tooltip für das kleine Bild (optional)","Текст при наведении на маленькое изображение (необязательно)","小图片悬停提示文字（可选）","小さい画像のホバーテキスト（任意）"}},
+        {"Default: Grand Theft Auto VI",{"Default: Grand Theft Auto VI","Par défaut : Grand Theft Auto VI","Predeterminado: Grand Theft Auto VI","Standard: Grand Theft Auto VI","По умолчанию: Grand Theft Auto VI","默认：Grand Theft Auto VI","既定：Grand Theft Auto VI"}},
+        {"These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title.",{"These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title.","Ces textes s’affichent au survol de chaque image dans Discord. Laissez un champ vide pour utiliser le titre du jeu par défaut.","Estos textos aparecen al pasar el cursor sobre cada imagen en Discord. Deja un campo vacío para usar el título predeterminado del juego.","Diese Texte erscheinen, wenn jemand in Discord mit der Maus über ein Bild fährt. Leer lassen, um den Standard-Spieltitel zu verwenden.","Эти сообщения отображаются при наведении на изображения в Discord. Оставьте поле пустым, чтобы использовать название игры по умолчанию.","这些文字会在鼠标悬停于 Discord 图片上时显示。留空则使用默认游戏名称。","Discordで画像にカーソルを合わせると表示されます。空欄の場合は既定のゲーム名を使用します。"}},
+        {"Loading Discord application assets...",{"Loading Discord application assets...","Chargement des images de l’application Discord...","Cargando imágenes de la aplicación de Discord...","Discord-Anwendungsbilder werden geladen...","Загрузка изображений приложения Discord...","正在加载 Discord 应用图片...","Discordアプリのアセットを読み込んでいます..."}},
+        {"No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported.",{"No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported.","Aucune image téléversée trouvée. Ajoutez des images dans le portail développeur Discord, puis actualisez. La saisie manuelle reste possible.","No se encontraron imágenes. Sube imágenes en el Portal de Desarrolladores de Discord y actualiza; también puedes introducir claves manualmente.","Keine hochgeladenen Bilder gefunden. Lade Bilder im Discord Developer Portal hoch und aktualisiere. Manuelle Schlüssel sind weiterhin möglich.","Загруженные изображения не найдены. Добавьте их в Discord Developer Portal и обновите список. Можно также ввести ключ вручную.","未找到已上传的图片。请在 Discord 开发者门户上传图片后刷新；仍可手动输入资源键。","アップロード済み画像がありません。Discord Developer Portalで画像をアップロードして更新してください。キーの手入力も可能です。"}},
+        {"Loaded %1 Discord image asset(s).",{"Loaded %1 Discord image asset(s).","%1 image(s) Discord chargée(s).","Se cargaron %1 imágenes de Discord.","%1 Discord-Bild(er) geladen.","Загружено изображений Discord: %1.","已加载 %1 个 Discord 图片资源。","Discordアセットを%1件読み込みました。"}},
+        {"Image asset keys must be 256 characters or fewer.",{"Image asset keys must be 256 characters or fewer.","Les clés d’image ne doivent pas dépasser 256 caractères.","Las claves de imagen no pueden superar los 256 caracteres.","Bildschlüssel dürfen höchstens 256 Zeichen lang sein.","Ключи изображений должны содержать не более 256 символов.","图片资源键不得超过 256 个字符。","アセットキーは256文字以内にしてください。"}},
+        {"Image hover text must be 128 characters or fewer.",{"Image hover text must be 128 characters or fewer.","Le texte au survol ne doit pas dépasser 128 caractères.","El texto al pasar el cursor no puede superar los 128 caracteres.","Tooltip-Text darf höchstens 128 Zeichen lang sein.","Текст при наведении должен содержать не более 128 символов.","悬停提示文字不得超过 128 个字符。","ホバーテキストは128文字以内にしてください。"}},
+        {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}}
+
     };
     const int index = qBound(0, language, 6);
     return words.contains(source) ? words.value(source).value(index, source) : source;
+}
+QString translatedNote(int language, const QString &source) {
+    static const QHash<QString, QStringList> notes = {
+        {"v0.5.0  ·  Custom Rich Presence and application reliability", {"v0.5.0  ·  Custom Rich Presence and application reliability", "v0.5.0  ·  Présence personnalisée et fiabilité de l’application", "v0.5.0  ·  Presencia personalizada y fiabilidad de la aplicación", "v0.5.0  ·  Benutzerdefinierte Präsenz und Zuverlässigkeit", "v0.5.0  ·  Настраиваемый статус и надёжность приложения", "v0.5.0  ·  自定义 Rich Presence 与应用可靠性", "v0.5.0  ·  カスタムRich Presenceとアプリの信頼性"}},
+        {"Across the v0.5.0 Beta development cycle, the application grew from the Custom Presence interface foundations into a complete editor. Details and State can be customised and applied to Discord live; values persist across restarts and can be saved in named profiles. Users can create, load, overwrite and delete profiles. Main and optional small Discord images can be selected from uploaded application assets or entered manually, with custom hover text and a live preview that renders the actual images. Image settings are saved with profiles and changes apply without restarting. The release also adds seven-language localisation across the Custom Presence experience, consolidated Patch Notes, a dedicated Logs page with backend diagnostics, faster startup and release checks, and interface refinements. Reliability work includes safer settings/profile handling, input validation and reset-to-defaults, prompt pause/resume with Discord activity cleared while paused, preserved default presence and timestamps, improved Stable/Beta channel handling, newest-first semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer updater installation/rollback. Beta builds also integrated tested Stable maintenance fixes and regression coverage. RC.2 adds a master switch for Custom Presence: disabling customisation restores the original default Discord activity while retaining saved custom values. Restore Defaults also repairs the canonical main image. Final tests cover main-only, no-image and dual-image configurations. The Windows application is now named GTA-RichP.exe, with automatic migration from the previous executable name.", {"Across the v0.5.0 Beta development cycle, the application grew from the Custom Presence interface foundations into a complete editor. Details and State can be customised and applied to Discord live; values persist across restarts and can be saved in named profiles. Users can create, load, overwrite and delete profiles. Main and optional small Discord images can be selected from uploaded application assets or entered manually, with custom hover text and a live preview that renders the actual images. Image settings are saved with profiles and changes apply without restarting. The release also adds seven-language localisation across the Custom Presence experience, consolidated Patch Notes, a dedicated Logs page with backend diagnostics, faster startup and release checks, and interface refinements. Reliability work includes safer settings/profile handling, input validation and reset-to-defaults, prompt pause/resume with Discord activity cleared while paused, preserved default presence and timestamps, improved Stable/Beta channel handling, newest-first semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer updater installation/rollback. Beta builds also integrated tested Stable maintenance fixes and regression coverage. RC.2 adds a master switch for Custom Presence: disabling customisation restores the original default Discord activity while retaining saved custom values. Restore Defaults also repairs the canonical main image. Final tests cover main-only, no-image and dual-image configurations. The Windows application is now named GTA-RichP.exe, with automatic migration from the previous executable name.", "Le cycle Beta de v0.5.0 transforme les bases de la présence personnalisée en éditeur complet : détails et état modifiables et appliqués en direct à Discord, paramètres persistants et profils nommés pouvant être créés, chargés, remplacés et supprimés. Choix d’une image principale et d’une petite image facultative parmi les ressources Discord ou saisie manuelle, textes au survol personnalisés et aperçu des images réelles. Ajout de la localisation en sept langues, de notes de version regroupées, d’une page Journaux avec diagnostics, d’un démarrage et de vérifications plus rapides et d’améliorations de l’interface. Fiabilité renforcée : validation et réinitialisation, pause rapide effaçant l’activité Discord, conservation de la présence par défaut, des horodatages, des paramètres et des profils, meilleure gestion des canaux Stable/Beta, tri sémantique des versions, filtrage des versions prises en charge, téléchargements vérifiés par SHA-256 et installation avec récupération. Les versions Beta intègrent aussi des correctifs Stable testés et des tests de régression. RC.2 ajoute un interrupteur général pour la personnalisation : sa désactivation rétablit l’activité Discord par défaut tout en conservant les réglages personnalisés. Réinitialiser les valeurs restaure aussi l’image principale canonique. Les tests couvrent les configurations avec image principale seule, sans image et avec deux images. L’exécutable devient GTA-RichP.exe, avec migration automatique depuis l’ancien nom.", "El ciclo Beta de v0.5.0 convierte los fundamentos de Presencia personalizada en un editor completo: detalles y estado editables y aplicables a Discord en directo, ajustes persistentes y perfiles con nombre que se pueden crear, cargar, sobrescribir y eliminar. Permite elegir una imagen principal y otra pequeña opcional entre los recursos de Discord o introducirlas manualmente, con textos personalizados y vista previa de las imágenes reales. Añade localización en siete idiomas, notas de versión consolidadas, una página de registros con diagnósticos, inicio y comprobaciones más rápidos y mejoras de interfaz. Refuerza la fiabilidad con validación y restablecimiento, pausa rápida que elimina la actividad de Discord, conservación de la presencia predeterminada, marcas de tiempo, ajustes y perfiles, mejor gestión de canales Stable/Beta, orden semántico de versiones, filtrado de versiones compatibles, descargas verificadas con SHA-256 e instalación con recuperación. Beta también integra correcciones Stable probadas y pruebas de regresión. RC.2 añade un interruptor general: al desactivarlo se restaura la actividad predeterminada de Discord y se conservan los valores personalizados. Restablecer los valores también repara la imagen principal. Las pruebas cubren configuraciones con solo imagen principal, sin imágenes y con ambas imágenes. El ejecutable ahora se llama GTA-RichP.exe y migra automáticamente desde el nombre anterior.", "Der v0.5.0-Beta-Zyklus entwickelt die Grundlagen der benutzerdefinierten Präsenz zu einem vollständigen Editor: Details und Status lassen sich live an Discord übertragen, Einstellungen bleiben erhalten und benannte Profile können erstellt, geladen, überschrieben und gelöscht werden. Haupt- und optionale kleine Discord-Bilder lassen sich aus Assets auswählen oder manuell eingeben, mit eigenen Hover-Texten und einer Vorschau der tatsächlichen Bilder. Ergänzt wurden sieben Sprachen, zusammengefasste Versionshinweise, eine Logs-Seite mit Diagnosen, schnellerer Start und Update-Prüfungen sowie UI-Verbesserungen. Zuverlässigkeitsarbeit umfasst Validierung und Zurücksetzen, schnelles Pausieren mit Entfernen der Discord-Aktivität, Erhalt von Standardpräsenz, Zeitstempeln, Einstellungen und Profilen, bessere Stable-/Beta-Kanäle, semantische Versionssortierung, Filter unterstützter Releases, SHA-256-verifizierte Downloads und sicherere Installation mit Wiederherstellung. Beta enthält außerdem getestete Stable-Korrekturen und Regressionstests. RC.2 ergänzt einen Hauptschalter: Bei Deaktivierung wird die Discord-Standardaktivität wiederhergestellt, während benutzerdefinierte Werte erhalten bleiben. Das Zurücksetzen stellt auch das Hauptbild wieder her. Tests decken Hauptbild allein, keine Bilder und beide Bilder ab. Die Anwendung heißt jetzt GTA-RichP.exe und migriert automatisch vom bisherigen Dateinamen.", "В цикле Beta v0.5.0 основы пользовательского статуса превратились в полноценный редактор: подробности и состояние можно менять и применять в Discord в реальном времени, настройки сохраняются, а именованные профили можно создавать, загружать, перезаписывать и удалять. Основное и дополнительное малое изображения Discord выбираются из ресурсов или вводятся вручную; доступны собственные подсказки и предпросмотр изображений. Добавлены семь языков, объединённые примечания, страница журналов с диагностикой, ускоренный запуск и проверка обновлений, улучшения интерфейса. Надёжность улучшена проверкой данных и сбросом настроек, быстрой паузой с очисткой активности Discord, сохранением стандартного статуса, временных меток, настроек и профилей, улучшенной работой каналов Stable/Beta, семантической сортировкой версий, фильтрацией поддерживаемых выпусков, SHA-256 проверкой загрузок и безопасной установкой с восстановлением. В Beta также включены проверенные исправления Stable и регрессионные тесты. В RC.2 добавлен главный переключатель: при отключении возвращается стандартная активность Discord, а пользовательские значения сохраняются. Сброс также восстанавливает основное изображение. Тесты охватывают режимы с основным изображением, без изображений и с двумя изображениями. Файл приложения теперь называется GTA-RichP.exe; переход со старого имени выполняется автоматически.", "在 v0.5.0 Beta 开发周期中，自定义状态界面基础功能发展为完整编辑器：详情和状态可实时应用到 Discord，设置会持久保存，命名配置文件支持创建、加载、覆盖和删除。Discord 主图和可选小图可从资源中选择或手动输入，支持自定义悬停提示和实际图片预览。新增七种语言、整合版更新说明、后台诊断日志页、更快的启动和更新检查，以及界面优化。可靠性改进包括输入验证和恢复默认值、暂停时快速清除 Discord 活动、保留默认状态、时间戳、用户设置和配置文件、改进 Stable/Beta 通道处理、语义版本排序、过滤受支持版本、SHA-256 下载验证及更安全的安装和恢复。Beta 还整合了经过测试的 Stable 修复并增加回归测试。RC.2 新增自定义状态总开关：关闭后恢复 Discord 默认活动，同时保留自定义设置。恢复默认值也会修复标准主图。测试覆盖仅主图、无图片和双图片配置。Windows 程序现命名为 GTA-RichP.exe，并会从旧文件名自动迁移。", "v0.5.0のBeta開発期間を通じて、カスタムプレゼンスの基礎UIは完全なエディターへ進化しました。詳細とステータスをDiscordへリアルタイムに適用でき、設定は保持され、名前付きプロファイルの作成・読み込み・上書き・削除に対応します。Discordのメイン画像と任意の小画像はアセットから選択または手動入力でき、カスタムホバーテキストと実画像のプレビューも利用できます。7言語対応、統合Patch Notes、診断ログページ、起動と更新確認の高速化、UI改善も追加。入力検証と既定値へのリセット、一時停止時のDiscordアクティビティ消去、既定プレゼンス・タイムスタンプ・設定・プロファイルの保持、Stable/Beta処理の改善、セマンティックなバージョン順序、対応リリースの絞り込み、SHA-256検証、安全な更新と復旧も含まれます。Betaにはテスト済みStable修正と回帰テストも統合されました。RC.2ではカスタマイズ全体のスイッチを追加し、無効にすると保存済みの設定を保持したままDiscordの既定アクティビティに戻ります。既定値へのリセットではメイン画像も復元します。メイン画像のみ、画像なし、2画像の構成をテストしました。実行ファイル名はGTA-RichP.exeとなり、旧名から自動移行します。"}}
+    };
+    const int index = qBound(0, language, 6);
+    return notes.contains(source) ? notes.value(source).value(index, source) : source;
 }
 QLabel *label(const QString &text, const QString &style = {}) {
     auto *w = new QLabel(text); w->setStyleSheet(style); w->setWordWrap(true); return w;
@@ -92,6 +187,7 @@ class Window final : public QMainWindow {
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
+    QPlainTextEdit *logView{};
     QSystemTrayIcon *tray{};
     QTimer pollTimer;
     int language = 0;
@@ -103,8 +199,8 @@ class Window final : public QMainWindow {
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
-        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes());
-        const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
+        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes()); pages->addWidget(makeLogs());
+        const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
@@ -113,7 +209,7 @@ class Window final : public QMainWindow {
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
         socket.connectToHost(QHostAddress::LocalHost, 39142);
-        if (!socket.waitForConnected(1000)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
+        if (!socket.waitForConnected(250)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
@@ -128,7 +224,7 @@ class Window final : public QMainWindow {
             if (socket.bytesAvailable() > maxResponseBytes) {
                 return QJsonObject{{"ok",false},{"error","The background service response exceeded the maximum allowed size."}};
             }
-            const qint64 remaining = 10000 - responseTimer.elapsed();
+            const qint64 remaining = 2500 - responseTimer.elapsed();
             if (remaining <= 0 || !socket.waitForReadyRead(static_cast<int>(remaining))) {
                 return QJsonObject{{"ok",false},{"error","The GTA RP background service did not return a complete response. Please try again."}};
             }
@@ -150,7 +246,7 @@ class Window final : public QMainWindow {
         if (request("get_state").value("ok").toBool()) return true;
         const QString backend = QDir(QCoreApplication::applicationDirPath()).filePath("gta-rp-backend.exe");
         if (!QFileInfo::exists(backend)) {
-            QMessageBox::critical(this,"GTA RP by Sam","The backend file gta-rp-backend.exe is missing.");
+            QMessageBox::critical(this,"GTA RichP",text("The backend file gta-rp-backend.exe is missing."));
             return false;
         }
         backendStarted = QProcess::startDetached(backend,{"--backend-service"},QCoreApplication::applicationDirPath());
@@ -159,7 +255,7 @@ class Window final : public QMainWindow {
             QThread::msleep(100);
             if (request("get_state").value("ok").toBool()) return true;
         }
-        QMessageBox::critical(this,"GTA RP by Sam","The background service could not be started.");
+        QMessageBox::critical(this,"GTA RichP",text("The background service could not be started."));
         return false;
     }
     void applyState() {
@@ -174,7 +270,11 @@ class Window final : public QMainWindow {
         if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
         if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
-        if (presenceToggle) presenceToggle->setText(enabled ? text("Pause presence") : text("Resume presence"));
+        if (presenceToggle) {
+            presenceToggle->setText(enabled ? text("Pause presence") : text("PAUSED"));
+            presenceToggle->setStyleSheet(enabled ? QString() :
+                "QPushButton{background:#7F2632;color:#FFFFFF;border:1px solid #E05B68;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:1px;} QPushButton:hover{background:#96313E;border-color:#FF8795;}");
+        }
         if (startupCheck && startupCheck->isChecked()!=s.value("start_with_windows").toBool()) {
             startupCheck->blockSignals(true); startupCheck->setChecked(s.value("start_with_windows").toBool()); startupCheck->blockSignals(false);
         }
@@ -202,8 +302,8 @@ class Window final : public QMainWindow {
         auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
         auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
         heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
-        hl->addWidget(label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"));
-        hl->addWidget(label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;")); root->addWidget(hero);
+        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"); callout->setAlignment(Qt::AlignCenter); hl->addWidget(callout);
+        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); hl->addWidget(heroHint); root->addWidget(hero);
         auto *row=new QHBoxLayout; row->setSpacing(16);
         auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
         gl->addWidget(label(text("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
@@ -218,7 +318,7 @@ class Window final : public QMainWindow {
         auto *copy=new QVBoxLayout; copy->addWidget(label("PRESENCE CONTROL","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         copy->addWidget(label("Your Discord status is ready when the game launches.","font-size:12px;color:#B4C4C9;"));
         bl->addLayout(copy); bl->addStretch(); presenceBadge=new QLabel(text("Presence enabled")); presenceBadge->setObjectName("livePill"); bl->addWidget(presenceBadge);
-        root->addWidget(bottom); root->addStretch(); root->addWidget(label("GTA RP BY SAM     •     STANDALONE COMPANION","font-size:9px;color:#607780;letter-spacing:1.2px;"));
+        root->addWidget(bottom); root->addStretch(); root->addWidget(label("GTA RICHP     •     STANDALONE COMPANION","font-size:9px;color:#607780;letter-spacing:1.2px;"));
         return page;
     }
     QWidget *makePresence() {
@@ -235,12 +335,227 @@ class Window final : public QMainWindow {
         auto *desc=new QVBoxLayout; desc->addWidget(label("Presence status","font-size:14px;font-weight:600;color:#F2F7F8;"));
         desc->addWidget(label("Pause or resume the Discord activity display.","font-size:12px;color:#8FA4AD;"));
         cl->addLayout(desc); cl->addStretch(); presenceToggle=action(text("Pause presence"),true); cl->addWidget(presenceToggle);
-        connect(presenceToggle,&QPushButton::clicked,this,[this]{auto r=request("toggle_presence");if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());applyState();});
+        connect(presenceToggle,&QPushButton::clicked,this,[this]{
+            const bool wasEnabled=request("get_state").value("data").toObject().value("presence_enabled").toBool(true);
+            auto r=request("toggle_presence");
+            if(!r.value("ok").toBool()){QMessageBox::warning(this,"GTA RichP",r.value("error").toString());return;}
+            if(wasEnabled) {
+                presenceToggle->setStyleSheet("QPushButton{background:#E34B5B;color:#FFFFFF;border:1px solid #FF9AA5;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:1px;}");
+                QTimer::singleShot(220,this,[this]{applyState();});
+            } else applyState();
+        });
         l->addWidget(controls); l->addStretch(); return page;
+    }
+    QWidget *makeCustomPresence() {
+        auto *page=new QWidget;
+        auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28);
+        root->setSpacing(14);
+        root->addWidget(label(text("BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("Custom Rich Presence"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label(text("Customise the Details and State shown in your Discord Rich Presence."),"font-size:13px;color:#8FA4AD;"));
+        auto *scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setStyleSheet("QScrollArea { background:transparent; border:0; } QScrollArea > QWidget > QWidget { background:transparent; }");
+        auto *content=new QWidget; auto *layout=new QVBoxLayout(content);
+        layout->setContentsMargins(0,4,8,4); layout->setSpacing(14);
+        auto *textCard=card(); auto *textLayout=new QVBoxLayout(textCard);
+        textLayout->setContentsMargins(20,18,20,18); textLayout->setSpacing(10);
+        const auto initial=request("get_state").value("data").toObject();
+        auto *customizationToggle=new QCheckBox(text("Enable Custom Presence customisation"));
+        customizationToggle->setStyleSheet("color:#F2F7F8;font-size:13px;font-weight:650;");
+        customizationToggle->setChecked(initial.value("custom_presence_enabled").toBool(true));
+        textLayout->addWidget(customizationToggle);
+        textLayout->addWidget(label(text("When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images."),"font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label(text("TEXT CONTENT"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        textLayout->addWidget(label(text("Details"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
+        textLayout->addWidget(label(text("State"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *state=new QLineEdit; state->setPlaceholderText(text("Enter your Discord activity state")); state->setMaxLength(128); textLayout->addWidget(state);
+        textLayout->addWidget(label(text("Main Discord image asset"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); textLayout->addWidget(largeImageKey);
+        textLayout->addWidget(label(text("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image."),"font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label(text("Small Discord image asset (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); textLayout->addWidget(smallImageKey);
+        textLayout->addWidget(label(text("Optional secondary image shown in the lower-right corner of your Discord activity."),"font-size:11px;color:#8298A1;"));
+        auto *assetControls=new QHBoxLayout; auto *refreshAssets=action(text("Refresh Discord assets")); auto *assetStatus=label(text("Refresh to load images uploaded to your Discord application."),"font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); textLayout->addLayout(assetControls);
+        textLayout->addWidget(label(text("Main image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageText=new QLineEdit; largeImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); largeImageText->setMaxLength(128); textLayout->addWidget(largeImageText);
+        textLayout->addWidget(label(text("Small image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageText=new QLineEdit; smallImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); smallImageText->setMaxLength(128); textLayout->addWidget(smallImageText);
+        textLayout->addWidget(label(text("These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title."),"font-size:11px;color:#8298A1;"));
+        details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
+        state->setText(initial.value("state").toString("Exploring Leonida"));
+        largeImageKey->setEditText(initial.value("large_image_key").toString("gta6"));
+        smallImageKey->setEditText(initial.value("small_image_key").toString());
+        largeImageText->setText(initial.value("large_image_text").toString());
+        smallImageText->setText(initial.value("small_image_text").toString());
+        auto *presenceActions=new QHBoxLayout;
+        auto *applyPresence=action(text("Apply to Discord"),true);
+        auto *resetPresence=action(text("Reset to defaults"));
+        auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
+        presenceActions->addWidget(applyPresence); presenceActions->addWidget(resetPresence); presenceActions->addStretch();
+        textLayout->addLayout(presenceActions); textLayout->addWidget(presenceStatus);
+        connect(customizationToggle,&QCheckBox::toggled,this,[this,customizationToggle,presenceStatus](bool enabled){
+            const auto response=request("set_custom_presence_enabled",enabled);
+            if(!response.value("ok").toBool()) {
+                customizationToggle->blockSignals(true);
+                customizationToggle->setChecked(!enabled);
+                customizationToggle->blockSignals(false);
+                presenceStatus->setText(response.value("error").toString());
+                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
+                return;
+            }
+            presenceStatus->setText(text(enabled ? "Custom Presence customisation is enabled." : "Original default Discord activity restored."));
+            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+        });
+        connect(resetPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus]{
+            if(QMessageBox::question(this,text("Reset to defaults"),text("Reset custom presence to the application defaults?"))!=QMessageBox::Yes)return;
+            const auto response=request("reset_custom_presence");
+            if(!response.value("ok").toBool()){presenceStatus->setText(response.value("error").toString());presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            const auto values=response.value("data").toObject();
+            details->setText(values.value("details").toString()); state->setText(values.value("state").toString());
+            largeImageKey->setEditText(values.value("large_image_key").toString()); smallImageKey->setEditText(values.value("small_image_key").toString());
+            largeImageText->setText(values.value("large_image_text").toString()); smallImageText->setText(values.value("small_image_text").toString());
+            presenceStatus->setText(text("Custom presence has been reset to the application defaults."));
+            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+        });
+        connect(refreshAssets,&QPushButton::clicked,this,[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
+            refreshAssets->setEnabled(false); assetStatus->setText(text("Loading Discord application assets..."));
+            const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
+            if(!response.value("ok").toBool()) { assetStatus->setText(response.value("error").toString()); return; }
+            const QString mainSelection=largeImageKey->currentText(), smallSelection=smallImageKey->currentText();
+            largeImageKey->clear(); smallImageKey->clear();
+            largeImageKey->addItem(""); smallImageKey->addItem("");
+            const auto assets=response.value("data").toObject().value("assets").toArray();
+            for(const auto &entry:assets) {
+                const QString key=entry.toObject().value("name").toString(); if(key.isEmpty()) continue;
+                const QString imageUrl=entry.toObject().value("image_url").toString();
+                largeImageKey->addItem(key,imageUrl); smallImageKey->addItem(key,imageUrl);
+            }
+            largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
+            if(assets.isEmpty()) assetStatus->setText(text("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported."));
+            else assetStatus->setText(text("Loaded %1 Discord image asset(s).").arg(assets.size()));
+        });
+        connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
+            const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->currentText().trimmed(), smallKey=smallImageKey->currentText().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
+            if(d.isEmpty() || st.isEmpty()){presenceStatus->setText(text("Details and State cannot be empty."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            if(d.size()>128 || st.size()>128){presenceStatus->setText(text("Each field must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            if(imageKey.size()>256 || smallKey.size()>256){presenceStatus->setText(text("Image asset keys must be 256 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            if(largeHover.size()>128 || smallHover.size()>128){presenceStatus->setText(text("Image hover text must be 128 characters or fewer."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
+            applyPresence->setEnabled(false); const auto r=request("set_custom_presence",QJsonObject{{"details",d},{"state",st},{"large_image_key",imageKey},{"small_image_key",smallKey},{"large_image_text",largeHover},{"small_image_text",smallHover}}); applyPresence->setEnabled(true);
+            presenceStatus->setText(r.value("ok").toBool()?text("Applied! Discord will refresh on the next presence update."):r.value("error").toString());
+            presenceStatus->setStyleSheet(r.value("ok").toBool()?"font-size:11px;color:#35D6C5;":"font-size:11px;color:#FF8795;");
+        });
+        layout->addWidget(textCard);
+        auto *profiles=card(); auto *pl=new QVBoxLayout(profiles);
+        pl->setContentsMargins(20,18,20,18); pl->setSpacing(9);
+        pl->addWidget(label(text("PROFILES"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        auto *profileRow=new QHBoxLayout; auto *profileCombo=new QComboBox; profileCombo->setMinimumWidth(220);
+        auto *load=action(text("Load profile"),true); auto *save=action(text("Save profile")); auto *remove=action(text("Delete profile"));
+        profileRow->addWidget(profileCombo,1); profileRow->addWidget(load); profileRow->addWidget(save); profileRow->addWidget(remove); pl->addLayout(profileRow);
+        auto *profileStatus=label(text("Profiles are saved locally and remain available after restarting the app."),"font-size:11px;color:#8298A1;"); pl->addWidget(profileStatus);
+        auto refreshProfiles=[this,profileCombo]{
+            const auto response=request("get_profiles"); profileCombo->clear();
+            if(!response.value("ok").toBool()) return;
+            const auto values=response.value("data").toObject().value("profiles").toArray();
+            for(const auto &item:values) profileCombo->addItem(item.toObject().value("name").toString());
+        };
+        refreshProfiles();
+        connect(save,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,profileCombo,profileStatus,refreshProfiles]{
+            bool accepted=false; const QString name=QInputDialog::getText(this,text("Save profile"),text("Profile name"),QLineEdit::Normal,profileCombo->currentText(),&accepted).trimmed();
+            if(!accepted)return; if(name.isEmpty()){profileStatus->setText(text("Profile name cannot be empty."));return;}
+            const auto r=request("save_profile",QJsonObject{{"name",name},{"details",details->text().trimmed()},{"state",state->text().trimmed()},{"large_image_key",largeImageKey->currentText().trimmed()},{"small_image_key",smallImageKey->currentText().trimmed()},{"large_image_text",largeImageText->text().trimmed()},{"small_image_text",smallImageText->text().trimmed()}});
+            profileStatus->setText(r.value("ok").toBool()?text("Profile saved."):r.value("error").toString()); if(r.value("ok").toBool())refreshProfiles();
+        });
+        connect(load,&QPushButton::clicked,this,[this,profileCombo,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,profileStatus]{
+            if(profileCombo->currentText().isEmpty())return;
+            const auto r=request("load_profile",profileCombo->currentText());
+            if(!r.value("ok").toBool()){profileStatus->setText(r.value("error").toString());return;}
+            const auto d=r.value("data").toObject(); details->setText(d.value("details").toString());state->setText(d.value("state").toString());
+            if(d.contains("large_image_key"))largeImageKey->setEditText(d.value("large_image_key").toString());
+            if(d.contains("small_image_key"))smallImageKey->setEditText(d.value("small_image_key").toString());
+            if(d.contains("large_image_text"))largeImageText->setText(d.value("large_image_text").toString());
+            if(d.contains("small_image_text"))smallImageText->setText(d.value("small_image_text").toString());
+            profileStatus->setText(text("Profile loaded. Apply to Discord to publish these changes."));
+        });
+        connect(remove,&QPushButton::clicked,this,[this,profileCombo,profileStatus,refreshProfiles]{
+            const QString name=profileCombo->currentText(); if(name.isEmpty())return;
+            if(QMessageBox::question(this,text("Delete profile"),text("Delete this saved profile?"))!=QMessageBox::Yes)return;
+            const auto r=request("delete_profile",name); profileStatus->setText(r.value("ok").toBool()?text("Profile deleted."):r.value("error").toString());refreshProfiles();
+        });
+        layout->addWidget(profiles);
+        auto *preview=card(); auto *previewLayout=new QVBoxLayout(preview);
+        previewLayout->setContentsMargins(20,18,20,18); previewLayout->setSpacing(10);
+        previewLayout->addWidget(label(text("LIVE PREVIEW"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        auto *discordCard=new QFrame; discordCard->setStyleSheet("QFrame{background:#1E252D;border:1px solid #303943;border-radius:10px;}");
+        auto *discordLayout=new QHBoxLayout(discordCard); discordLayout->setContentsMargins(14,14,14,14); discordLayout->setSpacing(12);
+        auto *imageColumn=new QVBoxLayout; imageColumn->setContentsMargins(0,0,0,0); imageColumn->setSpacing(5);
+        auto *mainImage=new QFrame; mainImage->setFixedSize(88,88); mainImage->setStyleSheet("QFrame{background:#303B47;border:1px solid #526171;border-radius:9px;}");
+        auto *mainImageLayout=new QVBoxLayout(mainImage); mainImageLayout->setContentsMargins(5,5,5,5);
+        auto *mainImageLabel=label("gta6","font-size:10px;font-weight:700;color:#DCE5ED;"); mainImageLabel->setAlignment(Qt::AlignCenter); mainImageLabel->setWordWrap(true); mainImageLayout->addWidget(mainImageLabel);
+        auto *smallImage=new QFrame; smallImage->setFixedSize(40,40); smallImage->setStyleSheet("QFrame{background:#465361;border:2px solid #1E252D;border-radius:20px;}");
+        auto *smallImageLayout=new QVBoxLayout(smallImage); smallImageLayout->setContentsMargins(3,3,3,3);
+        auto *smallImageLabel=label("","font-size:8px;font-weight:700;color:#FFFFFF;"); smallImageLabel->setAlignment(Qt::AlignCenter); smallImageLabel->setWordWrap(true); smallImageLayout->addWidget(smallImageLabel);
+        imageColumn->addWidget(mainImage); imageColumn->addWidget(smallImage,0,Qt::AlignRight); discordLayout->addLayout(imageColumn);
+        auto *activityColumn=new QVBoxLayout; activityColumn->setSpacing(5);
+        activityColumn->addWidget(label(text("Grand Theft Auto VI"),"font-size:14px;font-weight:700;color:#F2F7F8;"));
+        auto *previewDetails=label(details->text(),"font-size:12px;color:#E1E7EC;");
+        auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;");
+        activityColumn->addWidget(previewDetails); activityColumn->addWidget(previewState); activityColumn->addStretch();
+        discordLayout->addLayout(activityColumn,1); previewLayout->addWidget(discordCard);
+        auto *imageNetwork=new QNetworkAccessManager(this);
+        auto loadPreviewImage=[imageNetwork](QLabel *target,const QString &url,const QString &fallback){
+            target->setProperty("previewImageUrl",url);
+            target->setPixmap(QPixmap());
+            target->setText(fallback);
+            if(url.isEmpty()) return;
+            QNetworkRequest networkRequest{QUrl(url)};
+            auto *reply=imageNetwork->get(networkRequest);
+            QObject::connect(reply,&QNetworkReply::finished,target,[reply,target,url]{
+                const QByteArray data=reply->readAll();
+                const bool current=target->property("previewImageUrl").toString()==url;
+                if(current && reply->error()==QNetworkReply::NoError){
+                    QPixmap pixmap;
+                    if(pixmap.loadFromData(data)){
+                        target->setText(QString());
+                        target->setPixmap(pixmap.scaled(target->size(),Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation));
+                    }
+                }
+                reply->deleteLater();
+            });
+        };
+        auto assetUrlFor=[](QComboBox *combo){
+            const QString selected=combo->currentText().trimmed();
+            for(int i=0;i<combo->count();++i)
+                if(combo->itemText(i)==selected) return combo->itemData(i).toString();
+            return QString();
+        };
+        auto updatePreview=[mainImage,mainImageLabel,smallImage,smallImageLabel,largeImageKey,smallImageKey,largeImageText,smallImageText,loadPreviewImage,assetUrlFor]{
+            const QString mainKey=largeImageKey->currentText().trimmed().isEmpty()?QString("gta6"):largeImageKey->currentText().trimmed();
+            const QString smallKey=smallImageKey->currentText().trimmed();
+            const QString mainTip=largeImageText->text().trimmed().isEmpty()?QString("Grand Theft Auto VI"):largeImageText->text().trimmed();
+            const QString smallTip=smallImageText->text().trimmed().isEmpty()?QString("Grand Theft Auto VI"):smallImageText->text().trimmed();
+            loadPreviewImage(mainImageLabel,assetUrlFor(largeImageKey),mainKey);
+            mainImage->setToolTip(mainTip); mainImageLabel->setToolTip(mainTip);
+            smallImage->setVisible(!smallKey.isEmpty());
+            if(!smallKey.isEmpty()) loadPreviewImage(smallImageLabel,assetUrlFor(smallImageKey),smallKey);
+            else { smallImageLabel->setPixmap(QPixmap()); smallImageLabel->clear(); }
+            smallImage->setToolTip(smallTip); smallImageLabel->setToolTip(smallTip);
+        };
+        connect(details,&QLineEdit::textChanged,previewDetails,&QLabel::setText);
+        connect(state,&QLineEdit::textChanged,previewState,&QLabel::setText);
+        connect(largeImageKey,&QComboBox::currentTextChanged,this,[updatePreview](const QString &){updatePreview();});
+        connect(smallImageKey,&QComboBox::currentTextChanged,this,[updatePreview](const QString &){updatePreview();});
+        connect(largeImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
+        connect(smallImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
+        updatePreview();
+        layout->addWidget(preview); layout->addStretch(); scroll->setWidget(content); root->addWidget(scroll,1);
+        return page;
     }
     QWidget *makeSettings() {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
-        l->addWidget(label("SETTINGS  /  APPLICATION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        l->addWidget(label(text("SETTINGS  /  APPLICATION"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         l->addWidget(label(text("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         auto *c=card(); auto *cl=new QVBoxLayout(c); cl->setContentsMargins(22,20,22,20); cl->setSpacing(16);
         auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
@@ -249,18 +564,25 @@ class Window final : public QMainWindow {
         lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
-        auto *olderVersions=action("Browse older versions"); cl->addWidget(olderVersions,0,Qt::AlignLeft);
+        auto *versionRow=new QHBoxLayout;
+        auto *olderVersions=new QComboBox; olderVersions->setMinimumWidth(280);
+        olderVersions->addItem(text("Select an older version"));
+        auto *refreshVersions=action(text("Load versions"));
+        auto *installVersion=action(text("Install selected version"),true); installVersion->setEnabled(false);
+        versionRow->addWidget(olderVersions,1); versionRow->addWidget(refreshVersions); versionRow->addWidget(installVersion); cl->addLayout(versionRow);
+        auto *versionStatus=label(text("Choose a previous release to install it."),"font-size:11px;color:#8298A1;"); cl->addWidget(versionStatus);
+        auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
         auto *channelRow=new QHBoxLayout;
-        channelRow->addWidget(label("Update channel","font-size:13px;font-weight:600;color:#F2F7F8;"));
+        channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
-            if(!r.value("ok").toBool()) QMessageBox::warning(this,"Update channel",r.value("error").toString());
-            else QMessageBox::information(this,"Update channel",index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected.");
+            if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
+            else QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
         });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
-            auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RP by Sam",r.value("error").toString());
+            auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
             else {language=index; rebuildLanguage();}
         });
         connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){
@@ -268,36 +590,48 @@ class Window final : public QMainWindow {
             if(!r.value("ok").toBool()) {
                 const QString error=r.value("error").toString().isEmpty() ? "Windows could not change the startup setting. No additional error details were returned." : r.value("error").toString();
                 startupCheck->blockSignals(true); startupCheck->setChecked(!enabled); startupCheck->blockSignals(false);
-                QMessageBox::critical(this, enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows", error);
+                QMessageBox::critical(this, text(enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows"), text(error));
             } else {
-                QMessageBox::information(this,"GTA RP by Sam",enabled ? "GTA RP by Sam will start when you sign in to Windows." : "GTA RP by Sam will no longer start automatically with Windows.");
+                QMessageBox::information(this,"GTA RichP",text(enabled ? "GTA RichP will start when you sign in to Windows." : "GTA RichP will no longer start automatically with Windows."));
             }
         });
-        connect(olderVersions,&QPushButton::clicked,this,[this]{
-            auto response=request("list_releases");
-            if(!response.value("ok").toBool()){QMessageBox::warning(this,"Version history",response.value("error").toString());return;}
+        connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,refreshVersions,installVersion,versionStatus,versionTags]{
+            refreshVersions->setEnabled(false); versionStatus->setText(text("Loading available releases..."));
+            const auto response=request("list_releases"); refreshVersions->setEnabled(true);
+            if(!response.value("ok").toBool()){versionStatus->setText(response.value("error").toString());return;}
+            olderVersions->clear(); olderVersions->addItem(text("Select an older version")); versionTags->clear();
             const auto releases=response.value("data").toObject().value("releases").toArray();
-            QStringList choices; QHash<QString,QString> tags;
-            for(const auto &item:releases){const auto r=item.toObject();const QString tag=r.value("tag").toString();
-                const QString name=r.value("name").toString(); const QString label=(name.isEmpty()?tag:name+" ("+tag+")");
-                choices.append(label); tags.insert(label,tag);}
-            if(choices.isEmpty()){QMessageBox::information(this,"Version history","No downloadable releases are available yet.");return;}
-            bool accepted=false; const QString choice=QInputDialog::getItem(this,"Older versions","Choose a release to install:",choices,0,false,&accepted);
-            if(!accepted || !tags.contains(choice)) return;
-            const QString tag=tags.value(choice);
-            if(QMessageBox::question(this,"Install selected version","Install "+tag+"? This may replace your current version. Your settings will be preserved.")!=QMessageBox::Yes)return;
-            auto installed=request("install_version",tag);
-            if(installed.value("ok").toBool()){QMessageBox::information(this,"Version installer",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
-            else QMessageBox::critical(this,"Installation failed",installed.value("error").toString());
+            for(const auto &item:releases){
+                const auto release=item.toObject(); const QString tag=release.value("tag").toString();
+                const QString name=release.value("name").toString();
+                if(tag.isEmpty()) continue;
+                const QString display=name.isEmpty()?tag:name+" ("+tag+")";
+                olderVersions->addItem(display); (*versionTags)[display]=tag;
+            }
+            versionStatus->setText(releases.isEmpty()?text("No downloadable releases are available."):text("Select a release, then choose Install."));
+        });
+        connect(olderVersions,qOverload<int>(&QComboBox::currentIndexChanged),this,[olderVersions,installVersion](int index){
+            installVersion->setEnabled(index>0);
+        });
+        connect(installVersion,&QPushButton::clicked,this,[this,olderVersions,versionStatus,versionTags]{
+            const QString choice=olderVersions->currentText();
+            const QString tag=versionTags->value(choice);
+            if(tag.isEmpty()) return;
+            if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+"? "+text("This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
+            const auto installed=request("install_version",tag);
+            if(installed.value("ok").toBool()){
+                QMessageBox::information(this,text("Version installer"),installed.value("data").toObject().value("message").toString());
+                exiting=true; request("shutdown"); qApp->quit();
+            } else versionStatus->setText(installed.value("error").toString());
         });
         connect(updates,&QPushButton::clicked,this,[this]{
             auto r=request("check_update");
             if(!r.value("ok").toBool()){QMessageBox::warning(this,"Update check failed",r.value("error").toString());return;}
             auto d=r.value("data").toObject();
-            if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RP by Sam","You're already using the latest version.");return;}
+            if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest version.");return;}
             if(QMessageBox::question(this,"Update available","Version "+d.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
                 auto installed=request("install_update");
-                if(installed.value("ok").toBool()){QMessageBox::information(this,"GTA RP by Sam",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"GTA RichP",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
                 else QMessageBox::critical(this,"Update failed",installed.value("error").toString());
             }
         });
@@ -316,6 +650,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.0  ·  Custom Rich Presence and application reliability","Across the v0.5.0 Beta development cycle, the application grew from the Custom Presence interface foundations into a complete editor. Details and State can be customised and applied to Discord live; values persist across restarts and can be saved in named profiles. Users can create, load, overwrite and delete profiles. Main and optional small Discord images can be selected from uploaded application assets or entered manually, with custom hover text and a live preview that renders the actual images. Image settings are saved with profiles and changes apply without restarting. The release also adds seven-language localisation across the Custom Presence experience, consolidated Patch Notes, a dedicated Logs page with backend diagnostics, faster startup and release checks, and interface refinements. Reliability work includes safer settings/profile handling, input validation and reset-to-defaults, prompt pause/resume with Discord activity cleared while paused, preserved default presence and timestamps, improved Stable/Beta channel handling, newest-first semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer updater installation/rollback. Beta builds also integrated tested Stable maintenance fixes and regression coverage. RC.2 adds a master switch for Custom Presence: disabling customisation restores the original default Discord activity while retaining saved custom values. Restore Defaults also repairs the canonical main image. Final tests cover main-only, no-image and dual-image configurations. The Windows application is now named GTA-RichP.exe, with automatic migration from the previous executable name."},
             {"v0.4.8-hotfix2  ·  Stable branding fix confirmed","Final Stable branding correction. The green STABLE badge and standard GTA RP by Sam window title were verified in the Windows portable build. The fix is merged into the main branch on GitHub, and Windows CI now explicitly verifies the Stable/Beta build channel before packaging."},
             {"v0.4.8-hotfix1  ·  Stable branding and patch-note correction","Corrected the Windows Stable build configuration so production builds no longer inherit Beta branding. Stable builds show the green STABLE badge and no [BETA] window-title suffix. Added the missing recent release history to this page."},
             {"v0.4.8  ·  Stable channel identity","Introduced the green STABLE badge for production builds while keeping the purple BETA badge exclusive to Beta builds."},
@@ -340,10 +675,18 @@ class Window final : public QMainWindow {
         for(const auto &entry:notes) {
             auto *c=card(); c->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
             auto *cl=new QVBoxLayout(c); cl->setContentsMargins(20,16,20,16); cl->setSpacing(8);
-            auto *title=label(entry.first,"font-size:13px;font-weight:700;color:#35D6C5;");
-            auto *description=label(entry.second,"font-size:12px;color:#A9BBC1;line-height:1.35;");
+            const QString noteTitle = translatedNote(language, entry.first);
+            const QString noteDescription = translatedNote(language, entry.second);
+            auto *title=new QPushButton(QString::fromUtf8("▸  ")+noteTitle);
+            title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
+            auto *description=label(noteDescription,"font-size:12px;color:#A9BBC1;line-height:1.35;");
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
             description->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
+            description->hide();
+            connect(title,&QPushButton::toggled,this,[this,title,description,entry](bool expanded){
+                title->setText(QString::fromUtf8(expanded?"▾  ":"▸  ")+translatedNote(language, entry.first));
+                description->setVisible(expanded);
+            });
             cl->addWidget(title); cl->addWidget(description);
             items->addWidget(c);
         }
@@ -351,26 +694,44 @@ class Window final : public QMainWindow {
         scroll->setWidget(list); root->addWidget(scroll,1);
         return page;
     }
+    QWidget *makeLogs() {
+        auto *page=new QWidget; auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28); root->setSpacing(14);
+        root->addWidget(label(text("Logs"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label(text("Recent background-service events and diagnostics."),"font-size:13px;color:#8FA4AD;"));
+        auto *refresh=action(text("Refresh logs"),true); root->addWidget(refresh,0,Qt::AlignLeft);
+        logView=new QPlainTextEdit; logView->setReadOnly(true); logView->setMaximumBlockCount(250);
+        logView->setStyleSheet("QPlainTextEdit{background:#101C24;border:1px solid #20343E;border-radius:10px;padding:12px;color:#A9BBC1;font-family:Consolas;font-size:11px;}");
+        root->addWidget(logView,1);
+        connect(refresh,&QPushButton::clicked,this,[this]{
+            const auto response=request("get_logs");
+            if(!response.value("ok").toBool()){logView->setPlainText(response.value("error").toString());return;}
+            QStringList lines; for(const auto &line:response.value("data").toObject().value("lines").toArray()) lines<<line.toString();
+            logView->setPlainText(lines.isEmpty()?text("No backend events have been recorded yet."):lines.join("\n"));
+        });
+        QTimer::singleShot(0,refresh,&QPushButton::click);
+        return page;
+    }
     void setupTray() {
         tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
-        auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RP by Sam"); auto *quit=menu->addAction("Exit");
+        auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RichP"); auto *quit=menu->addAction("Exit");
         connect(open,&QAction::triggered,this,[this]{show();raise();activateWindow();});
         connect(quit,&QAction::triggered,this,[this]{exiting=true;request("shutdown");qApp->quit();});
-        tray->setContextMenu(menu);tray->setToolTip("GTA RP by Sam");tray->show();
+        tray->setContextMenu(menu);tray->setToolTip("GTA RichP");tray->show();
         connect(tray,&QSystemTrayIcon::activated,this,[this](QSystemTrayIcon::ActivationReason reason){if(reason==QSystemTrayIcon::Trigger){show();raise();activateWindow();}});
     }
 protected:
     void closeEvent(QCloseEvent *event) override {
-        if(!exiting && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RP by Sam","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
+        if(!exiting && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
         else event->accept();
     }
 public:
     Window() {
         setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
 #ifdef GTA_RP_BETA
-        setWindowTitle("GTA RP by Sam [BETA]");
+        setWindowTitle("GTA RichP [BETA]");
 #else
-        setWindowTitle("GTA RP by Sam");
+        setWindowTitle("GTA RichP");
 #endif
         resize(1120,760);setMinimumSize(900,650);
         if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
@@ -380,22 +741,24 @@ public:
         auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
-        auto *brandText=new QVBoxLayout;brandText->addWidget(label("GTA RP","font-size:16px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
-        brandText->addWidget(label(QString("BY SAM  /  v%1").arg(QString::fromLatin1(GTA_RP_VERSION)),"font-size:9px;color:#7F969F;letter-spacing:1px;"));
+        auto *brandText=new QVBoxLayout;brandText->setSpacing(0);
+        brandText->addWidget(label("GTA","font-size:15px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
+        brandText->addWidget(label("RichP","font-size:15px;font-weight:800;color:#42E0CE;letter-spacing:1px;"));
+        brandText->addWidget(label(QString("v%1").arg(QString::fromLatin1(GTA_RP_VERSION)),"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
 #ifdef GTA_RP_BETA
-        auto *channelBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(channelBadge,0,Qt::AlignTop);
+        auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
 #else
-        auto *channelBadge=label("STABLE","background:#176B45;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(channelBadge,0,Qt::AlignTop);
+        auto *stableBadge=label("STABLE","background:#176B45;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(stableBadge,0,Qt::AlignTop);
 #endif
         brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
-        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Settings"),text("Patch notes")};
+        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
         st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
-        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());
+        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
@@ -412,6 +775,20 @@ public:
             QPushButton:hover { background:#223B44; border-color:#3D6B70; }
             QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
             QComboBox { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:8px; }
+            QScrollBar:vertical { background:transparent; width:8px; margin:4px 2px; border:0; }
+            QScrollBar::handle:vertical { background:#40545D; min-height:36px; border-radius:4px; }
+            QScrollBar::handle:vertical:hover { background:#71858D; }
+            QScrollBar::handle:vertical:pressed { background:#A8BBC1; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height:0; border:0; background:transparent; }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background:transparent; }
+            QScrollBar:horizontal { background:transparent; height:8px; margin:2px 4px; border:0; }
+            QScrollBar::handle:horizontal { background:#40545D; min-width:36px; border-radius:4px; }
+            QScrollBar::handle:horizontal:hover { background:#71858D; }
+            QScrollBar::handle:horizontal:pressed { background:#A8BBC1; }
+            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width:0; border:0; background:transparent; }
+            QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background:transparent; }
+            QLineEdit { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:9px 10px; }
+            QLineEdit:disabled { color:#8298A1; background:#14232B; border-color:#243942; }
             QCheckBox { spacing:10px; }
             QCheckBox::indicator { width:17px; height:17px; }
         )");
@@ -424,6 +801,6 @@ public:
 };
 
 int main(int argc,char **argv) {
-    QApplication app(argc,argv);app.setApplicationName("GTA RP by Sam");app.setQuitOnLastWindowClosed(false);
+    QApplication app(argc,argv);app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
     Window window;window.show();return app.exec();
 }

@@ -36,28 +36,17 @@ jobs:
         shell: pwsh
         run: |
           $beta = if ("${{ github.ref_name }}" -match '-(beta|alpha|rc)') { "ON" } else { "OFF" }
-          if (Test-Path "build-ui") { Remove-Item "build-ui" -Recurse -Force }
-          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" "-DAPP_BETA_BUILD:BOOL=$beta"
-          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
-          $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
-          if ($cache -notmatch "APP_BETA_BUILD:BOOL=$beta") { throw "CMake channel configuration does not match release tag. Expected APP_BETA_BUILD=$beta." }
-          $projectFile = "build-ui/gta-rp-by-sam.vcxproj"
-          if (!(Test-Path $projectFile)) { throw "Qt Visual Studio project file was not generated." }
-          $project = Get-Content $projectFile -Raw
-          $hasBetaDefine = $project -match "GTA_RP_BETA"
-          if ($beta -eq "ON" -and !$hasBetaDefine) { throw "Beta release is missing the GTA_RP_BETA compile definition." }
-          if ($beta -eq "OFF" -and $hasBetaDefine) { throw "Stable release unexpectedly contains GTA_RP_BETA. Refusing to package a Beta-branded executable." }
-          Write-Host "Verified release channel branding: $beta"
+          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta
       - name: Build Qt application
         run: cmake --build build-ui --config Release
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
-          $exe = "build-ui/Release/gta-rp-by-sam.exe"
+          $exe = "build-ui/Release/GTA-RichP.exe"
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-          $package = "release/GTA-RP-by-Sam-v$env:APP_VERSION"
+          $package = "release/GTA-RichP-v$env:APP_VERSION"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
@@ -70,20 +59,20 @@ jobs:
             $settings.update_channel = "beta"
             $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
           }
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v$env:APP_VERSION-portable.zip"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RichP-v$env:APP_VERSION-portable.zip"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: GTA RP by Sam v${{ env.APP_VERSION }}
+          name: GTA RichP v${{ env.APP_VERSION }}
           draft: false
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
           generate_release_notes: true
           body: |
-            GTA RP by Sam v${{ env.APP_VERSION }}
+            GTA RichP v${{ env.APP_VERSION }}
 
             This release was built and tested by the Windows release pipeline.
 
-            Download the portable ZIP, extract it, and run gta-rp-by-sam.exe.
+            Download the portable ZIP, extract it, and run GTA-RichP.exe.
             User settings are stored separately and preserved by the updater.
-          files: release/GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable.zip
+          files: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip

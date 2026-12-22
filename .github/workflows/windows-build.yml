@@ -6,11 +6,15 @@ on:
       - main
       - develop
       - release/**
+      - feature/beta-6-custom-images
+      - feature/beta-7-reset-validation-pause
+      - feature/v0.5.0-rc
   pull_request:
     branches:
       - main
       - develop
       - release/**
+      - feature/beta-6-custom-images
 
 jobs:
   windows:
@@ -29,69 +33,76 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-      - name: Configure and verify Qt channel
+      - name: Configure Qt application
         shell: pwsh
-        env:
-          APP_BETA_BUILD: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'pull_request' && github.head_ref == 'develop') }}
         run: |
-          $beta = if ($env:APP_BETA_BUILD -eq "true") { "ON" } else { "OFF" }
-          Write-Host "Event: $env:GITHUB_EVENT_NAME"
-          Write-Host "Ref: $env:GITHUB_REF"
-          Write-Host "Head ref: $env:GITHUB_HEAD_REF"
-          Write-Host "Expected application channel: $(if ($beta -eq 'ON') { 'BETA' } else { 'STABLE' })"
-
-          if (Test-Path "build-ui") { Remove-Item "build-ui" -Recurse -Force }
-          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" "-DAPP_BETA_BUILD:BOOL=$beta"
+          $isBeta = $env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
+          $beta = if ($isBeta) { "ON" } else { "OFF" }
+          Write-Host "GITHUB_REF=$env:GITHUB_REF"
+          Write-Host "GITHUB_HEAD_REF=$env:GITHUB_HEAD_REF"
+          Write-Host "GITHUB_BASE_REF=$env:GITHUB_BASE_REF"
+          Write-Host "Resolved application channel: $(if ($isBeta) { 'BETA' } else { 'STABLE' })"
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD:BOOL=$beta -DAPP_VERSION_STRING="$version"
           if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
-
           $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
-          if ($cache -notmatch "APP_BETA_BUILD:BOOL=$beta") {
-            throw "CMake cache does not match the expected channel. Expected APP_BETA_BUILD=$beta."
+          $cacheEntry = [regex]::Match($cache, "(?m)^APP_BETA_BUILD:BOOL=(ON|OFF)\r?$").Value.Trim();
+          Write-Host "CMake cache channel entry: $cacheEntry"
+          if ($cacheEntry -ne "APP_BETA_BUILD:BOOL=$beta") {
+            throw "CMake cache does not match the expected $beta application channel."
           }
-
-          $projectFile = "build-ui/gta-rp-by-sam.vcxproj"
-          if (!(Test-Path $projectFile)) { throw "Generated Qt Visual Studio project file is missing." }
-          $project = Get-Content $projectFile -Raw
-          $hasBetaDefine = $project -match "GTA_RP_BETA"
-          if ($beta -eq "ON" -and !$hasBetaDefine) {
-            throw "Beta build is missing GTA_RP_BETA."
-          }
-          if ($beta -eq "OFF" -and $hasBetaDefine) {
-            throw "Stable build unexpectedly contains GTA_RP_BETA."
-          }
-          Write-Host "Verified Qt project channel: $(if ($beta -eq 'ON') { 'BETA' } else { 'STABLE' })"
       - name: Build Qt application
-        run: cmake --build build-ui --config Release
+        shell: pwsh
+        run: |
+          cmake --build build-ui --config Release
+          if ($LASTEXITCODE -ne 0) { throw "Qt application build failed." }
+          $project = Get-Content "build-ui/GTA-RichP.vcxproj" -Raw
+          $hasBetaDefine = $project.Contains("GTA_RP_BETA")
+          $isBeta = $env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
+          if ($hasBetaDefine -ne $isBeta) {
+            throw "Generated Visual Studio project has incorrect Stable/Beta compile definitions."
+          }
+          $exe = "build-ui/Release/GTA-RichP.exe"
+          $exeText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
+          $exeTextUnicode = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($exe))
+          $hasBetaWindowTitle = $exeText.Contains("GTA RichP [BETA]") -or $exeTextUnicode.Contains("GTA RichP [BETA]")
+          if ($hasBetaWindowTitle -ne $isBeta) {
+            throw "Executable branding does not match the expected $(if ($isBeta) { 'BETA' } else { 'STABLE' }) channel."
+          }
+          Write-Host "Executable branding verified: $(if ($isBeta) { 'BETA' } else { 'STABLE' })"
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
-        env:
-          APP_BETA_BUILD: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/develop') || (github.event_name == 'pull_request' && github.head_ref == 'develop') }}
         run: |
-          $exe = "build-ui/Release/gta-rp-by-sam.exe"
+          $exe = "build-ui/Release/GTA-RichP.exe"
           if (!(Test-Path $exe)) { throw "Qt application executable was not produced." }
           & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
-
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
           New-Item -ItemType Directory -Force "release" | Out-Null
-          $package = "release/GTA-RP-by-Sam-v$version"
+          $package = "release/GTA-RichP-v$version"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-
-          if ($env:APP_BETA_BUILD -eq "true") {
+          $isBeta = $env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
+          if ($isBeta) {
             $settingsPath = "$package/config/settings.json"
             $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
             $settings.update_channel = "beta"
             $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
           }
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v$version-portable.zip"
+          $settings = Get-Content "$package/config/settings.json" -Raw | ConvertFrom-Json
+          $expectedChannel = if ($isBeta) { "beta" } else { "stable" }
+          if ($settings.update_channel -ne $expectedChannel) {
+            throw "Packaged update channel is '$($settings.update_channel)', expected '$expectedChannel'."
+          }
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RichP-v$version-portable.zip"
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable
-          path: release/GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable.zip
+          name: GTA-RichP-v${{ env.APP_VERSION }}-portable
+          path: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip

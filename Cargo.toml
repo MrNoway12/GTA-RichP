@@ -1,10 +1,10 @@
 [package]
-name = "gta-rp-by-sam"
-version = "0.4.8-hotfix2"
+name = "gta-richp"
+version = "0.5.0"
 edition = "2021"
 
 [[bin]]
-name = "gta-rp-by-sam"
+name = "gta-richp"
 path = "main.rs"
 
 [[bin]]

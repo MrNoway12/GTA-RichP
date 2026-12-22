@@ -21,6 +21,11 @@ use winreg::RegKey;
 const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
 static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+static CUSTOM_PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+const DEFAULT_DETAILS: &str = "Playing Grand Theft Auto VI";
+const DEFAULT_STATE: &str = "Exploring Leonida";
+const DEFAULT_IMAGE_KEY: &str = "gta6";
+const DEFAULT_IMAGE_TEXT: &str = "Grand Theft Auto VI";
 
 #[derive(Deserialize, Clone)]
 struct Settings {
@@ -31,6 +36,25 @@ struct Settings {
     state: String,
     large_image_key: String,
     large_image_text: String,
+    #[serde(default = "default_true")]
+    custom_presence_enabled: bool,
+    #[serde(default)]
+    custom_large_image_key: String,
+    #[serde(default)]
+    custom_small_image_key: String,
+    #[serde(default)]
+    custom_large_image_text: String,
+    #[serde(default)]
+    custom_small_image_text: String,
+}
+#[derive(Clone)]
+struct PresenceConfig {
+    details: String,
+    state: String,
+    large_image_key: String,
+    small_image_key: String,
+    large_image_text: String,
+    small_image_text: String,
 }
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
@@ -39,16 +63,25 @@ struct BackendState {
     started_at: Option<i64>,
     message: String,
     presence_enabled: bool,
+    custom_presence_enabled: bool,
     language: usize,
     start_with_windows: bool,
     version: String,
     update_channel: String,
+    details: String,
+    state: String,
+    large_image_key: String,
+    small_image_key: String,
+    large_image_text: String,
+    small_image_text: String,
 }
 #[derive(Deserialize)]
 struct Request {
     command: String,
     value: Option<serde_json::Value>,
 }
+
+fn default_true() -> bool { true }
 
 fn app_dir() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| e.to_string())?
@@ -69,6 +102,142 @@ fn read_preferences() -> (usize, bool, String) {
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
         .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
     (language, startup, channel)
+}
+fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), String>) -> Result<(), String> {
+    let path = settings_path()?;
+    let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    update(&mut value)?;
+    fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+fn log_event(message: &str) { log_event_level("INFO", message); }
+fn log_warning(message: &str) { log_event_level("WARN", message); }
+fn log_error(message: &str) { log_event_level("ERROR", message); }
+
+fn log_event_level(level: &str, message: &str) {
+    const MAX_LOG_BYTES: u64 = 1024 * 1024;
+    if let Ok(path) = app_dir().map(|dir| dir.join("logs/backend.log")) {
+        if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+        if fs::metadata(&path).map(|meta| meta.len() >= MAX_LOG_BYTES).unwrap_or(false) {
+            let previous = path.with_extension("log.1");
+            let _ = fs::remove_file(&previous);
+            let _ = fs::rename(&path, &previous);
+        }
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+            let _ = writeln!(file, "[{timestamp}] [{level}] {message}");
+        }
+    }
+}
+fn validate_presence_values(details: &str, state: &str, large_image_key: &str, small_image_key: &str, large_image_text: &str, small_image_text: &str) -> Result<(), String> {
+    if details.trim().is_empty() || state.trim().is_empty() { return Err("Details and State cannot be empty.".into()); }
+    if details.chars().count() > 128 || state.chars().count() > 128 { return Err("Details and State must each be 128 characters or fewer.".into()); }
+    if large_image_key.chars().count() > 256 || small_image_key.chars().count() > 256 { return Err("Image asset keys must be 256 characters or fewer.".into()); }
+    if large_image_text.chars().count() > 128 || small_image_text.chars().count() > 128 { return Err("Image hover text must be 128 characters or fewer.".into()); }
+    Ok(())
+}
+fn save_custom_text(details: &str, state: &str) -> Result<(), String> {
+    write_settings(|value| {
+        value["details"] = serde_json::Value::from(details);
+        value["state"] = serde_json::Value::from(state);
+        Ok(())
+    })
+}
+fn list_discord_assets(application_id: &str) -> Result<serde_json::Value, String> {
+    if application_id.trim().is_empty() || !application_id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("The Discord application ID in config/settings.json is invalid.".into());
+    }
+    let url = format!("https://discord.com/api/v10/oauth2/applications/{application_id}/assets");
+    let response = ureq::get(&url)
+        .set("User-Agent", "GTA-RichP/0.5")
+        .call()
+        .map_err(|error| format!("Could not retrieve Discord image assets: {error}. You can still enter an asset key manually."))?;
+    let body = response.into_string()
+        .map_err(|error| format!("Could not read Discord's asset response: {error}. You can still enter an asset key manually."))?;
+    let mut parsed = parse_discord_assets(&body)?;
+    if let Some(assets) = parsed.get_mut("assets").and_then(|value| value.as_array_mut()) {
+        for asset in assets {
+            let id = asset.get("id").and_then(|value| value.as_str())
+                .map(str::to_string)
+                .or_else(|| asset.get("id").and_then(|value| value.as_u64()).map(|value| value.to_string()));
+            if let Some(id) = id {
+                asset["image_url"] = serde_json::Value::from(
+                    format!("https://cdn.discordapp.com/app-assets/{application_id}/{id}.png?size=256")
+                );
+            }
+        }
+    }
+    Ok(parsed)
+}
+
+fn parse_discord_assets(body: &str) -> Result<serde_json::Value, String> {
+    let payload: serde_json::Value = serde_json::from_str(body)
+        .map_err(|error| format!("Discord returned an unreadable asset list: {error}. You can still enter an asset key manually."))?;
+    let entries = payload.as_array()
+        .or_else(|| payload.get("assets").and_then(|value| value.as_array()))
+        .ok_or_else(|| "Discord returned an unexpected asset list. You can still enter an asset key manually.".to_string())?;
+    let assets: Vec<serde_json::Value> = entries.iter().filter_map(|asset| {
+        let name = asset.get("name").and_then(|value| value.as_str())
+            .or_else(|| asset.get("key").and_then(|value| value.as_str()))?;
+        let name = name.trim();
+        if name.is_empty() { return None; }
+        Some(serde_json::json!({
+            "name": name,
+            "id": asset.get("id").or_else(|| asset.get("asset_id")).cloned().unwrap_or(serde_json::Value::Null),
+            "type": asset.get("type").or_else(|| asset.get("asset_type")).cloned().unwrap_or(serde_json::Value::Null)
+        }))
+    }).collect();
+    Ok(serde_json::json!({"assets":assets,"count":assets.len()}))
+}
+#[cfg(test)]
+mod beta6_asset_tests {
+    use super::parse_discord_assets;
+
+    #[test]
+    fn parses_discord_asset_array() {
+        let parsed = parse_discord_assets(r#"[{"id":"123","name":"city_view","type":1}]"#).unwrap();
+        assert_eq!(parsed["count"], 1);
+        assert_eq!(parsed["assets"][0]["name"], "city_view");
+        assert_eq!(parsed["assets"][0]["id"], "123");
+    }
+
+    #[test]
+    fn parses_wrapped_asset_array_and_legacy_key() {
+        let parsed = parse_discord_assets(r#"{"assets":[{"asset_id":"456","key":"small_badge"}]}"#).unwrap();
+        assert_eq!(parsed["count"], 1);
+        assert_eq!(parsed["assets"][0]["name"], "small_badge");
+        assert_eq!(parsed["assets"][0]["id"], "456");
+    }
+
+    #[test]
+    fn ignores_entries_without_a_usable_name() {
+        let parsed = parse_discord_assets(r#"[{"name":" "},{"id":"123"},{"name":"valid"}]"#).unwrap();
+        assert_eq!(parsed["count"], 1);
+        assert_eq!(parsed["assets"][0]["name"], "valid");
+    }
+
+    #[test]
+    fn rejects_invalid_or_unexpected_payloads() {
+        assert!(parse_discord_assets("not json").is_err());
+        assert!(parse_discord_assets(r#"{"message":"unauthorized"}"#).is_err());
+    }
+
+    #[test]
+    fn validates_presence_required_fields_and_character_limits() {
+        assert!(super::validate_presence_values("Details", "State", "gta6", "", "", "").is_ok());
+        assert!(super::validate_presence_values(" ", "State", "gta6", "", "", "").is_err());
+        assert!(super::validate_presence_values("Details", "", "gta6", "", "", "").is_err());
+        assert!(super::validate_presence_values(&"x".repeat(129), "State", "gta6", "", "", "").is_err());
+        assert!(super::validate_presence_values("Details", "State", &"x".repeat(257), "", "", "").is_err());
+        assert!(super::validate_presence_values("Details", "State", "gta6", "", &"x".repeat(129), "").is_err());
+    }
+}
+
+fn read_profiles() -> Result<serde_json::Value, String> {
+    let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
+    let value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    Ok(value.get("custom_presence_profiles").cloned().unwrap_or_else(|| serde_json::json!([])))
 }
 fn save_channel(channel: &str) -> Result<(), String> {
     if channel != "stable" && channel != "beta" { return Err("Invalid update channel.".into()); }
@@ -91,7 +260,7 @@ fn save_language(index: usize) -> Result<(), String> {
 fn set_startup(enabled: bool) -> Result<(), String> {
     let exe = std::env::current_exe()
         .map_err(|e| format!("Cannot locate GTA RP executable: {e}"))?;
-    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("gta-rp-by-sam.exe");
+    let app = exe.parent().unwrap_or_else(|| std::path::Path::new(".")).join("GTA-RichP.exe");
     let run_key = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
@@ -117,7 +286,7 @@ fn set_startup(enabled: bool) -> Result<(), String> {
     }
     Ok(())
 }
-fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
+fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
     thread::spawn(move || {
         let mut sys = System::new();
         let mut rpc: Option<DiscordIpcClient> = None;
@@ -129,33 +298,89 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
                 cfg.process_names.iter().any(|n| p.name().eq_ignore_ascii_case(n)));
             if running && !was_running {
                 started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
+                log_event("Game process detected.");
+            } else if !running && was_running {
+                log_event("Game process no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let current_presence = if custom_presence_enabled {
+                presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
+                    details: cfg.details.clone(),
+                    state: cfg.state.clone(),
+                    large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+                    small_image_key: cfg.custom_small_image_key.clone(),
+                    large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+                    small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
+                })
+            } else {
+                PresenceConfig {
+                    details: DEFAULT_DETAILS.to_string(),
+                    state: DEFAULT_STATE.to_string(),
+                    large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+                    small_image_key: String::new(),
+                    large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                    small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                }
+            };
             let mut connected = false;
             let message;
             if !enabled {
-                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                if was_running || rpc.is_some() { log_event("Discord presence monitoring paused."); }
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC while presence was paused."); }
                 message = "Presence paused".to_string();
             } else if running {
                 if rpc.is_none() {
                     if let Ok(mut client) = DiscordIpcClient::new(&cfg.discord_application_id) {
-                        if client.connect().is_ok() { rpc = Some(client); }
+                        if client.connect().is_ok() {
+                            log_event("Connected to Discord IPC.");
+                            rpc = Some(client);
+                        } else {
+                            log_warning("Discord IPC connection attempt failed.");
+                        }
                     }
                 }
                 if let Some(client) = rpc.as_mut() {
-                    let activity = Activity::new().details(&cfg.details).state(&cfg.state)
-                        .assets(Assets::new().large_image(&cfg.large_image_key).large_text(&cfg.large_image_text))
+                    // Only include image fields when the corresponding asset key is present.
+                    // Sending empty image keys can cause Discord to reject an otherwise valid activity.
+                    let mut activity = Activity::new()
+                        .details(&current_presence.details)
+                        .state(&current_presence.state)
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
-                    if client.set_activity(activity).is_ok() { connected = true; }
-                    else { let _ = client.close(); rpc = None; }
+                    let has_large_image = !current_presence.large_image_key.trim().is_empty();
+                    let has_small_image = !current_presence.small_image_key.trim().is_empty();
+                    if has_large_image || has_small_image {
+                        let mut assets = Assets::new();
+                        if has_large_image {
+                            assets = assets.large_image(&current_presence.large_image_key);
+                            if !current_presence.large_image_text.trim().is_empty() {
+                                assets = assets.large_text(&current_presence.large_image_text);
+                            }
+                        }
+                        if has_small_image {
+                            assets = assets.small_image(&current_presence.small_image_key);
+                            if !current_presence.small_image_text.trim().is_empty() {
+                                assets = assets.small_text(&current_presence.small_image_text);
+                            }
+                        }
+                        activity = activity.assets(assets);
+                    }
+                    if let Err(error) = client.set_activity(activity) {
+                        log_warning(&format!("Discord IPC activity update failed: {error}; reconnecting on the next poll."));
+                        let _ = client.close();
+                        rpc = None;
+                    } else {
+                        connected = true;
+                    }
                 }
                 message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
             } else {
-                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC because the game is no longer detected."); }
                 started_at = None;
                 message = "Waiting for VODKA / GTA VI".to_string();
             }
             if let Ok(mut current) = state.lock() {
+                if current.message != message { log_event(&message); }
                 current.game_running = running;
                 current.discord_connected = connected;
                 current.started_at = started_at;
@@ -163,12 +388,18 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>) {
                 current.presence_enabled = enabled;
             }
             was_running = running;
-            thread::sleep(Duration::from_secs(cfg.poll_interval_seconds.max(2)));
+            // Keep Discord IPC owned by this worker while reacting promptly to pause/resume.
+            for _ in 0..cfg.poll_interval_seconds.max(2).saturating_mul(10) {
+                thread::sleep(Duration::from_millis(100));
+                if PRESENCE_ENABLED.load(Ordering::Relaxed) != enabled { break; }
+            }
         }
     });
 }
 fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
+    log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
+    log_event(&format!("Selected update package {}.", release.tag));
     let selected_channel = read_preferences().2;
     if tag.is_some() && !ota::matches_channel(&release.tag, &selected_channel) {
         return Err(format!(
@@ -186,17 +417,25 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, St
     }
     let dir = app_dir()?;
     let archive = dir.join(format!(".gta-rp-update-{}.zip", release.tag.replace(|c: char| !c.is_ascii_alphanumeric(), "_")));
-    ota::download_verified(&release, &archive)?;
+    log_event(&format!("Downloading update package {}.", release.tag));
+    if let Err(error) = ota::download_verified(&release, &archive) {
+        log_error(&format!("Update package {} failed download or SHA-256 verification: {error}", release.tag));
+        return Err(error);
+    }
+    log_event(&format!("Downloaded and verified update package {}.", release.tag));
     let attempt = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
     let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}-{attempt}", std::process::id()));
     fs::create_dir(&helper_dir).map_err(|e| format!("Cannot create a unique updater folder: {e}"))?;
     let helper = helper_dir.join("gta-rp-updater.exe");
     if let Err(error) = ota::extract_updater(&archive, &helper) {
+        log_error(&format!("Could not extract updater helper: {error}"));
         let _ = fs::remove_dir_all(&helper_dir);
         return Err(error);
     }
+    log_event("Extracted updater helper.");
     Command::new(&helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
-        .spawn().map_err(|e| format!("Could not start updater helper at {}: {e}", helper.display()))?;
+        .spawn().map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
+    log_event(&format!("Updater helper launched for {}.", release.tag));
     Ok(format!("Installing {}. The application will restart automatically.", release.tag))
 }
 fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
@@ -207,20 +446,187 @@ fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
     let _ = writeln!(stream, "{}", payload);
     let _ = stream.flush();
 }
-fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
+fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
     let cloned = match stream.try_clone() { Ok(v) => v, Err(_) => return };
     let mut line = String::new();
     if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
     let request: Request = match serde_json::from_str(&line) {
-        Ok(v) => v, Err(e) => { respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
+        Ok(v) => v, Err(e) => { log_warning(&format!("Rejected malformed client request: {e}")); respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
     };
+    let command_name = request.command.clone();
+    if command_name != "get_state" && command_name != "get_logs" {
+        log_event(&format!("Handling backend command: {command_name}"));
+    }
     let result = match request.command.as_str() {
         "get_state" => state.lock().map(|s| serde_json::to_value(&*s).unwrap_or_default()).map_err(|e| e.to_string()),
         "toggle_presence" => {
             let enabled = !PRESENCE_ENABLED.load(Ordering::Relaxed);
             PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
+            if let Ok(mut current) = state.lock() { current.presence_enabled = enabled; }
+            log_event(if enabled { "Discord presence resumed by user." } else { "Discord presence pause requested; clearing activity." });
             Ok(serde_json::json!({"presence_enabled":enabled}))
         }
+        "set_custom_presence_enabled" => {
+            let enabled = request.value.as_ref().and_then(|value| value.as_bool())
+                .ok_or_else(|| "Custom Presence setting must be true or false.".to_string());
+            enabled.and_then(|enabled| {
+                write_settings(|settings| {
+                    settings["custom_presence_enabled"] = serde_json::Value::from(enabled);
+                    Ok(())
+                })?;
+                CUSTOM_PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
+                if let Ok(mut current) = state.lock() { current.custom_presence_enabled = enabled; }
+                log_event(if enabled {
+                    "Custom Presence customization enabled."
+                } else {
+                    "Custom Presence customization disabled; restoring original default Discord activity."
+                });
+                Ok(serde_json::json!({"custom_presence_enabled":enabled}))
+            })
+        }
+        "reset_custom_presence" => {
+            let details = "Playing Grand Theft Auto VI".to_string();
+            let state_text = "Exploring Leonida".to_string();
+            let large_image_key = "gta6".to_string();
+            let large_image_text = "Grand Theft Auto VI".to_string();
+            let small_image_text = "Grand Theft Auto VI".to_string();
+            write_settings(|settings| {
+                settings["details"] = serde_json::Value::from(details.clone());
+                settings["state"] = serde_json::Value::from(state_text.clone());
+                // Restore the canonical application assets as well as clearing overrides.
+                // This repairs existing settings files where the base asset key was blank or stale.
+                settings["large_image_key"] = serde_json::Value::from(large_image_key.clone());
+                settings["large_image_text"] = serde_json::Value::from(large_image_text.clone());
+                settings["custom_large_image_key"] = serde_json::Value::from("");
+                settings["custom_small_image_key"] = serde_json::Value::from("");
+                settings["custom_large_image_text"] = serde_json::Value::from("");
+                settings["custom_small_image_text"] = serde_json::Value::from("");
+                Ok(())
+            }).map(|_| {
+                if let Ok(mut current) = presence.lock() {
+                    current.details = details.clone(); current.state = state_text.clone();
+                    current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
+                    current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
+                }
+                if let Ok(mut current) = state.lock() {
+                    current.details = details.clone(); current.state = state_text.clone();
+                    current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
+                    current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
+                }
+                log_event("Custom presence settings restored to application defaults.");
+                serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,
+                    "small_image_key":"","large_image_text":large_image_text,"small_image_text":small_image_text})
+            })
+        }
+        "set_custom_presence" => {
+            let values = request.value.and_then(|value| value.as_object().cloned())
+                .ok_or_else(|| "Custom presence values are missing.".to_string());
+            values.and_then(|values| {
+                let details = values.get("details").and_then(|value| value.as_str())
+                    .ok_or_else(|| "Details text is missing.".to_string())?.trim().to_string();
+                let state_text = values.get("state").and_then(|value| value.as_str())
+                    .ok_or_else(|| "State text is missing.".to_string())?.trim().to_string();
+                let large_image_key = values.get("large_image_key").and_then(|value| value.as_str())
+                    .ok_or_else(|| "Main image asset key is missing.".to_string())?.trim().to_string();
+                let small_image_key = values.get("small_image_key").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
+                let large_image_text = values.get("large_image_text").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
+                let small_image_text = values.get("small_image_text").and_then(|value| value.as_str()).unwrap_or("").trim().to_string();
+                validate_presence_values(&details, &state_text, &large_image_key, &small_image_key, &large_image_text, &small_image_text)?;
+                log_event("Received custom presence update request.");
+                let effective_image_key = if large_image_key.is_empty() { load_settings()?.large_image_key } else { large_image_key.clone() };
+                let mut current = presence.lock().map_err(|error| error.to_string())?;
+                current.details = details.clone();
+                current.state = state_text.clone();
+                current.large_image_key = effective_image_key.clone();
+                current.small_image_key = small_image_key.clone();
+                current.large_image_text = if large_image_text.is_empty() { load_settings()?.large_image_text } else { large_image_text.clone() };
+                current.small_image_text = if small_image_text.is_empty() { load_settings()?.large_image_text } else { small_image_text.clone() };
+                drop(current);
+                write_settings(|settings| {
+                    settings["details"] = serde_json::Value::from(details.clone());
+                    settings["state"] = serde_json::Value::from(state_text.clone());
+                    settings["custom_large_image_key"] = serde_json::Value::from(large_image_key.clone());
+                    settings["custom_small_image_key"] = serde_json::Value::from(small_image_key.clone());
+                    settings["custom_large_image_text"] = serde_json::Value::from(large_image_text.clone());
+                    settings["custom_small_image_text"] = serde_json::Value::from(small_image_text.clone());
+                    Ok(())
+                })?;
+                log_event("Applied custom Discord presence text and main image.");
+                if let Ok(mut current_state) = state.lock() {
+                    current_state.details = details.clone();
+                    current_state.state = state_text.clone();
+                    current_state.large_image_key = effective_image_key;
+                    current_state.small_image_key = small_image_key.clone();
+                    current_state.large_image_text = if large_image_text.is_empty() { load_settings()?.large_image_text } else { large_image_text.clone() };
+                    current_state.small_image_text = if small_image_text.is_empty() { load_settings()?.large_image_text } else { small_image_text.clone() };
+                }
+                Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text,"applied":true}))
+            })
+        }
+        "list_discord_assets" => load_settings().and_then(|settings| {
+            log_event("Refreshing Discord application image assets.");
+            list_discord_assets(&settings.discord_application_id)
+        }),
+        "get_profiles" => read_profiles().map(|profiles| serde_json::json!({"profiles":profiles})),
+        "save_profile" => {
+            let value = request.value.unwrap_or(serde_json::Value::Null);
+            let name = value.get("name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let details = value.get("details").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let state_text = value.get("state").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let large_image_key = value.get("large_image_key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let small_image_key = value.get("small_image_key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let large_image_text = value.get("large_image_text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let small_image_text = value.get("small_image_text").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            if name.is_empty() || name.chars().count() > 40 { Err("Profile name must contain 1 to 40 characters.".into()) }
+            else if let Err(error) = validate_presence_values(&details, &state_text, &large_image_key, &small_image_key, &large_image_text, &small_image_text) { Err(error) }
+            else {
+                write_settings(|settings| {
+                    if !settings["custom_presence_profiles"].is_array() {
+                        settings["custom_presence_profiles"] = serde_json::json!([]);
+                    }
+                    let profiles = settings["custom_presence_profiles"].as_array_mut()
+                        .ok_or_else(|| "Could not access saved profiles.".to_string())?;
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(name.as_str()));
+                    profiles.push(serde_json::json!({"name":name,"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text}));
+                    Ok(())
+                }).map(|_| { log_event(&format!("Saved custom presence profile: {name}")); serde_json::json!({"saved":name}) })
+            }
+        },
+        "delete_profile" => {
+            let name = request.value.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            write_settings(|settings| {
+                if let Some(profiles) = settings["custom_presence_profiles"].as_array_mut() {
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(&name));
+                }
+                Ok(())
+            }).map(|_| { log_event(&format!("Deleted custom presence profile: {name}")); serde_json::json!({"deleted":name}) })
+        },
+        "load_profile" => {
+            let name = request.value.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            read_profiles().and_then(|profiles| {
+                let profile = profiles.as_array().and_then(|items| items.iter()
+                    .find(|p| p.get("name").and_then(|v| v.as_str()) == Some(&name)))
+                    .ok_or_else(|| "The selected profile could not be found.".to_string())?;
+                let details = profile.get("details").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let state_text = profile.get("state").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let large_image_key = profile.get("large_image_key").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let small_image_key = profile.get("small_image_key").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let large_image_text = profile.get("large_image_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let small_image_text = profile.get("small_image_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                save_custom_text(&details, &state_text)?;
+                if let Ok(mut current) = presence.lock() { current.details = details.clone(); current.state = state_text.clone(); }
+                if let Ok(mut current) = state.lock() { current.details = details.clone(); current.state = state_text.clone(); }
+                log_event(&format!("Loaded custom presence profile: {name}"));
+                Ok(serde_json::json!({"name":name,"details":details,"state":state_text,"large_image_key":large_image_key,"small_image_key":small_image_key,"large_image_text":large_image_text,"small_image_text":small_image_text}))
+            })
+        },
+        "get_logs" => {
+            app_dir().map(|dir| {
+                let contents = fs::read_to_string(dir.join("logs/backend.log")).unwrap_or_default();
+                let lines: Vec<&str> = contents.lines().rev().take(500).collect();
+                serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()})
+            })
+        },
         "set_language" => {
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
             index.and_then(|i| save_language(i).map(|_| { if let Ok(mut s)=state.lock(){s.language=i;} serde_json::json!({"language":i,"name":LANGUAGES[i]}) }))
@@ -239,11 +645,9 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
         }
         "list_releases" => {
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
+            log_event(&format!("Checking GitHub release history for the {channel} channel."));
             ota::releases().map(|items| serde_json::json!({"releases":items.iter()
-                .filter(|r| {
-                    let prerelease = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
-                    if channel == "beta" { prerelease } else { !prerelease }
-                })
+                .filter(|r| ota::matches_channel(&r.tag, &channel))
                 .map(|r| serde_json::json!({
                     "tag":r.tag,"name":r.name,"published_at":r.published_at,
                     "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
@@ -251,11 +655,15 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
         },
         "check_update" => {
             let channel=state.lock().map(|s|s.update_channel.clone()).unwrap_or_else(|_|"stable".into());
-            ota::latest_release(&channel).map(|r| serde_json::json!({
+            log_event(&format!("Checking for updates on the {channel} channel."));
+            ota::latest_release(&channel).map(|r| {
+                log_event(&format!("Latest {channel} release is {}.", r.tag));
+                serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
                     || (channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
-            }))
+                })
+            })
         }
         "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
         "install_version" => {
@@ -267,20 +675,54 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>) {
         "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
         _ => Err("Unknown backend command.".into()),
     };
+    if let Err(error) = &result {
+        log_error(&format!("Backend command {command_name} failed: {error}"));
+    }
     respond(&mut stream, result);
 }
 fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
-    let cfg = match load_settings() { Ok(v) => v, Err(_) => return };
+    log_event("Backend service initialising.");
+    let cfg = match load_settings() {
+        Ok(v) => v,
+        Err(error) => { log_error(&format!("Could not load backend settings: {error}")); return; }
+    };
+    log_event("Backend settings loaded successfully.");
     let (language, startup, channel) = read_preferences();
-    let state = Arc::new(Mutex::new(BackendState {
-        presence_enabled: true, language, start_with_windows: startup,
-        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel, ..Default::default()
+    CUSTOM_PRESENCE_ENABLED.store(cfg.custom_presence_enabled, Ordering::Relaxed);
+    let presence = Arc::new(Mutex::new(PresenceConfig {
+        details: cfg.details.clone(),
+        state: cfg.state.clone(),
+        large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+        small_image_key: cfg.custom_small_image_key.clone(),
+        large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+        small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
-    start_worker(cfg, state.clone());
-    let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
-    for stream in listener.incoming().flatten() {
+    let state = Arc::new(Mutex::new(BackendState {
+        presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
+        language, start_with_windows: startup,
+        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
+        details: cfg.details.clone(), state: cfg.state.clone(),
+        large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+        small_image_key: cfg.custom_small_image_key.clone(),
+        large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+        small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
+        ..Default::default()
+    }));
+    log_event(&format!("Backend service started (version {}, channel {}).", env!("CARGO_PKG_VERSION"), channel));
+    start_worker(cfg, state.clone(), presence.clone());
+    let listener = match TcpListener::bind(ADDRESS) {
+        Ok(v) => v,
+        Err(error) => { log_error(&format!("Could not bind local backend listener: {error}")); return; }
+    };
+    log_event(&format!("Backend command listener ready at {ADDRESS}."));
+    for incoming in listener.incoming() {
+        let stream = match incoming {
+            Ok(stream) => stream,
+            Err(error) => { log_warning(&format!("Incoming local client connection failed: {error}")); continue; }
+        };
         let shared = state.clone();
-        thread::spawn(move || handle(stream, shared));
+        let shared_presence = presence.clone();
+        thread::spawn(move || handle(stream, shared, shared_presence));
     }
 }
