@@ -47,7 +47,9 @@ jobs:
           cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD:BOOL=$beta -DAPP_VERSION_STRING="$version"
           if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
           $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
-          if ($cache -notmatch "(?m)^APP_BETA_BUILD:BOOL=$beta$") {
+          $cacheEntry = [regex]::Match($cache, "(?m)^APP_BETA_BUILD:BOOL=(ON|OFF)\r?$").Value.Trim();
+          Write-Host "CMake cache channel entry: $cacheEntry"
+          if ($cacheEntry -ne "APP_BETA_BUILD:BOOL=$beta") {
             throw "CMake cache does not match the expected $beta application channel."
           }
       - name: Build Qt application
