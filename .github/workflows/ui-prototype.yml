@@ -1,0 +1,46 @@
+name: C++ Qt UI prototype
+
+on:
+  push:
+    branches:
+      - ui-prototype-cpp-qt
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ui-prototype-cpp-qt/**"
+      - ".github/workflows/ui-prototype.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.2"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+      - name: Configure
+        run: cmake -S ui-prototype-cpp-qt -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+      - name: Build
+        run: cmake --build build-ui --config Release
+      - name: Bundle Qt runtime
+        shell: pwsh
+        run: |
+          $exe = "build-ui/Release/gta-rp-ui-concept.exe"
+          if (!(Test-Path $exe)) { throw "Prototype executable was not produced." }
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --no-translations $exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed." }
+          New-Item -ItemType Directory -Force "release/GTA-RP-by-Sam-UI-Concept" | Out-Null
+          Copy-Item "build-ui/Release/*" "release/GTA-RP-by-Sam-UI-Concept/" -Recurse
+          Copy-Item "icon.ico" "release/GTA-RP-by-Sam-UI-Concept/"
+          Compress-Archive -Path "release/GTA-RP-by-Sam-UI-Concept" -DestinationPath "release/GTA-RP-by-Sam-UI-Concept.zip"
+      - name: Upload visual prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-RP-by-Sam-UI-Concept
+          path: release/GTA-RP-by-Sam-UI-Concept.zip
+          retention-days: 14
