@@ -21,6 +21,11 @@ use winreg::RegKey;
 const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
 static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+static CUSTOM_PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+const DEFAULT_DETAILS: &str = "Playing Grand Theft Auto VI";
+const DEFAULT_STATE: &str = "Exploring Leonida";
+const DEFAULT_IMAGE_KEY: &str = "gta6";
+const DEFAULT_IMAGE_TEXT: &str = "Grand Theft Auto VI";
 
 #[derive(Deserialize, Clone)]
 struct Settings {
@@ -31,6 +36,8 @@ struct Settings {
     state: String,
     large_image_key: String,
     large_image_text: String,
+    #[serde(default = "default_true")]
+    custom_presence_enabled: bool,
     #[serde(default)]
     custom_large_image_key: String,
     #[serde(default)]
@@ -72,6 +79,8 @@ struct Request {
     command: String,
     value: Option<serde_json::Value>,
 }
+
+fn default_true() -> bool { true }
 
 fn app_dir() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| e.to_string())?
@@ -293,14 +302,26 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 log_event("Game process no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
-            let current_presence = presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
-                details: cfg.details.clone(),
-                state: cfg.state.clone(),
-                large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
-                small_image_key: cfg.custom_small_image_key.clone(),
-                large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
-                small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
-            });
+            let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let current_presence = if custom_presence_enabled {
+                presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
+                    details: cfg.details.clone(),
+                    state: cfg.state.clone(),
+                    large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
+                    small_image_key: cfg.custom_small_image_key.clone(),
+                    large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
+                    small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
+                })
+            } else {
+                PresenceConfig {
+                    details: DEFAULT_DETAILS.to_string(),
+                    state: DEFAULT_STATE.to_string(),
+                    large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+                    small_image_key: String::new(),
+                    large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                    small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                }
+            };
             let mut connected = false;
             let message;
             if !enabled {
@@ -418,6 +439,24 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             if let Ok(mut current) = state.lock() { current.presence_enabled = enabled; }
             log_event(if enabled { "Discord presence resumed by user." } else { "Discord presence pause requested; clearing activity." });
             Ok(serde_json::json!({"presence_enabled":enabled}))
+        }
+        "set_custom_presence_enabled" => {
+            let enabled = request.value.as_ref().and_then(|value| value.as_bool())
+                .ok_or_else(|| "Custom Presence setting must be true or false.".to_string());
+            enabled.and_then(|enabled| {
+                write_settings(|settings| {
+                    settings["custom_presence_enabled"] = serde_json::Value::from(enabled);
+                    Ok(())
+                })?;
+                CUSTOM_PRESENCE_ENABLED.store(enabled, Ordering::Relaxed);
+                if let Ok(mut current) = state.lock() { current.custom_presence_enabled = enabled; }
+                log_event(if enabled {
+                    "Custom Presence customization enabled."
+                } else {
+                    "Custom Presence customization disabled; restoring original default Discord activity."
+                });
+                Ok(serde_json::json!({"custom_presence_enabled":enabled}))
+            })
         }
         "reset_custom_presence" => {
             let details = "Playing Grand Theft Auto VI".to_string();
@@ -624,6 +663,7 @@ fn main() {
     };
     log_event("Backend settings loaded successfully.");
     let (language, startup, channel) = read_preferences();
+    CUSTOM_PRESENCE_ENABLED.store(cfg.custom_presence_enabled, Ordering::Relaxed);
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
         state: cfg.state.clone(),
@@ -633,7 +673,8 @@ fn main() {
         small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
-        presence_enabled: true, language, start_with_windows: startup,
+        presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
+        language, start_with_windows: startup,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
         details: cfg.details.clone(), state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
