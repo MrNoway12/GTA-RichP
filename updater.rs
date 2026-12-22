@@ -89,7 +89,7 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&backup);
     fs::create_dir_all(&staging).map_err(|e| format!("Cannot create staging folder: {e}"))?;
     fs::create_dir_all(backup.join("files")).map_err(|e| format!("Cannot create backup folder: {e}"))?;
-    let mut files = match safe_extract(archive, &staging) {
+    let files = match safe_extract(archive, &staging) {
         Ok(v) => v,
         Err(e) => { let _=fs::remove_dir_all(&staging);let _=fs::remove_dir_all(&backup);return Err(e); }
     };
