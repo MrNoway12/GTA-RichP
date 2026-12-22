@@ -34,7 +34,7 @@ jobs:
       - name: Configure Qt application
         shell: pwsh
         run: |
-          $beta = if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or ($env:GITHUB_BASE_REF -eq "develop") -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" { "ON" } else { "OFF" }
+          $beta = if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images") { "ON" } else { "OFF" }
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
           cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta -DAPP_VERSION_STRING="$version"
@@ -57,7 +57,7 @@ jobs:
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop") {
+          if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images") {
             $settingsPath = "$package/config/settings.json"
             $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
             $settings.update_channel = "beta"
