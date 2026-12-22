@@ -140,7 +140,7 @@ fn list_discord_assets(application_id: &str) -> Result<serde_json::Value, String
     }
     let url = format!("https://discord.com/api/v10/oauth2/applications/{application_id}/assets");
     let response = ureq::get(&url)
-        .set("User-Agent", "GTA-RP-by-Sam/0.5")
+        .set("User-Agent", "GTA-RichP/0.5")
         .call()
         .map_err(|error| format!("Could not retrieve Discord image assets: {error}. You can still enter an asset key manually."))?;
     let body = response.into_string()

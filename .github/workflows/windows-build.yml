@@ -8,6 +8,7 @@ on:
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause
+      - feature/v0.5.0-rc
   pull_request:
     branches:
       - main
@@ -35,7 +36,7 @@ jobs:
       - name: Configure Qt application
         shell: pwsh
         run: |
-          $beta = if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause") { "ON" } else { "OFF" }
+          $beta = if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause" -or $env:GITHUB_REF -eq "refs/heads/feature/v0.5.0-rc") { "ON" } else { "OFF" }
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
           cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta -DAPP_VERSION_STRING="$version"
@@ -51,22 +52,22 @@ jobs:
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
           New-Item -ItemType Directory -Force "release" | Out-Null
-          $package = "release/GTA-RP-by-Sam-v$version"
+          $package = "release/GTA-RichP-v$version"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
           Copy-Item "build-ui/Release/*" $package -Recurse
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause") {
+          if ($env:GITHUB_REF -eq "refs/heads/develop" -or $env:GITHUB_HEAD_REF -eq "develop" -or $env:GITHUB_BASE_REF -eq "develop" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause" -or $env:GITHUB_REF -eq "refs/heads/feature/v0.5.0-rc") {
             $settingsPath = "$package/config/settings.json"
             $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
             $settings.update_channel = "beta"
             $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
           }
-          Compress-Archive -Path $package -DestinationPath "release/GTA-RP-by-Sam-v$version-portable.zip"
+          Compress-Archive -Path $package -DestinationPath "release/GTA-RichP-v$version-portable.zip"
       - name: Upload portable build
         uses: actions/upload-artifact@v4
         with:
-          name: GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable
-          path: release/GTA-RP-by-Sam-v${{ env.APP_VERSION }}-portable.zip
+          name: GTA-RichP-v${{ env.APP_VERSION }}-portable
+          path: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip
