@@ -138,7 +138,20 @@ fn list_discord_assets(application_id: &str) -> Result<serde_json::Value, String
         .map_err(|error| format!("Could not retrieve Discord image assets: {error}. You can still enter an asset key manually."))?;
     let body = response.into_string()
         .map_err(|error| format!("Could not read Discord's asset response: {error}. You can still enter an asset key manually."))?;
-    parse_discord_assets(&body)
+    let mut parsed = parse_discord_assets(&body)?;
+    if let Some(assets) = parsed.get_mut("assets").and_then(|value| value.as_array_mut()) {
+        for asset in assets {
+            let id = asset.get("id").and_then(|value| value.as_str())
+                .map(str::to_string)
+                .or_else(|| asset.get("id").and_then(|value| value.as_u64()).map(|value| value.to_string()));
+            if let Some(id) = id {
+                asset["image_url"] = serde_json::Value::from(
+                    format!("https://cdn.discordapp.com/app-assets/{application_id}/{id}.png?size=256")
+                );
+            }
+        }
+    }
+    Ok(parsed)
 }
 
 fn parse_discord_assets(body: &str) -> Result<serde_json::Value, String> {

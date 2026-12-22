@@ -37,6 +37,11 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QSharedPointer>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QPixmap>
+#include <QUrl>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -410,7 +415,8 @@ class Window final : public QMainWindow {
             const auto assets=response.value("data").toObject().value("assets").toArray();
             for(const auto &entry:assets) {
                 const QString key=entry.toObject().value("name").toString(); if(key.isEmpty()) continue;
-                largeImageKey->addItem(key,key); smallImageKey->addItem(key,key);
+                const QString imageUrl=entry.toObject().value("image_url").toString();
+                largeImageKey->addItem(key,imageUrl); smallImageKey->addItem(key,imageUrl);
             }
             largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
             if(assets.isEmpty()) assetStatus->setText(text("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported."));
@@ -482,13 +488,45 @@ class Window final : public QMainWindow {
         auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;");
         activityColumn->addWidget(previewDetails); activityColumn->addWidget(previewState); activityColumn->addStretch();
         discordLayout->addLayout(activityColumn,1); previewLayout->addWidget(discordCard);
-        auto updatePreview=[mainImage,mainImageLabel,smallImage,smallImageLabel,largeImageKey,smallImageKey,largeImageText,smallImageText]{
+        auto *imageNetwork=new QNetworkAccessManager(this);
+        auto loadPreviewImage=[imageNetwork](QLabel *target,const QString &url,const QString &fallback){
+            target->setProperty("previewImageUrl",url);
+            target->setPixmap(QPixmap());
+            target->setText(fallback);
+            if(url.isEmpty()) return;
+            QNetworkRequest networkRequest{QUrl(url)};
+            networkRequest.setTransferTimeout(10000);
+            auto *reply=imageNetwork->get(networkRequest);
+            QObject::connect(reply,&QNetworkReply::finished,target,[reply,target,url]{
+                const QByteArray data=reply->readAll();
+                const bool current=target->property("previewImageUrl").toString()==url;
+                if(current && reply->error()==QNetworkReply::NoError){
+                    QPixmap pixmap;
+                    if(pixmap.loadFromData(data)){
+                        target->setText(QString());
+                        target->setPixmap(pixmap.scaled(target->size(),Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation));
+                    }
+                }
+                reply->deleteLater();
+            });
+        };
+        auto assetUrlFor=[](QComboBox *combo){
+            const QString selected=combo->currentText().trimmed();
+            for(int i=0;i<combo->count();++i)
+                if(combo->itemText(i)==selected) return combo->itemData(i).toString();
+            return QString();
+        };
+        auto updatePreview=[mainImage,mainImageLabel,smallImage,smallImageLabel,largeImageKey,smallImageKey,largeImageText,smallImageText,loadPreviewImage,assetUrlFor]{
             const QString mainKey=largeImageKey->currentText().trimmed().isEmpty()?QString("gta6"):largeImageKey->currentText().trimmed();
             const QString smallKey=smallImageKey->currentText().trimmed();
             const QString mainTip=largeImageText->text().trimmed().isEmpty()?QString("Grand Theft Auto VI"):largeImageText->text().trimmed();
             const QString smallTip=smallImageText->text().trimmed().isEmpty()?QString("Grand Theft Auto VI"):smallImageText->text().trimmed();
-            mainImageLabel->setText(mainKey); mainImage->setToolTip(mainTip); mainImageLabel->setToolTip(mainTip);
-            smallImage->setVisible(!smallKey.isEmpty()); smallImageLabel->setText(smallKey); smallImage->setToolTip(smallTip); smallImageLabel->setToolTip(smallTip);
+            loadPreviewImage(mainImageLabel,assetUrlFor(largeImageKey),mainKey);
+            mainImage->setToolTip(mainTip); mainImageLabel->setToolTip(mainTip);
+            smallImage->setVisible(!smallKey.isEmpty());
+            if(!smallKey.isEmpty()) loadPreviewImage(smallImageLabel,assetUrlFor(smallImageKey),smallKey);
+            else { smallImageLabel->setPixmap(QPixmap()); smallImageLabel->clear(); }
+            smallImage->setToolTip(smallTip); smallImageLabel->setToolTip(smallTip);
         };
         connect(details,&QLineEdit::textChanged,previewDetails,&QLabel::setText);
         connect(state,&QLineEdit::textChanged,previewState,&QLabel::setText);
