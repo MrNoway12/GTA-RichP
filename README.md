@@ -4,11 +4,22 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Development version: v0.5.0-beta.5
+## Development version: v0.5.0-beta.6
 
-Beta.5 completes this round of the Custom Presence work. It adds persistent custom text and profile management, completes the Custom Presence localisation, improves startup and release-check responsiveness, and expands backend diagnostics. Beta.5 has been tested on Windows as a portable build.
+Beta.6 completes the Custom Presence image workflow. It adds selectable main and optional small Discord assets, custom hover text, Discord asset discovery, an image-backed live preview, live presence updates, profile support, and seven-language localisation. The Windows build and Rust test suite passed in CI, and the feature was manually tested.
 
 ## Beta release notes
+
+### v0.5.0-beta.6 — Custom Rich Presence images
+
+- **Main and optional small images:** Select a main Discord image and an optional small image, or clear them to use the default / no small image.
+- **Discord asset picker:** Refresh and choose uploaded assets from the Discord application instead of manually entering keys; manual entry remains available.
+- **Custom image tooltips:** Set independent hover text for the main and small images, with sensible defaults and length validation.
+- **Live preview:** Preview the actual uploaded Discord images alongside Details, State and image hover text.
+- **Live updates:** Apply image settings to Discord without restarting the application, while retaining the existing custom Details and State workflow.
+- **Profiles:** Save and load image keys and tooltip text alongside Details and State; older profiles remain compatible.
+- **Seven-language localisation:** Added translations for the new image controls and status messages in English, French, Spanish, German, Russian, Chinese and Japanese.
+- **Stability and CI:** Hardened Discord asset response parsing with regression tests and verified the Windows portable build in GitHub Actions.
 
 ### v0.5.0-beta.5 — Custom Presence, profiles and quality improvements
 
@@ -110,15 +121,15 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 ## Release strategy
 
 - **Stable / v0.4.x:** maintenance releases are developed on `release/0.4.x` and merged back into `main` after testing.
-- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.5` are GitHub prereleases and are offered only to users who select the Beta channel.
+- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.6` are GitHub prereleases and are offered only to users who select the Beta channel.
 - Stable and Beta releases use separate version tags and update-channel discovery. A Beta build is never published as the latest Stable release.
-- When v0.5.0 is promoted to the Stable `main` branch, the Beta.1 through Beta.5 notes will be consolidated into the official v0.5.0 release notes.
+- When v0.5.0 is promoted to the Stable `main` branch, the Beta.1 through Beta.6 notes will be consolidated into the official v0.5.0 release notes.
 
 ## Roadmap
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.x** | Custom Rich Presence | Beta.1–Beta.5 deliver the Custom Presence foundations, functional Details and State, persistence, profiles, localisation, diagnostics and quality improvements. Custom image selection and richer image/preview customisation remain future Beta work. |
+| **v0.5.x** | Custom Rich Presence | Beta.1–Beta.6 deliver the Custom Presence foundations, functional Details and State, persistence, profiles, localisation, diagnostics, quality improvements and custom image selection with live preview. |
 | **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
 | **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
 | **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
