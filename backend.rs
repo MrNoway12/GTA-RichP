@@ -297,9 +297,12 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             else if details.chars().count() > 128 || state_text.chars().count() > 128 { Err("Details and State must each be 128 characters or fewer.".into()) }
             else {
                 write_settings(|settings| {
+                    if !settings["custom_presence_profiles"].is_array() {
+                        settings["custom_presence_profiles"] = serde_json::json!([]);
+                    }
                     let profiles = settings["custom_presence_profiles"].as_array_mut()
-                        .get_or_insert_with(|| Vec::new());
-                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(&name));
+                        .ok_or_else(|| "Could not access saved profiles.".to_string())?;
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(name.as_str()));
                     profiles.push(serde_json::json!({"name":name,"details":details,"state":state_text}));
                     Ok(())
                 }).map(|_| { log_event(&format!("Saved custom presence profile: {name}")); serde_json::json!({"saved":name}) })
@@ -330,10 +333,11 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             })
         },
         "get_logs" => {
-            let path = app_dir()?.join("logs/backend.log");
-            let contents = fs::read_to_string(path).unwrap_or_default();
-            let lines: Vec<&str> = contents.lines().rev().take(250).collect();
-            Ok(serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()}))
+            app_dir().map(|dir| {
+                let contents = fs::read_to_string(dir.join("logs/backend.log")).unwrap_or_default();
+                let lines: Vec<&str> = contents.lines().rev().take(250).collect();
+                serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()})
+            })
         },
         "set_language" => {
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
