@@ -433,20 +433,21 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 settings["custom_large_image_text"] = serde_json::Value::from("");
                 settings["custom_small_image_text"] = serde_json::Value::from("");
                 Ok(())
-            })?;
-            if let Ok(mut current) = presence.lock() {
-                current.details = details.clone(); current.state = state_text.clone();
-                current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
-                current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
-            }
-            if let Ok(mut current) = state.lock() {
-                current.details = details.clone(); current.state = state_text.clone();
-                current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
-                current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
-            }
-            log_event("Custom presence settings restored to application defaults.");
-            Ok(serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,
-                "small_image_key":"","large_image_text":large_image_text,"small_image_text":small_image_text}))
+            }).map(|_| {
+                if let Ok(mut current) = presence.lock() {
+                    current.details = details.clone(); current.state = state_text.clone();
+                    current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
+                    current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
+                }
+                if let Ok(mut current) = state.lock() {
+                    current.details = details.clone(); current.state = state_text.clone();
+                    current.large_image_key = large_image_key.clone(); current.small_image_key.clear();
+                    current.large_image_text = large_image_text.clone(); current.small_image_text = small_image_text.clone();
+                }
+                log_event("Custom presence settings restored to application defaults.");
+                serde_json::json!({"details":details,"state":state_text,"large_image_key":large_image_key,
+                    "small_image_key":"","large_image_text":large_image_text,"small_image_text":small_image_text})
+            })
         }
         "set_custom_presence" => {
             let values = request.value.and_then(|value| value.as_object().cloned())
