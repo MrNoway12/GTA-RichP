@@ -428,6 +428,10 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             write_settings(|settings| {
                 settings["details"] = serde_json::Value::from(details.clone());
                 settings["state"] = serde_json::Value::from(state_text.clone());
+                // Restore the canonical application assets as well as clearing overrides.
+                // This repairs existing settings files where the base asset key was blank or stale.
+                settings["large_image_key"] = serde_json::Value::from(large_image_key.clone());
+                settings["large_image_text"] = serde_json::Value::from(large_image_text.clone());
                 settings["custom_large_image_key"] = serde_json::Value::from("");
                 settings["custom_small_image_key"] = serde_json::Value::from("");
                 settings["custom_large_image_text"] = serde_json::Value::from("");
