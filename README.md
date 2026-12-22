@@ -4,9 +4,56 @@
 
 GTA RP by Sam detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Development version: v0.5.0-beta.4
+## Development version: v0.5.0-beta.5
 
-### Stable v0.4.7 improvements integrated into Beta
+Beta.5 completes this round of the Custom Presence work. It adds persistent custom text and profile management, completes the Custom Presence localisation, improves startup and release-check responsiveness, and expands backend diagnostics. Beta.5 has been tested on Windows as a portable build.
+
+## Beta release notes
+
+### v0.5.0-beta.5 — Custom Presence, profiles and quality improvements
+
+- **Persistent Custom Presence:** Custom Details and State are saved and restored across application restarts.
+- **Presence profiles:** Create, save, load, edit/overwrite and delete named profiles to keep different custom Details and State configurations.
+- **Seven-language localisation:** Completed translations for the Custom Presence interface and related controls, alongside the Patch Notes content, in English, French, Spanish, German, Russian, Chinese and Japanese.
+- **Patch Notes presentation:** Patch Notes entries are collapsed by default and can be expanded or collapsed from their version heading.
+- **Version history selector:** Reworked the older-version selector into an in-page dropdown, consistent with the other selection controls.
+- **Startup responsiveness:** Reduced local frontend/backend connection waiting time to make first launch noticeably faster.
+- **Release-check responsiveness:** Retained cached release data and bounded network connection/read timeouts to avoid unnecessarily long waits during GitHub release checks.
+- **Backend diagnostics:** Expanded logging for service startup and settings, listener readiness, Discord connection and presence changes, game detection, GitHub release checks, update downloads and verification, updater extraction/launch, and errors.
+- **UI refinements:** Centred the “Leonida is calling.” dashboard message and refined the scrollbar presentation.
+- **Beta build identity:** Correctly labels the build as v0.5.0-beta.5 and uses the Beta update-channel configuration in the develop-targeted pull request build.
+
+### v0.5.0-beta.4 — Functional Custom Details and State
+
+- Enabled the Details and State fields on the Custom Presence page.
+- Added an Apply to Discord action that sends custom text to the Rust background service.
+- Updated Discord Rich Presence without restarting the application.
+- Added 128-character limits and backend validation for both fields.
+- At this stage, custom text was session-only; Beta.5 adds persistence and profile management.
+
+### v0.5.0-beta.3 — Custom Presence UI foundations
+
+- Added a dedicated Custom Presence page.
+- Added visual placeholders for Details and State.
+- Added Large Image and Small Image sections.
+- Added a Profiles section and a Live Preview layout.
+- Refreshed vertical and horizontal scrollbars.
+- The Custom Presence controls were visual foundations at this stage; functional customisation followed in Beta.4 and Beta.5.
+
+### v0.5.0-beta.2 — Stable v0.4.7 reliability integration
+
+- Integrated reliable backend response handling, including fragmented TCP response handling and JSON validation.
+- Corrected Stable/Beta release-history filtering and validation of manually selected releases against the active channel.
+- Added support for switching from Beta back to the latest Stable release, including downgrades.
+- Strengthened settings preservation during updates and downgrades, including safer handling when settings are missing.
+- Improved updater package validation, including required application icon checks.
+- Added regression tests for prerelease detection, channel membership and settings preservation.
+
+### v0.5.0-beta.1 — Custom Rich Presence development line
+
+- Started the v0.5.0 Beta development line for Custom Rich Presence.
+
+## Stable v0.4.7 improvements integrated into Beta
 
 The Beta branch includes the maintenance and updater reliability work delivered in Stable v0.4.7:
 
@@ -18,39 +65,9 @@ The Beta branch includes the maintenance and updater reliability work delivered 
 
 These are shared reliability improvements; the Beta version, branding, update-channel defaults and feature roadmap remain Beta-specific.
 
-## Beta release notes
+The Stable channel remains on the v0.4.x release line. The Beta channel previews v0.5.x builds. Beta releases are prereleases and are offered only to users who select the Beta update channel.
 
-### v0.5.0-beta.4 — Functional Custom Details and State
-
-- Enabled the Details and State fields on the Custom Presence page.
-- Added an Apply to Discord action that sends the custom text to the Rust background service.
-- Updates the live Discord Rich Presence without restarting the application; the worker picks up changes on its next presence refresh.
-- Added 128-character limits and backend validation for both fields.
-- Custom text is currently session-only and resets when the background service restarts. Persistent settings and profile management remain future Beta work.
-
-### v0.5.0-beta.3 — Custom Presence UI foundations
-
-- Added a dedicated Custom Presence page.
-- Added visual placeholders for Details and State.
-- Added Large Image and Small Image sections.
-- Added a Profiles section and a Live Preview layout.
-- Refreshed vertical and horizontal scrollbars.
-- These controls are visual-only in Beta.3. Functional customisation is planned for Beta.4.
-
-### v0.5.0-beta.2 — Stable v0.4.7 reliability integration
-
-- Integrated reliable backend response handling, including fragmented TCP response handling and JSON validation.
-- Corrected Stable/Beta release-history filtering and validation of manually selected releases against the active channel.
-- Added support for switching from Beta back to the latest Stable release, including downgrades.
-- Strengthened settings preservation during updates and downgrades, including safer handling when settings are missing.
-- Improved updater package validation, including required application icon checks.
-- Added regression tests for prerelease detection, channel membership and settings preservation.
-
-Beta.2 focused on updater and channel reliability. Beta.3 builds on those changes with the first Custom Presence interface foundations. Beta branding and Beta update-channel defaults are retained.
-
-The Stable channel remains on the v0.4.x release line. The Beta channel is used to preview v0.5.x builds. Beta.4 has passed the Windows build and portable ZIP validation and is ready for publication as a GitHub prerelease.
-
-**v0.4.5 introduces the first integration of the Stable and Beta update channels.**
+**v0.4.5 introduced the first integration of the Stable and Beta update channels.**
 
 ### What's new in v0.4.5
 
@@ -81,22 +98,26 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Close to tray; left-click the tray icon to reopen and use the tray menu to exit.
 - Optional launch with Windows.
 - Dark, resizable Qt interface.
+- Custom Details and State with persistent settings.
+- Named Custom Presence profiles.
 - Patch Notes and release history.
 - Stable and Beta update channels, with Stable selected by default.
 - GitHub update checks, verified portable downloads, in-place installation and rollback handling.
 - Browse previous releases and manually install older versions.
+- Backend diagnostic log view.
 
 ## Release strategy
 
 - **Stable / v0.4.x:** maintenance releases are developed on `release/0.4.x` and merged back into `main` after testing.
-- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.3` are GitHub prereleases and are offered only to users who select the Beta channel.
+- **Beta / v0.5.0:** active feature development continues on `develop`. Published tags such as `v0.5.0-beta.5` are GitHub prereleases and are offered only to users who select the Beta channel.
 - Stable and Beta releases use separate version tags and update-channel discovery. A Beta build is never published as the latest Stable release.
+- When v0.5.0 is promoted to the Stable `main` branch, the Beta.1 through Beta.5 notes will be consolidated into the official v0.5.0 release notes.
 
 ## Roadmap
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.x** | Custom Rich Presence | Beta.1 foundations; Beta.2 reliability integration; Beta.3 UI foundations; Beta.4 functional Details and State; remaining work includes custom images, multiple profiles, persistence, save/load/reset and live preview. |
+| **v0.5.x** | Custom Rich Presence | Beta.1–Beta.5 deliver the Custom Presence foundations, functional Details and State, persistence, profiles, localisation, diagnostics and quality improvements. Custom image selection and richer image/preview customisation remain future Beta work. |
 | **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
 | **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
 | **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
@@ -139,8 +160,11 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.3-hotfix1 | Fixed OTA updater helper file-lock collisions and improved Windows startup error reporting and checkbox rollback. |
 | v0.4.4 | Prevented redundant update prompts, replaced shell-based startup registration with direct registry access, and restored v0.4.3 in-app patch notes. |
 | v0.4.5 | First integration of Stable and Beta update channels, independent release discovery, version history with manual older-version installation, SHA-256 update verification, and Beta-only development branding. |
-| v0.5.0-beta.1 | First development build for the Custom Rich Presence feature line. |\n| v0.5.0-beta.2 | Integrated and tested Stable v0.4.7 update reliability, channel validation, Beta-to-Stable downgrade support, and settings-preservation fixes into the Beta branch.\n| v0.5.0-beta.3 | Added the Custom Presence UI foundations with visual-only fields, image/profile placeholders and live preview layout; refreshed vertical and horizontal scrollbars. |
-| v0.5.0-beta.4 | Made Custom Details and State functional, added Apply to Discord with live updates and 128-character validation, and documented that custom text is session-only in this first implementation. |
+| v0.5.0-beta.1 | Started the Custom Rich Presence development line. |
+| v0.5.0-beta.2 | Integrated Stable v0.4.7 updater reliability, channel validation, Beta-to-Stable downgrade support, settings preservation and regression tests. |
+| v0.5.0-beta.3 | Added Custom Presence UI foundations, image/profile placeholders, a live preview layout and scrollbar refinements. |
+| v0.5.0-beta.4 | Made Custom Details and State functional, added Apply to Discord with live updates and 128-character validation. |
+| v0.5.0-beta.5 | Added persistent Details and State, named presence profiles, complete Custom Presence and Patch Notes localisation, faster startup/release checks, expanded backend diagnostics, a dropdown version selector and UI refinements. |
 
 ## Credits
 

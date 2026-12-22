@@ -77,6 +77,45 @@ fn read_preferences() -> (usize, bool, String) {
         .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
     (language, startup, channel)
 }
+fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), String>) -> Result<(), String> {
+    let path = settings_path()?;
+    let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    update(&mut value)?;
+    fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+fn log_event(message: &str) { log_event_level("INFO", message); }
+fn log_warning(message: &str) { log_event_level("WARN", message); }
+fn log_error(message: &str) { log_event_level("ERROR", message); }
+
+fn log_event_level(level: &str, message: &str) {
+    const MAX_LOG_BYTES: u64 = 1024 * 1024;
+    if let Ok(path) = app_dir().map(|dir| dir.join("logs/backend.log")) {
+        if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+        if fs::metadata(&path).map(|meta| meta.len() >= MAX_LOG_BYTES).unwrap_or(false) {
+            let previous = path.with_extension("log.1");
+            let _ = fs::remove_file(&previous);
+            let _ = fs::rename(&path, &previous);
+        }
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+            let _ = writeln!(file, "[{timestamp}] [{level}] {message}");
+        }
+    }
+}
+fn save_custom_text(details: &str, state: &str) -> Result<(), String> {
+    write_settings(|value| {
+        value["details"] = serde_json::Value::from(details);
+        value["state"] = serde_json::Value::from(state);
+        Ok(())
+    })
+}
+fn read_profiles() -> Result<serde_json::Value, String> {
+    let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
+    let value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    Ok(value.get("custom_presence_profiles").cloned().unwrap_or_else(|| serde_json::json!([])))
+}
 fn save_channel(channel: &str) -> Result<(), String> {
     if channel != "stable" && channel != "beta" { return Err("Invalid update channel.".into()); }
     let path = settings_path()?;
@@ -136,6 +175,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 cfg.process_names.iter().any(|n| p.name().eq_ignore_ascii_case(n)));
             if running && !was_running {
                 started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
+                log_event("Game process detected.");
+            } else if !running && was_running {
+                log_event("Game process no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
             let current_presence = presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
@@ -145,12 +187,18 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             let mut connected = false;
             let message;
             if !enabled {
-                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                if was_running || rpc.is_some() { log_event("Discord presence monitoring paused."); }
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC while presence was paused."); }
                 message = "Presence paused".to_string();
             } else if running {
                 if rpc.is_none() {
                     if let Ok(mut client) = DiscordIpcClient::new(&cfg.discord_application_id) {
-                        if client.connect().is_ok() { rpc = Some(client); }
+                        if client.connect().is_ok() {
+                            log_event("Connected to Discord IPC.");
+                            rpc = Some(client);
+                        } else {
+                            log_warning("Discord IPC connection attempt failed.");
+                        }
                     }
                 }
                 if let Some(client) = rpc.as_mut() {
@@ -158,15 +206,16 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                         .assets(Assets::new().large_image(&cfg.large_image_key).large_text(&cfg.large_image_text))
                         .timestamps(Timestamps::new().start(started_at.unwrap_or(0)));
                     if client.set_activity(activity).is_ok() { connected = true; }
-                    else { let _ = client.close(); rpc = None; }
+                    else { log_warning("Discord IPC activity update failed; reconnecting on the next poll."); let _ = client.close(); rpc = None; }
                 }
                 message = if connected { "Discord Rich Presence is live" } else { "Waiting for Discord desktop" }.to_string();
             } else {
-                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); }
+                if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC because the game is no longer detected."); }
                 started_at = None;
                 message = "Waiting for VODKA / GTA VI".to_string();
             }
             if let Ok(mut current) = state.lock() {
+                if current.message != message { log_event(&message); }
                 current.game_running = running;
                 current.discord_connected = connected;
                 current.started_at = started_at;
@@ -179,7 +228,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
     });
 }
 fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
+    log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
+    log_event(&format!("Selected update package {}.", release.tag));
     let selected_channel = read_preferences().2;
     if tag.is_some() && !ota::matches_channel(&release.tag, &selected_channel) {
         return Err(format!(
@@ -197,17 +248,25 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, St
     }
     let dir = app_dir()?;
     let archive = dir.join(format!(".gta-rp-update-{}.zip", release.tag.replace(|c: char| !c.is_ascii_alphanumeric(), "_")));
-    ota::download_verified(&release, &archive)?;
+    log_event(&format!("Downloading update package {}.", release.tag));
+    if let Err(error) = ota::download_verified(&release, &archive) {
+        log_error(&format!("Update package {} failed download or SHA-256 verification: {error}", release.tag));
+        return Err(error);
+    }
+    log_event(&format!("Downloaded and verified update package {}.", release.tag));
     let attempt = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
     let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}-{attempt}", std::process::id()));
     fs::create_dir(&helper_dir).map_err(|e| format!("Cannot create a unique updater folder: {e}"))?;
     let helper = helper_dir.join("gta-rp-updater.exe");
     if let Err(error) = ota::extract_updater(&archive, &helper) {
+        log_error(&format!("Could not extract updater helper: {error}"));
         let _ = fs::remove_dir_all(&helper_dir);
         return Err(error);
     }
+    log_event("Extracted updater helper.");
     Command::new(&helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
-        .spawn().map_err(|e| format!("Could not start updater helper at {}: {e}", helper.display()))?;
+        .spawn().map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
+    log_event(&format!("Updater helper launched for {}.", release.tag));
     Ok(format!("Installing {}. The application will restart automatically.", release.tag))
 }
 fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
@@ -223,8 +282,12 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
     let mut line = String::new();
     if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
     let request: Request = match serde_json::from_str(&line) {
-        Ok(v) => v, Err(e) => { respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
+        Ok(v) => v, Err(e) => { log_warning(&format!("Rejected malformed client request: {e}")); respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
     };
+    let command_name = request.command.clone();
+    if command_name != "get_state" && command_name != "get_logs" {
+        log_event(&format!("Handling backend command: {command_name}"));
+    }
     let result = match request.command.as_str() {
         "get_state" => state.lock().map(|s| serde_json::to_value(&*s).unwrap_or_default()).map_err(|e| e.to_string()),
         "toggle_presence" => {
@@ -243,10 +306,13 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 if details.chars().count() > 128 || state_text.chars().count() > 128 {
                     return Err("Details and State must each be 128 characters or fewer.".into());
                 }
+                log_event("Received custom presence update request.");
                 let mut current = presence.lock().map_err(|error| error.to_string())?;
                 current.details = details.clone();
                 current.state = state_text.clone();
                 drop(current);
+                save_custom_text(&details, &state_text)?;
+                log_event("Applied custom Discord presence text.");
                 if let Ok(mut current_state) = state.lock() {
                     current_state.details = details.clone();
                     current_state.state = state_text.clone();
@@ -254,6 +320,58 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 Ok(serde_json::json!({"details":details,"state":state_text,"applied":true}))
             })
         }
+        "get_profiles" => read_profiles().map(|profiles| serde_json::json!({"profiles":profiles})),
+        "save_profile" => {
+            let value = request.value.unwrap_or(serde_json::Value::Null);
+            let name = value.get("name").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let details = value.get("details").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            let state_text = value.get("state").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+            if name.is_empty() || name.chars().count() > 40 { Err("Profile name must contain 1 to 40 characters.".into()) }
+            else if details.chars().count() > 128 || state_text.chars().count() > 128 { Err("Details and State must each be 128 characters or fewer.".into()) }
+            else {
+                write_settings(|settings| {
+                    if !settings["custom_presence_profiles"].is_array() {
+                        settings["custom_presence_profiles"] = serde_json::json!([]);
+                    }
+                    let profiles = settings["custom_presence_profiles"].as_array_mut()
+                        .ok_or_else(|| "Could not access saved profiles.".to_string())?;
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(name.as_str()));
+                    profiles.push(serde_json::json!({"name":name,"details":details,"state":state_text}));
+                    Ok(())
+                }).map(|_| { log_event(&format!("Saved custom presence profile: {name}")); serde_json::json!({"saved":name}) })
+            }
+        },
+        "delete_profile" => {
+            let name = request.value.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            write_settings(|settings| {
+                if let Some(profiles) = settings["custom_presence_profiles"].as_array_mut() {
+                    profiles.retain(|p| p.get("name").and_then(|v| v.as_str()) != Some(&name));
+                }
+                Ok(())
+            }).map(|_| { log_event(&format!("Deleted custom presence profile: {name}")); serde_json::json!({"deleted":name}) })
+        },
+        "load_profile" => {
+            let name = request.value.and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+            read_profiles().and_then(|profiles| {
+                let profile = profiles.as_array().and_then(|items| items.iter()
+                    .find(|p| p.get("name").and_then(|v| v.as_str()) == Some(&name)))
+                    .ok_or_else(|| "The selected profile could not be found.".to_string())?;
+                let details = profile.get("details").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let state_text = profile.get("state").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                save_custom_text(&details, &state_text)?;
+                if let Ok(mut current) = presence.lock() { current.details = details.clone(); current.state = state_text.clone(); }
+                if let Ok(mut current) = state.lock() { current.details = details.clone(); current.state = state_text.clone(); }
+                log_event(&format!("Loaded custom presence profile: {name}"));
+                Ok(serde_json::json!({"name":name,"details":details,"state":state_text}))
+            })
+        },
+        "get_logs" => {
+            app_dir().map(|dir| {
+                let contents = fs::read_to_string(dir.join("logs/backend.log")).unwrap_or_default();
+                let lines: Vec<&str> = contents.lines().rev().take(500).collect();
+                serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()})
+            })
+        },
         "set_language" => {
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
             index.and_then(|i| save_language(i).map(|_| { if let Ok(mut s)=state.lock(){s.language=i;} serde_json::json!({"language":i,"name":LANGUAGES[i]}) }))
@@ -272,6 +390,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         }
         "list_releases" => {
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
+            log_event(&format!("Checking GitHub release history for the {channel} channel."));
             ota::releases().map(|items| serde_json::json!({"releases":items.iter()
                 .filter(|r| {
                     let prerelease = r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc");
@@ -284,11 +403,15 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         },
         "check_update" => {
             let channel=state.lock().map(|s|s.update_channel.clone()).unwrap_or_else(|_|"stable".into());
-            ota::latest_release(&channel).map(|r| serde_json::json!({
+            log_event(&format!("Checking for updates on the {channel} channel."));
+            ota::latest_release(&channel).map(|r| {
+                log_event(&format!("Latest {channel} release is {}.", r.tag));
+                serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
                     || (channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
-            }))
+                })
+            })
         }
         "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
         "install_version" => {
@@ -300,11 +423,19 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
         _ => Err("Unknown backend command.".into()),
     };
+    if let Err(error) = &result {
+        log_error(&format!("Backend command {command_name} failed: {error}"));
+    }
     respond(&mut stream, result);
 }
 fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
-    let cfg = match load_settings() { Ok(v) => v, Err(_) => return };
+    log_event("Backend service initialising.");
+    let cfg = match load_settings() {
+        Ok(v) => v,
+        Err(error) => { log_error(&format!("Could not load backend settings: {error}")); return; }
+    };
+    log_event("Backend settings loaded successfully.");
     let (language, startup, channel) = read_preferences();
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
@@ -312,12 +443,21 @@ fn main() {
     }));
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, language, start_with_windows: startup,
-        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel,
+        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
         details: cfg.details.clone(), state: cfg.state.clone(), ..Default::default()
     }));
+    log_event(&format!("Backend service started (version {}, channel {}).", env!("CARGO_PKG_VERSION"), channel));
     start_worker(cfg, state.clone(), presence.clone());
-    let listener = match TcpListener::bind(ADDRESS) { Ok(v) => v, Err(_) => return };
-    for stream in listener.incoming().flatten() {
+    let listener = match TcpListener::bind(ADDRESS) {
+        Ok(v) => v,
+        Err(error) => { log_error(&format!("Could not bind local backend listener: {error}")); return; }
+    };
+    log_event(&format!("Backend command listener ready at {ADDRESS}."));
+    for incoming in listener.incoming() {
+        let stream = match incoming {
+            Ok(stream) => stream,
+            Err(error) => { log_warning(&format!("Incoming local client connection failed: {error}")); continue; }
+        };
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));
