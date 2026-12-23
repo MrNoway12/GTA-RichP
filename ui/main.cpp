@@ -30,6 +30,9 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QStyle>
+#include <QProxyStyle>
+#include <QPainter>
+#include <QPainterPath>
 #include <QFileInfo>
 #include <QDir>
 #include <QCoreApplication>
@@ -162,6 +165,8 @@ QString translated(int language, const QString &source) {
 }
 QString translatedNote(int language, const QString &source) {
     static const QHash<QString, QStringList> notes = {
+        {"v0.5.3  ·  Modern dropdowns and clearer controls", {"v0.5.3  ·  Modern dropdowns and clearer controls", "v0.5.3  ·  Modern dropdowns and clearer controls", "v0.5.3  ·  Menus déroulants modernisés et commandes plus claires", "v0.5.3  ·  Menús desplegables modernos y controles más claros", "v0.5.3  ·  Moderne Dropdowns und klarere Bedienelemente", "v0.5.3  ·  Современные раскрывающиеся списки и понятные элементы управления", "v0.5.3  ·  现代化下拉菜单与更清晰的控件", "v0.5.3  ·  モダンなドロップダウンと分かりやすい操作"}},
+        {"Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved.", {"Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved.", "Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved.", "Les menus déroulants de l’application ont été modernisés avec une apparence cohérente, un espacement amélioré et des états de survol et de sélection plus clairs. Une flèche vers le bas indique désormais visiblement que chaque sélecteur peut être ouvert. La mise à jour concerne la langue, le canal de mise à jour, l’historique des versions, les profils et les ressources d’images Discord. Le comportement existant, les traductions et la gestion des canaux Stable/Beta sont préservés.", "Los menús desplegables de toda la aplicación se han actualizado con un aspecto moderno y coherente, mejor espaciado y estados de selección y al pasar el cursor más claros. Ahora se muestra una flecha hacia abajo para indicar que cada selector se puede abrir. La actualización incluye el idioma, el canal de actualización, el historial de versiones, los perfiles y los recursos de imágenes de Discord. Se mantienen el comportamiento, las traducciones y la gestión de los canales Stable/Beta.", "Die Dropdown-Menüs der gesamten Anwendung wurden mit einem einheitlichen, modernen Erscheinungsbild, verbesserten Abständen sowie klareren Hover- und Auswahlzuständen überarbeitet. Ein sichtbarer Pfeil nach unten zeigt nun, dass sich jeder Auswahlbereich öffnen lässt. Die Änderung umfasst Sprache, Update-Kanal, Versionsverlauf, Profile und Discord-Bildressourcen. Bestehendes Auswahlverhalten, Übersetzungen und die Stable-/Beta-Kanalverwaltung bleiben erhalten.", "Выпадающие списки во всём приложении получили единый современный вид, улучшенные отступы и более понятные состояния при наведении и выборе. Теперь видимая стрелка вниз показывает, что список можно раскрыть. Изменения охватывают выбор языка, канал обновлений, историю версий, профили и ресурсы изображений Discord. Прежнее поведение, переводы и разделение каналов Stable/Beta сохранены.", "应用中的下拉菜单统一采用了现代化外观，优化了间距、边框、悬停和选中状态。现在增加了清晰可见的向下箭头，提示用户可以展开选择。此次更新涵盖语言、更新通道、版本历史、配置文件和 Discord 图片资源选择器。原有选择行为、翻译以及 Stable/Beta 通道处理均保持不变。", "アプリ全体のドロップダウンメニューを統一感のあるモダンなデザインに刷新し、余白、境界線、ホバー状態、選択状態を改善しました。各セレクターを開けることが分かるよう、下向き矢印も表示します。言語、更新チャンネル、バージョン履歴、プロファイル、Discord画像アセットの選択欄が対象です。既存の選択動作、翻訳、Stable/Betaチャンネルの処理は維持されます。"}},
         {"v0.5.2  ·  Custom Presence workspace redesign", {"v0.5.2  ·  Custom Presence workspace redesign", "v0.5.2  ·  Refonte de l’espace de présence personnalisée", "v0.5.2  ·  Rediseño del espacio de presencia personalizada", "v0.5.2  ·  Neugestaltung des Custom-Presence-Arbeitsbereichs", "v0.5.2  ·  Обновление интерфейса пользовательского статуса", "v0.5.2  ·  自定义状态工作区重新设计", "v0.5.2  ·  カスタムプレゼンス画面の再設計"}},
         {"The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages.", {"The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages.", "L’espace de présence personnalisée a été repensé pour offrir un flux de travail plus clair. L’aperçu en direct apparaît désormais en haut, suivi de sections distinctes pour le contenu textuel et la personnalisation des images ; les profils disposent de leur propre section. L’aperçu charge et affiche désormais les véritables images de l’application Discord au lieu de montrer uniquement les clés des ressources, y compris après l’actualisation des ressources. Le texte de l’aperçu bénéficie d’un espacement plus net et n’a plus de contours gênants. La mise en page et les libellés sont disponibles dans les sept langues prises en charge.", "Se ha rediseñado el espacio de Presencia personalizada para ofrecer un flujo de trabajo más claro. La vista previa en directo aparece ahora en la parte superior, seguida de secciones separadas para el contenido de texto y la personalización de imágenes; los perfiles tienen su propia sección. La vista previa ahora carga y muestra las imágenes reales de la aplicación de Discord en lugar de limitarse a mostrar las claves de los recursos, incluso después de actualizar los recursos. El texto de la vista previa tiene un espaciado más limpio y ya no muestra contornos molestos. El diseño y las etiquetas están disponibles en los siete idiomas compatibles.", "Der Arbeitsbereich für Custom Presence wurde für einen übersichtlicheren Ablauf neu gestaltet. Die Live-Vorschau befindet sich jetzt ganz oben, gefolgt von getrennten Bereichen für Textinhalt und Bildanpassung; Profile haben einen eigenen Bereich. Die Vorschau lädt und zeigt nun die tatsächlichen Bilder der Discord-Anwendung statt nur der Asset-Schlüssel, auch nach dem Aktualisieren der Assets. Der Vorschautext ist klarer angeordnet und störende Umrandungen wurden entfernt. Layout und Beschriftungen sind in allen sieben unterstützten Sprachen verfügbar.", "Рабочая область пользовательского статуса переработана для более удобной работы. Предпросмотр теперь расположен вверху, за ним следуют отдельные разделы для текста и настройки изображений; профили вынесены в собственный раздел. Предпросмотр загружает и показывает реальные изображения приложения Discord, а не только ключи ресурсов, в том числе после обновления списка ресурсов. Текст в предпросмотре расположен аккуратнее, отвлекающие рамки убраны. Интерфейс и подписи доступны на всех семи поддерживаемых языках.", "自定义状态工作区经过重新设计，操作流程更加清晰。实时预览现在位于顶部，下方分别是文本内容和图片自定义区域，配置文件也保留在独立区域中。预览现在会加载并显示 Discord 应用中的实际图片，而不只是显示资源键；刷新资源后也会更新。预览文字的间距更加整洁，并移除了干扰视觉的边框。布局和标签支持全部七种语言。", "カスタムプレゼンス画面を、より分かりやすい操作フローになるよう再設計しました。ライブプレビューを最上部に配置し、その下にテキスト内容と画像カスタマイズの各セクションを分け、プロファイルも独立したセクションに整理しました。プレビューにはアセットキーだけでなくDiscordアプリの実際の画像が読み込まれて表示され、アセット更新後も反映されます。プレビュー文字の間隔を整え、不要な枠線を取り除きました。レイアウトとラベルは7つの対応言語で利用できます。"}},
         {"v0.5.1  ·  Live logs and session cleanup", {"v0.5.1  ·  Live logs and session cleanup", "v0.5.1  ·  Journaux en direct et nettoyage des sessions", "v0.5.1  ·  Registros en directo y limpieza de sesiones", "v0.5.1  ·  Live-Protokolle und Sitzungsbereinigung", "v0.5.1  ·  Живые журналы и очистка сеансов", "v0.5.1  ·  实时日志与会话清理", "v0.5.1  ·  ライブログとセッションのクリーンアップ"}},
@@ -172,6 +177,34 @@ QString translatedNote(int language, const QString &source) {
     const int index = qBound(0, language, 6);
     return notes.contains(source) ? notes.value(source).value(index, source) : source;
 }
+class DropdownArrowStyle final : public QProxyStyle {
+public:
+    using QProxyStyle::QProxyStyle;
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+                       QPainter *painter, const QWidget *widget = nullptr) const override {
+        if (element == PE_IndicatorArrowDown) {
+            painter->save();
+            QColor color = widget && !widget->isEnabled()
+                ? QColor("#71858D")
+                : (widget && widget->underMouse() ? QColor("#D8F2EF") : QColor("#AFC2C8"));
+            QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+            painter->setPen(pen);
+            painter->setBrush(Qt::NoBrush);
+            const QPointF center = option->rect.center();
+            QPainterPath arrow;
+            arrow.moveTo(center.x() - 4.0, center.y() - 1.5);
+            arrow.lineTo(center.x(), center.y() + 2.5);
+            arrow.lineTo(center.x() + 4.0, center.y() - 1.5);
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            painter->drawPath(arrow);
+            painter->restore();
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+};
+
 QLabel *label(const QString &text, const QString &style = {}) {
     auto *w = new QLabel(text); w->setStyleSheet(style); w->setWordWrap(true); return w;
 }
@@ -693,6 +726,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.3  ·  Modern dropdowns and clearer controls","Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved."},
             {"v0.5.2  ·  Custom Presence workspace redesign","The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages."},
             {"v0.5.1  ·  Live logs and session cleanup","Fixed log session handling so each backend launch starts with a fresh log file. The Logs page now refreshes automatically while open, without a manual refresh button, and preserves your scroll position unless you are already at the bottom."},
             {"v0.5.0  ·  Custom Rich Presence and application reliability","Across the v0.5.0 Beta development cycle, the application grew from the Custom Presence interface foundations into a complete editor. Details and State can be customised and applied to Discord live; values persist across restarts and can be saved in named profiles. Users can create, load, overwrite and delete profiles. Main and optional small Discord images can be selected from uploaded application assets or entered manually, with custom hover text and a live preview that renders the actual images. Image settings are saved with profiles and changes apply without restarting. The release also adds seven-language localisation across the Custom Presence experience, consolidated Patch Notes, a dedicated Logs page with backend diagnostics, faster startup and release checks, and interface refinements. Reliability work includes safer settings/profile handling, input validation and reset-to-defaults, prompt pause/resume with Discord activity cleared while paused, preserved default presence and timestamps, improved Stable/Beta channel handling, newest-first semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer updater installation/rollback. Beta builds also integrated tested Stable maintenance fixes and regression coverage. RC.2 adds a master switch for Custom Presence: disabling customisation restores the original default Discord activity while retaining saved custom values. Restore Defaults also repairs the canonical main image. Final tests cover main-only, no-image and dual-image configurations. The Windows application is now named GTA-RichP.exe, with automatic migration from the previous executable name."},
@@ -846,6 +880,11 @@ public:
                 background:#203943;
                 border-left-color:#42636C;
             }
+            QComboBox::down-arrow {
+                image: none;
+                width: 0;
+                height: 0;
+            }
             QComboBox QAbstractItemView {
                 background:#12212A;
                 color:#DCE8EB;
@@ -917,6 +956,6 @@ public:
 };
 
 int main(int argc,char **argv) {
-    QApplication app(argc,argv);app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
+    QApplication app(argc,argv);app.setStyle(new DropdownArrowStyle(QStyleFactory::create("Fusion")));app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
     Window window;window.show();return app.exec();
 }
