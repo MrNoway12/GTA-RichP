@@ -30,8 +30,6 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QStyle>
-#include <QProxyStyle>
-#include <QStyleFactory>
 #include <QPainter>
 #include <QPainterPath>
 #include <QFileInfo>
@@ -178,31 +176,26 @@ QString translatedNote(int language, const QString &source) {
     const int index = qBound(0, language, 6);
     return notes.contains(source) ? notes.value(source).value(index, source) : source;
 }
-class DropdownArrowStyle final : public QProxyStyle {
+class ArrowComboBox final : public QComboBox {
 public:
-    using QProxyStyle::QProxyStyle;
+    using QComboBox::QComboBox;
 
-    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
-                       QPainter *painter, const QWidget *widget = nullptr) const override {
-        if (element == PE_IndicatorArrowDown) {
-            painter->save();
-            QColor color = widget && !widget->isEnabled()
-                ? QColor("#71858D")
-                : (widget && widget->underMouse() ? QColor("#D8F2EF") : QColor("#AFC2C8"));
-            QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-            painter->setPen(pen);
-            painter->setBrush(Qt::NoBrush);
-            const QPointF center = option->rect.center();
-            QPainterPath arrow;
-            arrow.moveTo(center.x() - 4.0, center.y() - 1.5);
-            arrow.lineTo(center.x(), center.y() + 2.5);
-            arrow.lineTo(center.x() + 4.0, center.y() - 1.5);
-            painter->setRenderHint(QPainter::Antialiasing, true);
-            painter->drawPath(arrow);
-            painter->restore();
-            return;
-        }
-        QProxyStyle::drawPrimitive(element, option, painter, widget);
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QComboBox::paintEvent(event);
+        if (!isEnabled()) return;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(QPen(underMouse() ? QColor("#D8F2EF") : QColor("#AFC2C8"),
+                            1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setBrush(Qt::NoBrush);
+        const qreal x = width() - 15.0;
+        const qreal y = height() / 2.0;
+        QPainterPath arrow;
+        arrow.moveTo(x - 4.0, y - 1.5);
+        arrow.lineTo(x, y + 2.5);
+        arrow.lineTo(x + 4.0, y - 1.5);
+        painter.drawPath(arrow);
     }
 };
 
@@ -443,10 +436,10 @@ class Window final : public QMainWindow {
         imageLayout->setContentsMargins(20,18,20,18); imageLayout->setSpacing(10);
         imageLayout->addWidget(label(text("IMAGE CUSTOMISATION"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         imageLayout->addWidget(label(text("Main Discord image asset"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); imageLayout->addWidget(largeImageKey);
+        auto *largeImageKey=new ArrowComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); imageLayout->addWidget(largeImageKey);
         imageLayout->addWidget(label(text("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image."),"font-size:11px;color:#8298A1;"));
         imageLayout->addWidget(label(text("Small Discord image asset (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); imageLayout->addWidget(smallImageKey);
+        auto *smallImageKey=new ArrowComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); imageLayout->addWidget(smallImageKey);
         imageLayout->addWidget(label(text("Optional secondary image shown in the lower-right corner of your Discord activity."),"font-size:11px;color:#8298A1;"));
         auto *assetControls=new QHBoxLayout; auto *refreshAssets=action(text("Refresh Discord assets")); auto *assetStatus=label(text("Refresh to load images uploaded to your Discord application."),"font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); imageLayout->addLayout(assetControls);
         imageLayout->addWidget(label(text("Main image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
@@ -521,7 +514,7 @@ class Window final : public QMainWindow {
         auto *profiles=card(); auto *pl=new QVBoxLayout(profiles);
         pl->setContentsMargins(20,18,20,18); pl->setSpacing(9);
         pl->addWidget(label(text("PROFILES"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        auto *profileRow=new QHBoxLayout; auto *profileCombo=new QComboBox; profileCombo->setMinimumWidth(220);
+        auto *profileRow=new QHBoxLayout; auto *profileCombo=new ArrowComboBox; profileCombo->setMinimumWidth(220);
         auto *load=action(text("Load profile"),true); auto *save=action(text("Save profile")); auto *remove=action(text("Delete profile"));
         profileRow->addWidget(profileCombo,1); profileRow->addWidget(load); profileRow->addWidget(save); profileRow->addWidget(remove); pl->addLayout(profileRow);
         auto *profileStatus=label(text("Profiles are saved locally and remain available after restarting the app."),"font-size:11px;color:#8298A1;"); pl->addWidget(profileStatus);
@@ -638,11 +631,11 @@ class Window final : public QMainWindow {
         auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
         ll->addWidget(label(text("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
         ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
-        lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
+        lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
         auto *versionRow=new QHBoxLayout;
-        auto *olderVersions=new QComboBox; olderVersions->setMinimumWidth(280);
+        auto *olderVersions=new ArrowComboBox; olderVersions->setMinimumWidth(280);
         olderVersions->addItem(text("Select an older version"));
         auto *refreshVersions=action(text("Load versions"));
         auto *installVersion=action(text("Install selected version"),true); installVersion->setEnabled(false);
@@ -651,7 +644,7 @@ class Window final : public QMainWindow {
         auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
-        channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
+        channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
@@ -952,6 +945,6 @@ public:
 };
 
 int main(int argc,char **argv) {
-    QApplication app(argc,argv);app.setStyle(new DropdownArrowStyle(QStyleFactory::create("Fusion")));app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
+    QApplication app(argc,argv);app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
     Window window;window.show();return app.exec();
 }
