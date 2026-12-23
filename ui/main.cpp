@@ -30,6 +30,8 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QStyle>
+#include <QPainter>
+#include <QPainterPath>
 #include <QFileInfo>
 #include <QDir>
 #include <QCoreApplication>
@@ -43,6 +45,7 @@
 #include <QNetworkReply>
 #include <QPixmap>
 #include <QUrl>
+#include <QRegularExpression>
 
 namespace {
 const QString accent = "#35D6C5";
@@ -162,6 +165,8 @@ QString translated(int language, const QString &source) {
 }
 QString translatedNote(int language, const QString &source) {
     static const QHash<QString, QStringList> notes = {
+        {"v0.5.3  ·  Modern dropdowns and clearer controls", {"v0.5.3  ·  Modern dropdowns and clearer controls", "v0.5.3  ·  Modern dropdowns and clearer controls", "v0.5.3  ·  Menus déroulants modernisés et commandes plus claires", "v0.5.3  ·  Menús desplegables modernos y controles más claros", "v0.5.3  ·  Moderne Dropdowns und klarere Bedienelemente", "v0.5.3  ·  Современные раскрывающиеся списки и понятные элементы управления", "v0.5.3  ·  现代化下拉菜单与更清晰的控件", "v0.5.3  ·  モダンなドロップダウンと分かりやすい操作"}},
+        {"Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved. The in-app Patch Notes have also been reformatted with clearer summaries, section headings and bullet points for easier reading, while keeping the existing expandable release entries and text sizing.", {"Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved.", "Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved.", "Les menus déroulants de l’application ont été modernisés avec une apparence cohérente, un espacement amélioré et des états de survol et de sélection plus clairs. Une flèche vers le bas indique désormais visiblement que chaque sélecteur peut être ouvert. La mise à jour concerne la langue, le canal de mise à jour, l’historique des versions, les profils et les ressources d’images Discord. Le comportement existant, les traductions et la gestion des canaux Stable/Beta sont préservés. Les notes de version intégrées à l’application ont également été réorganisées avec des résumés, des sous-titres et des listes à puces plus lisibles, sans modifier leur taille de texte ni leur fonctionnement dépliable.", "Los menús desplegables de toda la aplicación se han actualizado con un aspecto moderno y coherente, mejor espaciado y estados de selección y al pasar el cursor más claros. Ahora se muestra una flecha hacia abajo para indicar que cada selector se puede abrir. La actualización incluye el idioma, el canal de actualización, el historial de versiones, los perfiles y los recursos de imágenes de Discord. Se mantienen el comportamiento, las traducciones y la gestión de los canales Stable/Beta. Las notas de versión de la aplicación también se han reorganizado con resúmenes, subtítulos y listas más fáciles de leer, sin cambiar el tamaño del texto ni el formato desplegable.", "Die Dropdown-Menüs der gesamten Anwendung wurden mit einem einheitlichen, modernen Erscheinungsbild, verbesserten Abständen sowie klareren Hover- und Auswahlzuständen überarbeitet. Ein sichtbarer Pfeil nach unten zeigt nun, dass sich jeder Auswahlbereich öffnen lässt. Die Änderung umfasst Sprache, Update-Kanal, Versionsverlauf, Profile und Discord-Bildressourcen. Bestehendes Auswahlverhalten, Übersetzungen und die Stable-/Beta-Kanalverwaltung bleiben erhalten. Die In-App-Versionshinweise wurden außerdem mit klareren Zusammenfassungen, Zwischenüberschriften und Aufzählungen lesbarer gestaltet, ohne Schriftgröße oder aufklappbares Verhalten zu ändern.", "Выпадающие списки во всём приложении получили единый современный вид, улучшенные отступы и более понятные состояния при наведении и выборе. Теперь видимая стрелка вниз показывает, что список можно раскрыть. Изменения охватывают выбор языка, канал обновлений, историю версий, профили и ресурсы изображений Discord. Прежнее поведение, переводы и разделение каналов Stable/Beta сохранены. Примечания о версиях в приложении также получили более понятную структуру с краткими итогами, подзаголовками и списками, при этом размер текста и раскрытие записей не изменились.", "应用中的下拉菜单统一采用了现代化外观，优化了间距、边框、悬停和选中状态。现在增加了清晰可见的向下箭头，提示用户可以展开选择。此次更新涵盖语言、更新通道、版本历史、配置文件和 Discord 图片资源选择器。原有选择行为、翻译以及 Stable/Beta 通道处理均保持不变。应用内更新说明也重新整理为更清晰的摘要、小标题和项目列表，同时保留原有字号和折叠展开方式。", "アプリ全体のドロップダウンメニューを統一感のあるモダンなデザインに刷新し、余白、境界線、ホバー状態、選択状態を改善しました。各セレクターを開けることが分かるよう、下向き矢印も表示します。言語、更新チャンネル、バージョン履歴、プロファイル、Discord画像アセットの選択欄が対象です。既存の選択動作、翻訳、Stable/Betaチャンネルの処理は維持されます。アプリ内の更新履歴も、要約・小見出し・箇条書きを使って読みやすく整理しました。文字サイズと折りたたみ式の表示方法は変更していません。"}},
         {"v0.5.2  ·  Custom Presence workspace redesign", {"v0.5.2  ·  Custom Presence workspace redesign", "v0.5.2  ·  Refonte de l’espace de présence personnalisée", "v0.5.2  ·  Rediseño del espacio de presencia personalizada", "v0.5.2  ·  Neugestaltung des Custom-Presence-Arbeitsbereichs", "v0.5.2  ·  Обновление интерфейса пользовательского статуса", "v0.5.2  ·  自定义状态工作区重新设计", "v0.5.2  ·  カスタムプレゼンス画面の再設計"}},
         {"The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages.", {"The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages.", "L’espace de présence personnalisée a été repensé pour offrir un flux de travail plus clair. L’aperçu en direct apparaît désormais en haut, suivi de sections distinctes pour le contenu textuel et la personnalisation des images ; les profils disposent de leur propre section. L’aperçu charge et affiche désormais les véritables images de l’application Discord au lieu de montrer uniquement les clés des ressources, y compris après l’actualisation des ressources. Le texte de l’aperçu bénéficie d’un espacement plus net et n’a plus de contours gênants. La mise en page et les libellés sont disponibles dans les sept langues prises en charge.", "Se ha rediseñado el espacio de Presencia personalizada para ofrecer un flujo de trabajo más claro. La vista previa en directo aparece ahora en la parte superior, seguida de secciones separadas para el contenido de texto y la personalización de imágenes; los perfiles tienen su propia sección. La vista previa ahora carga y muestra las imágenes reales de la aplicación de Discord en lugar de limitarse a mostrar las claves de los recursos, incluso después de actualizar los recursos. El texto de la vista previa tiene un espaciado más limpio y ya no muestra contornos molestos. El diseño y las etiquetas están disponibles en los siete idiomas compatibles.", "Der Arbeitsbereich für Custom Presence wurde für einen übersichtlicheren Ablauf neu gestaltet. Die Live-Vorschau befindet sich jetzt ganz oben, gefolgt von getrennten Bereichen für Textinhalt und Bildanpassung; Profile haben einen eigenen Bereich. Die Vorschau lädt und zeigt nun die tatsächlichen Bilder der Discord-Anwendung statt nur der Asset-Schlüssel, auch nach dem Aktualisieren der Assets. Der Vorschautext ist klarer angeordnet und störende Umrandungen wurden entfernt. Layout und Beschriftungen sind in allen sieben unterstützten Sprachen verfügbar.", "Рабочая область пользовательского статуса переработана для более удобной работы. Предпросмотр теперь расположен вверху, за ним следуют отдельные разделы для текста и настройки изображений; профили вынесены в собственный раздел. Предпросмотр загружает и показывает реальные изображения приложения Discord, а не только ключи ресурсов, в том числе после обновления списка ресурсов. Текст в предпросмотре расположен аккуратнее, отвлекающие рамки убраны. Интерфейс и подписи доступны на всех семи поддерживаемых языках.", "自定义状态工作区经过重新设计，操作流程更加清晰。实时预览现在位于顶部，下方分别是文本内容和图片自定义区域，配置文件也保留在独立区域中。预览现在会加载并显示 Discord 应用中的实际图片，而不只是显示资源键；刷新资源后也会更新。预览文字的间距更加整洁，并移除了干扰视觉的边框。布局和标签支持全部七种语言。", "カスタムプレゼンス画面を、より分かりやすい操作フローになるよう再設計しました。ライブプレビューを最上部に配置し、その下にテキスト内容と画像カスタマイズの各セクションを分け、プロファイルも独立したセクションに整理しました。プレビューにはアセットキーだけでなくDiscordアプリの実際の画像が読み込まれて表示され、アセット更新後も反映されます。プレビュー文字の間隔を整え、不要な枠線を取り除きました。レイアウトとラベルは7つの対応言語で利用できます。"}},
         {"v0.5.1  ·  Live logs and session cleanup", {"v0.5.1  ·  Live logs and session cleanup", "v0.5.1  ·  Journaux en direct et nettoyage des sessions", "v0.5.1  ·  Registros en directo y limpieza de sesiones", "v0.5.1  ·  Live-Protokolle und Sitzungsbereinigung", "v0.5.1  ·  Живые журналы и очистка сеансов", "v0.5.1  ·  实时日志与会话清理", "v0.5.1  ·  ライブログとセッションのクリーンアップ"}},
@@ -172,6 +177,70 @@ QString translatedNote(int language, const QString &source) {
     const int index = qBound(0, language, 6);
     return notes.contains(source) ? notes.value(source).value(index, source) : source;
 }
+class ArrowComboBox final : public QComboBox {
+public:
+    using QComboBox::QComboBox;
+
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        QComboBox::paintEvent(event);
+        if (!isEnabled()) return;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(QPen(underMouse() ? QColor("#D8F2EF") : QColor("#AFC2C8"),
+                            1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.setBrush(Qt::NoBrush);
+        const qreal x = width() - 15.0;
+        const qreal y = height() / 2.0;
+        QPainterPath arrow;
+        arrow.moveTo(x - 4.0, y - 1.5);
+        arrow.lineTo(x, y + 2.5);
+        arrow.lineTo(x + 4.0, y - 1.5);
+        painter.drawPath(arrow);
+    }
+};
+
+QString patchNoteHtml(const QString &description) {
+    const QStringList sentences = description.split(
+        QRegularExpression(QStringLiteral("(?<=[.!?])\\s+")), Qt::SkipEmptyParts);
+    QString html = QStringLiteral(
+        "<div style='color:#A9BBC1; font-size:12px; line-height:150%;'>"
+        "<hr style='border:0; border-top:1px solid #2B414B; margin:2px 0 12px 0;'/>");
+
+    if (!sentences.isEmpty()) {
+        html += QStringLiteral("<p style='margin:0 0 12px 0;'><b style='color:#EAF1F3;'>%1</b></p>")
+                    .arg(sentences.first().toHtmlEscaped());
+    }
+
+    if (sentences.size() > 1) {
+        html += QStringLiteral(
+            "<p style='margin:0 0 7px 0; color:#DCE8EB;'><b>What's included in this update</b></p>"
+            "<ul style='margin-top:0; margin-bottom:0; padding-left:20px;'>");
+        for (int i = 1; i < sentences.size(); ++i) {
+            const QString sentence = sentences.at(i).trimmed();
+            const int colon = sentence.indexOf(':');
+            QString lead;
+            QString remainder;
+            if (colon > 0 && colon < 64) {
+                lead = sentence.left(colon + 1);
+                remainder = sentence.mid(colon + 1).trimmed();
+            } else {
+                const QStringList words = sentence.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+                const int leadWords = qMin(3, words.size());
+                lead = words.mid(0, leadWords).join(' ');
+                remainder = words.mid(leadWords).join(' ');
+            }
+            html += QStringLiteral("<li style='margin:0 0 7px 0; padding-left:3px;'><b style='color:#EAF1F3;'>%1</b>%2%3</li>")
+                        .arg(lead.toHtmlEscaped(),
+                             remainder.isEmpty() ? QString() : QStringLiteral(" "),
+                             remainder.toHtmlEscaped());
+        }
+        html += QStringLiteral("</ul>");
+    }
+    html += QStringLiteral("</div>");
+    return html;
+}
+
 QLabel *label(const QString &text, const QString &style = {}) {
     auto *w = new QLabel(text); w->setStyleSheet(style); w->setWordWrap(true); return w;
 }
@@ -409,10 +478,10 @@ class Window final : public QMainWindow {
         imageLayout->setContentsMargins(20,18,20,18); imageLayout->setSpacing(10);
         imageLayout->addWidget(label(text("IMAGE CUSTOMISATION"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         imageLayout->addWidget(label(text("Main Discord image asset"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); imageLayout->addWidget(largeImageKey);
+        auto *largeImageKey=new ArrowComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); imageLayout->addWidget(largeImageKey);
         imageLayout->addWidget(label(text("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image."),"font-size:11px;color:#8298A1;"));
         imageLayout->addWidget(label(text("Small Discord image asset (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); imageLayout->addWidget(smallImageKey);
+        auto *smallImageKey=new ArrowComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); imageLayout->addWidget(smallImageKey);
         imageLayout->addWidget(label(text("Optional secondary image shown in the lower-right corner of your Discord activity."),"font-size:11px;color:#8298A1;"));
         auto *assetControls=new QHBoxLayout; auto *refreshAssets=action(text("Refresh Discord assets")); auto *assetStatus=label(text("Refresh to load images uploaded to your Discord application."),"font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); imageLayout->addLayout(assetControls);
         imageLayout->addWidget(label(text("Main image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
@@ -487,7 +556,7 @@ class Window final : public QMainWindow {
         auto *profiles=card(); auto *pl=new QVBoxLayout(profiles);
         pl->setContentsMargins(20,18,20,18); pl->setSpacing(9);
         pl->addWidget(label(text("PROFILES"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        auto *profileRow=new QHBoxLayout; auto *profileCombo=new QComboBox; profileCombo->setMinimumWidth(220);
+        auto *profileRow=new QHBoxLayout; auto *profileCombo=new ArrowComboBox; profileCombo->setMinimumWidth(220);
         auto *load=action(text("Load profile"),true); auto *save=action(text("Save profile")); auto *remove=action(text("Delete profile"));
         profileRow->addWidget(profileCombo,1); profileRow->addWidget(load); profileRow->addWidget(save); profileRow->addWidget(remove); pl->addLayout(profileRow);
         auto *profileStatus=label(text("Profiles are saved locally and remain available after restarting the app."),"font-size:11px;color:#8298A1;"); pl->addWidget(profileStatus);
@@ -604,11 +673,11 @@ class Window final : public QMainWindow {
         auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
         ll->addWidget(label(text("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
         ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
-        lang->addLayout(ll); lang->addStretch(); languageCombo=new QComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
+        lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
         auto *versionRow=new QHBoxLayout;
-        auto *olderVersions=new QComboBox; olderVersions->setMinimumWidth(280);
+        auto *olderVersions=new ArrowComboBox; olderVersions->setMinimumWidth(280);
         olderVersions->addItem(text("Select an older version"));
         auto *refreshVersions=action(text("Load versions"));
         auto *installVersion=action(text("Install selected version"),true); installVersion->setEnabled(false);
@@ -617,7 +686,7 @@ class Window final : public QMainWindow {
         auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
-        channelRow->addStretch(); channelCombo=new QComboBox; channelCombo->addItems({"Stable","Beta"});
+        channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
@@ -693,6 +762,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.3  ·  Modern dropdowns and clearer controls","Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved."},
             {"v0.5.2  ·  Custom Presence workspace redesign","The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages."},
             {"v0.5.1  ·  Live logs and session cleanup","Fixed log session handling so each backend launch starts with a fresh log file. The Logs page now refreshes automatically while open, without a manual refresh button, and preserves your scroll position unless you are already at the bottom."},
             {"v0.5.0  ·  Custom Rich Presence and application reliability","Across the v0.5.0 Beta development cycle, the application grew from the Custom Presence interface foundations into a complete editor. Details and State can be customised and applied to Discord live; values persist across restarts and can be saved in named profiles. Users can create, load, overwrite and delete profiles. Main and optional small Discord images can be selected from uploaded application assets or entered manually, with custom hover text and a live preview that renders the actual images. Image settings are saved with profiles and changes apply without restarting. The release also adds seven-language localisation across the Custom Presence experience, consolidated Patch Notes, a dedicated Logs page with backend diagnostics, faster startup and release checks, and interface refinements. Reliability work includes safer settings/profile handling, input validation and reset-to-defaults, prompt pause/resume with Discord activity cleared while paused, preserved default presence and timestamps, improved Stable/Beta channel handling, newest-first semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer updater installation/rollback. Beta builds also integrated tested Stable maintenance fixes and regression coverage. RC.2 adds a master switch for Custom Presence: disabling customisation restores the original default Discord activity while retaining saved custom values. Restore Defaults also repairs the canonical main image. Final tests cover main-only, no-image and dual-image configurations. The Windows application is now named GTA-RichP.exe, with automatic migration from the previous executable name."},
@@ -724,7 +794,9 @@ class Window final : public QMainWindow {
             const QString noteDescription = translatedNote(language, entry.second);
             auto *title=new QPushButton(QString::fromUtf8("▸  ")+noteTitle);
             title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
-            auto *description=label(noteDescription,"font-size:12px;color:#A9BBC1;line-height:1.35;");
+            auto *description=label(patchNoteHtml(noteDescription));
+            description->setTextFormat(Qt::RichText);
+            description->setTextInteractionFlags(Qt::TextSelectableByMouse);
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
             description->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
             description->hide();
@@ -811,7 +883,81 @@ public:
             QPushButton { background:#1A2B34; color:#C8D6DA; border:1px solid #2A414B; border-radius:8px; padding:10px 15px; font-size:11px; font-weight:650; }
             QPushButton:hover { background:#223B44; border-color:#3D6B70; }
             QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
-            QComboBox { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:8px; }
+            QComboBox {
+                background:#14242D;
+                color:#EAF1F3;
+                border:1px solid #304650;
+                border-radius:9px;
+                padding:9px 34px 9px 12px;
+                min-height:18px;
+                selection-background-color:#24534F;
+            }
+            QComboBox:hover {
+                background:#192D37;
+                border-color:#42636C;
+            }
+            QComboBox:focus {
+                background:#172B34;
+                border:1px solid #35AFA5;
+            }
+            QComboBox:disabled {
+                color:#71858D;
+                background:#111E25;
+                border-color:#243740;
+            }
+            QComboBox::drop-down {
+                subcontrol-origin:padding;
+                subcontrol-position:top right;
+                width:30px;
+                border-left:1px solid #2A414B;
+                border-top-right-radius:8px;
+                border-bottom-right-radius:8px;
+                background:transparent;
+            }
+            QComboBox::drop-down:hover {
+                background:#203943;
+                border-left-color:#42636C;
+            }
+            QComboBox QAbstractItemView {
+                background:#12212A;
+                color:#DCE8EB;
+                border:1px solid #35515C;
+                border-radius:9px;
+                padding:6px;
+                outline:0;
+                selection-background-color:#1C4545;
+                selection-color:#66E2D3;
+            }
+            QComboBox QAbstractItemView::item {
+                min-height:20px;
+                padding:8px 11px;
+                border:0;
+                border-radius:5px;
+                background:transparent;
+            }
+            QComboBox QAbstractItemView::item:hover {
+                background:#1A343D;
+                color:#F2F7F8;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background:#1C4545;
+                color:#72E6D8;
+            }
+            QComboBox:editable {
+                padding:0;
+            }
+            QComboBox:editable QLineEdit {
+                background:transparent;
+                color:#EAF1F3;
+                border:0;
+                border-radius:8px;
+                padding:9px 10px;
+                selection-background-color:#24534F;
+            }
+            QComboBox:editable QLineEdit:focus {
+                background:transparent;
+                border:0;
+            }
             QScrollBar:vertical { background:transparent; width:8px; margin:4px 2px; border:0; }
             QScrollBar::handle:vertical { background:#40545D; min-height:36px; border-radius:4px; }
             QScrollBar::handle:vertical:hover { background:#71858D; }
