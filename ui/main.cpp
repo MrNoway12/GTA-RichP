@@ -811,7 +811,81 @@ public:
             QPushButton { background:#1A2B34; color:#C8D6DA; border:1px solid #2A414B; border-radius:8px; padding:10px 15px; font-size:11px; font-weight:650; }
             QPushButton:hover { background:#223B44; border-color:#3D6B70; }
             QPushButton[primary="true"] { background:#35D6C5; color:#071719; border:0; }
-            QComboBox { background:#172832; color:#EAF1F3; border:1px solid #2B414B; border-radius:7px; padding:8px; }
+            QComboBox {
+                background:#14242D;
+                color:#EAF1F3;
+                border:1px solid #304650;
+                border-radius:9px;
+                padding:9px 34px 9px 12px;
+                min-height:18px;
+                selection-background-color:#24534F;
+            }
+            QComboBox:hover {
+                background:#192D37;
+                border-color:#42636C;
+            }
+            QComboBox:focus {
+                background:#172B34;
+                border:1px solid #35AFA5;
+            }
+            QComboBox:disabled {
+                color:#71858D;
+                background:#111E25;
+                border-color:#243740;
+            }
+            QComboBox::drop-down {
+                subcontrol-origin:padding;
+                subcontrol-position:top right;
+                width:30px;
+                border-left:1px solid #2A414B;
+                border-top-right-radius:8px;
+                border-bottom-right-radius:8px;
+                background:transparent;
+            }
+            QComboBox::drop-down:hover {
+                background:#203943;
+                border-left-color:#42636C;
+            }
+            QComboBox QAbstractItemView {
+                background:#12212A;
+                color:#DCE8EB;
+                border:1px solid #35515C;
+                border-radius:9px;
+                padding:6px;
+                outline:0;
+                selection-background-color:#1C4545;
+                selection-color:#66E2D3;
+            }
+            QComboBox QAbstractItemView::item {
+                min-height:20px;
+                padding:8px 11px;
+                border:0;
+                border-radius:5px;
+                background:transparent;
+            }
+            QComboBox QAbstractItemView::item:hover {
+                background:#1A343D;
+                color:#F2F7F8;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background:#1C4545;
+                color:#72E6D8;
+            }
+            QComboBox:editable {
+                padding:0;
+            }
+            QComboBox:editable QLineEdit {
+                background:transparent;
+                color:#EAF1F3;
+                border:0;
+                border-radius:8px;
+                padding:9px 10px;
+                selection-background-color:#24534F;
+            }
+            QComboBox:editable QLineEdit:focus {
+                background:transparent;
+                border:0;
+            }
             QScrollBar:vertical { background:transparent; width:8px; margin:4px 2px; border:0; }
             QScrollBar::handle:vertical { background:#40545D; min-height:36px; border-radius:4px; }
             QScrollBar::handle:vertical:hover { background:#71858D; }
