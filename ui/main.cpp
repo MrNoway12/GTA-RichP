@@ -454,7 +454,7 @@ class Window final : public QMainWindow {
             presenceStatus->setText(text("Custom presence has been reset to the application defaults."));
             presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
         });
-        auto refreshDiscordAssets=[this,largeImageKey,smallImageKey,assetStatus,refreshAssets,updatePreview]{
+        auto refreshDiscordAssets=[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
             refreshAssets->setEnabled(false); assetStatus->setText(text("Loading Discord application assets..."));
             const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
             if(!response.value("ok").toBool()) { assetStatus->setText(response.value("error").toString()); return; }
@@ -470,7 +470,6 @@ class Window final : public QMainWindow {
             largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
             if(assets.isEmpty()) assetStatus->setText(text("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported."));
             else assetStatus->setText(text("Loaded %1 Discord image asset(s).").arg(assets.size()));
-            updatePreview();
         };
         connect(refreshAssets,&QPushButton::clicked,this,refreshDiscordAssets);
         connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
