@@ -4,6 +4,17 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
+## Next update: v0.5.3
+
+**v0.5.3 is focused on application-wide dropdown modernisation.**
+
+### What's planned for v0.5.3
+
+- **Clear dropdown affordances:** Added a visible down arrow to make selectors recognisably interactive.
+- **Consistent modern styling:** Refined dropdown surfaces, spacing, borders, popup lists, hover and selected states.
+- **Application-wide coverage:** Updated language, Stable/Beta channel, older-version, profile and Discord image asset selectors.
+- **Preserved behaviour:** Existing selection logic, translations and Stable/Beta channel handling remain unchanged.
+
 ## Current version: v0.5.2
 
 **v0.5.2 is a Stable UI/UX refinement release** focused on a clearer Custom Presence workspace and a more accurate live preview.
@@ -85,6 +96,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 | Version | Focus | Planned work |
 |---|---|---|
 | **v0.5.2** | UI/UX refinement | Stable release: redesigned Custom Presence workspace, real Discord image previews and cleaner preview typography. |
+| **v0.5.3** | Dropdown modernisation | Planned: application-wide dropdown styling with visible arrows and clearer interactive states. |
 | **v0.5.1** | Stabilisation | Stable maintenance release: fresh log sessions and automatic live log updates. |
 | **v0.5.0** | Custom Rich Presence | Stable release: custom text, profiles, images, localisation, diagnostics and updater reliability. |
 | **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
@@ -148,6 +160,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | **v0.5.0** | **First Stable release:** consolidates the complete Custom Presence feature set and reliability work from the Beta and RC cycle. |
 | **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
 | **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
+| **v0.5.3** | **In development:** modernises dropdown selectors throughout the application and adds visible arrows so users can recognise that they can open them. |
 
 ## Credits
 
