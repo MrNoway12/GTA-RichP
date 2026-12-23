@@ -454,7 +454,7 @@ class Window final : public QMainWindow {
             presenceStatus->setText(text("Custom presence has been reset to the application defaults."));
             presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
         });
-        connect(refreshAssets,&QPushButton::clicked,this,[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
+        auto refreshDiscordAssets=[this,largeImageKey,smallImageKey,assetStatus,refreshAssets,updatePreview]{
             refreshAssets->setEnabled(false); assetStatus->setText(text("Loading Discord application assets..."));
             const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
             if(!response.value("ok").toBool()) { assetStatus->setText(response.value("error").toString()); return; }
@@ -470,7 +470,9 @@ class Window final : public QMainWindow {
             largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
             if(assets.isEmpty()) assetStatus->setText(text("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported."));
             else assetStatus->setText(text("Loaded %1 Discord image asset(s).").arg(assets.size()));
-        });
+            updatePreview();
+        };
+        connect(refreshAssets,&QPushButton::clicked,this,refreshDiscordAssets);
         connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
             const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->currentText().trimmed(), smallKey=smallImageKey->currentText().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
             if(d.isEmpty() || st.isEmpty()){presenceStatus->setText(text("Details and State cannot be empty."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
@@ -525,15 +527,18 @@ class Window final : public QMainWindow {
         auto *imageColumn=new QVBoxLayout; imageColumn->setContentsMargins(0,0,0,0); imageColumn->setSpacing(5);
         auto *mainImage=new QFrame; mainImage->setFixedSize(88,88); mainImage->setStyleSheet("QFrame{background:#303B47;border:1px solid #526171;border-radius:9px;}");
         auto *mainImageLayout=new QVBoxLayout(mainImage); mainImageLayout->setContentsMargins(5,5,5,5);
-        auto *mainImageLabel=label("gta6","font-size:10px;font-weight:700;color:#DCE5ED;"); mainImageLabel->setAlignment(Qt::AlignCenter); mainImageLabel->setWordWrap(true); mainImageLayout->addWidget(mainImageLabel);
+        auto *mainImageLabel=label("gta6","font-size:10px;font-weight:700;color:#DCE5ED;background:transparent;border:0;padding:0;");
+        mainImageLabel->setAlignment(Qt::AlignCenter); mainImageLabel->setWordWrap(true); mainImageLabel->setFixedSize(76,76); mainImageLayout->addWidget(mainImageLabel);
         auto *smallImage=new QFrame; smallImage->setFixedSize(40,40); smallImage->setStyleSheet("QFrame{background:#465361;border:2px solid #1E252D;border-radius:20px;}");
         auto *smallImageLayout=new QVBoxLayout(smallImage); smallImageLayout->setContentsMargins(3,3,3,3);
-        auto *smallImageLabel=label("","font-size:8px;font-weight:700;color:#FFFFFF;"); smallImageLabel->setAlignment(Qt::AlignCenter); smallImageLabel->setWordWrap(true); smallImageLayout->addWidget(smallImageLabel);
+        auto *smallImageLabel=label("","font-size:8px;font-weight:700;color:#FFFFFF;background:transparent;border:0;padding:0;");
+        smallImageLabel->setAlignment(Qt::AlignCenter); smallImageLabel->setWordWrap(true); smallImageLabel->setFixedSize(32,32); smallImageLayout->addWidget(smallImageLabel);
         imageColumn->addWidget(mainImage); imageColumn->addWidget(smallImage,0,Qt::AlignRight); discordLayout->addLayout(imageColumn);
-        auto *activityColumn=new QVBoxLayout; activityColumn->setSpacing(5);
-        activityColumn->addWidget(label(text("Grand Theft Auto VI"),"font-size:14px;font-weight:700;color:#F2F7F8;"));
-        auto *previewDetails=label(details->text(),"font-size:12px;color:#E1E7EC;");
-        auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;");
+        auto *activityColumn=new QVBoxLayout; activityColumn->setSpacing(3);
+        auto *previewTitle=label(text("Grand Theft Auto VI"),"font-size:14px;font-weight:700;color:#F2F7F8;background:transparent;border:0;padding:0;margin:0;");
+        auto *previewDetails=label(details->text(),"font-size:12px;color:#E1E7EC;background:transparent;border:0;padding:0;margin:0;");
+        auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;background:transparent;border:0;padding:0;margin:0;");
+        activityColumn->addWidget(previewTitle);
         activityColumn->addWidget(previewDetails); activityColumn->addWidget(previewState); activityColumn->addStretch();
         discordLayout->addLayout(activityColumn,1); previewLayout->addWidget(discordCard);
         auto *imageNetwork=new QNetworkAccessManager(this);
@@ -582,6 +587,7 @@ class Window final : public QMainWindow {
         connect(largeImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
         connect(smallImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
         updatePreview();
+        QTimer::singleShot(0,this,refreshDiscordAssets);
         layout->addWidget(preview);
         layout->addWidget(textCard);
         layout->addWidget(imageCard);
