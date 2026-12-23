@@ -36,6 +36,7 @@
 #include <QScrollArea>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <QScrollBar>
 #include <QSharedPointer>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
@@ -283,12 +284,39 @@ class Window final : public QMainWindow {
             elapsed->setText("Elapsed time  ·  " + QTime(0,0).addSecs(seconds).toString("hh:mm:ss"));
         } else if (elapsed) elapsed->setText("Elapsed time  ·  00:00:00");
     }
+    void refreshLogs() {
+        if (!logView) return;
+
+        const auto response = request("get_logs");
+        QString contents;
+        if (!response.value("ok").toBool()) {
+            contents = response.value("error").toString();
+        } else {
+            QStringList lines;
+            for (const auto &line : response.value("data").toObject().value("lines").toArray()) {
+                lines << line.toString();
+            }
+            contents = lines.isEmpty()
+                ? text("No backend events have been recorded yet.")
+                : lines.join("\n");
+        }
+
+        if (logView->toPlainText() == contents) return;
+
+        auto *scrollBar = logView->verticalScrollBar();
+        const bool wasAtBottom = scrollBar->value() >= scrollBar->maximum() - 2;
+        const int previousScrollPosition = scrollBar->value();
+        logView->setPlainText(contents);
+        if (wasAtBottom) scrollBar->setValue(scrollBar->maximum());
+        else scrollBar->setValue(qMin(previousScrollPosition, scrollBar->maximum()));
+    }
     void selectPage(int index) {
         pages->setCurrentIndex(index);
         for (int i=0;i<nav.size();++i) {
             nav[i]->setProperty("active",i==index);
             nav[i]->style()->unpolish(nav[i]); nav[i]->style()->polish(nav[i]);
         }
+        if (index == 5) refreshLogs();
     }
     QWidget *makeHome() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
@@ -699,17 +727,9 @@ class Window final : public QMainWindow {
         root->setContentsMargins(34,30,34,28); root->setSpacing(14);
         root->addWidget(label(text("Logs"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         root->addWidget(label(text("Recent background-service events and diagnostics."),"font-size:13px;color:#8FA4AD;"));
-        auto *refresh=action(text("Refresh logs"),true); root->addWidget(refresh,0,Qt::AlignLeft);
         logView=new QPlainTextEdit; logView->setReadOnly(true); logView->setMaximumBlockCount(250);
         logView->setStyleSheet("QPlainTextEdit{background:#101C24;border:1px solid #20343E;border-radius:10px;padding:12px;color:#A9BBC1;font-family:Consolas;font-size:11px;}");
         root->addWidget(logView,1);
-        connect(refresh,&QPushButton::clicked,this,[this]{
-            const auto response=request("get_logs");
-            if(!response.value("ok").toBool()){logView->setPlainText(response.value("error").toString());return;}
-            QStringList lines; for(const auto &line:response.value("data").toObject().value("lines").toArray()) lines<<line.toString();
-            logView->setPlainText(lines.isEmpty()?text("No backend events have been recorded yet."):lines.join("\n"));
-        });
-        QTimer::singleShot(0,refresh,&QPushButton::click);
         return page;
     }
     void setupTray() {
@@ -795,7 +815,12 @@ public:
         setupTray();
         const auto channelState=request("get_state").value("data").toObject();
         if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
-        connect(&pollTimer,&QTimer::timeout,this,[this]{applyState();});pollTimer.start(1000);applyState();
+        connect(&pollTimer,&QTimer::timeout,this,[this]{
+            applyState();
+            if (pages && pages->currentIndex() == 5) refreshLogs();
+        });
+        pollTimer.start(1000);
+        applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
 };
