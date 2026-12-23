@@ -10,4 +10,4 @@
 
 ## Release channel
 
-This update is being developed and tested on the `develop` Beta branch. It is a patch release; no Release Candidate build is planned.
+v0.5.3 is published as a Stable patch release. No Release Candidate build was required.
