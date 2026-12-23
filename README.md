@@ -4,9 +4,19 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.0
+## Current version: v0.5.1
 
-**v0.5.0 is the first Stable release of the Custom Rich Presence feature line.** It consolidates the complete Beta and Release Candidate development cycle into one production release.
+**v0.5.1 is a Stable maintenance release** focused on reliable log sessions and a more useful live Logs page.
+
+### What's new in v0.5.1
+
+- **Fresh log sessions:** Each backend launch starts a new log file, preventing entries from previous application sessions from appearing in the current session.
+- **Automatic live log updates:** The Logs page refreshes automatically while open; there is no manual refresh button.
+- **Scroll position preservation:** New log content does not interrupt reading older entries. The view follows new entries only when it was already at the bottom.
+
+### Included in v0.5.0
+
+**v0.5.0 was the first Stable release of the Custom Rich Presence feature line.** It consolidated the complete Beta and Release Candidate development cycle into one production release.
 
 ### What's new in v0.5.0
 
@@ -21,7 +31,7 @@ GTA RichP detects the VODKA process and displays a GTA VI activity through Disco
 - **Updater reliability:** Improved Stable/Beta channel handling, semantic version ordering, supported-release filtering, verified downloads with SHA-256, settings preservation and safer installation/rollback.
 - **Rebrand:** The Windows application is now named GTA RichP and uses GTA-RichP.exe.
 
-> **One-time manual migration for v0.4.x Stable and RC.1 or earlier Beta installations:** Their older updater cannot install the renamed GTA-RichP.exe package. Download the v0.5.0 portable ZIP, extract it into a new folder, copy your existing config folder into that new folder, and launch GTA-RichP.exe. Do not remove the old installation until you have confirmed the new app starts and your settings are present. RC.2 and later installations can update in-app normally.
+> **One-time manual migration for v0.4.x Stable and RC.1 or earlier Beta installations:** Their older updater cannot install the renamed GTA-RichP.exe package. Download the v0.5.1 portable ZIP, extract it into a new folder, copy your existing config folder into that new folder, and launch GTA-RichP.exe. Do not remove the old installation until you have confirmed the new app starts and your settings are present. RC.2 and later installations can update in-app normally.
 
 ## Included from previous releases
 
@@ -56,7 +66,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.0 is the first Stable release of the Custom Rich Presence feature set.
+- **Stable:** main is the production release line. v0.5.1 is the current Stable maintenance release; v0.5.0 introduced the Custom Rich Presence feature set.
 - **Beta:** develop remains the active preview/development line for future features.
 - Stable and Beta releases use separate version tags and update-channel discovery. Beta prereleases remain clearly identified and are never published as the latest Stable release.
 - The v0.5.0 Patch Notes consolidate the complete Beta and Release Candidate development cycle into one user-facing release summary.
@@ -65,6 +75,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 | Version | Focus | Planned work |
 |---|---|---|
+| **v0.5.1** | Stabilisation | Stable maintenance release: fresh log sessions and automatic live log updates. |
 | **v0.5.0** | Custom Rich Presence | Stable release: custom text, profiles, images, localisation, diagnostics and updater reliability. |
 | **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
 | **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
@@ -74,7 +85,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Building on Windows
 
-The v0.5.0 application uses a Qt 6 frontend and a Rust backend/updater.
+The v0.5.1 application uses a Qt 6 frontend and a Rust backend/updater.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -125,6 +136,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.5.0-rc.1 | Rebranded the application to GTA RichP, consolidated v0.5.0 Patch Notes, and hardened updater/version handling. |
 | v0.5.0-rc.2 | Added the Custom Presence master toggle, fixed Restore Defaults image handling, validated image combinations and completed the executable rename. |
 | **v0.5.0** | **First Stable release:** consolidates the complete Custom Presence feature set and reliability work from the Beta and RC cycle. |
+| **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
 
 ## Credits
 

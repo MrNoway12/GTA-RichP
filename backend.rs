@@ -111,6 +111,14 @@ fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), S
     fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())
 }
+fn reset_log_session() {
+    if let Ok(path) = app_dir().map(|dir| dir.join("logs/backend.log")) {
+        if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+        // Each backend process owns a fresh log session. Do not mix events from
+        // a previous launch into the current session shown by the UI.
+        let _ = fs::File::create(path);
+    }
+}
 fn log_event(message: &str) { log_event_level("INFO", message); }
 fn log_warning(message: &str) { log_event_level("WARN", message); }
 fn log_error(message: &str) { log_event_level("ERROR", message); }
@@ -682,6 +690,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
 }
 fn main() {
     if !std::env::args().any(|a| a == "--backend-service") { return; }
+    reset_log_session();
     log_event("Backend service initialising.");
     let cfg = match load_settings() {
         Ok(v) => v,
