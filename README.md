@@ -87,28 +87,28 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.2 is the current Stable UI/UX refinement release; v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
+- **Stable:** main is the production release line. v0.5.3 is the current Stable release; v0.5.2 refined the Custom Presence workspace, v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
 - **Beta:** develop remains the active preview/development line for future features.
 - Stable and Beta releases use separate version tags and update-channel discovery. Beta prereleases remain clearly identified and are never published as the latest Stable release.
-- The v0.5.0 Patch Notes consolidate the complete Beta and Release Candidate development cycle into one user-facing release summary.
+- Beta and Release Candidate builds are preview releases and are documented separately from Stable production releases.
 
 ## Roadmap
 
+This section describes the planned future direction of GTA RichP. It is intentionally focused on upcoming work rather than recapping released updates.
+
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.2** | UI/UX refinement | Stable release: redesigned Custom Presence workspace, real Discord image previews and cleaner preview typography. |
-| **v0.5.3** | Dropdown modernisation | Planned: application-wide dropdown styling with visible arrows and clearer interactive states. |
-| **v0.5.1** | Stabilisation | Stable maintenance release: fresh log sessions and automatic live log updates. |
-| **v0.5.0** | Custom Rich Presence | Stable release: custom text, profiles, images, localisation, diagnostics and updater reliability. |
-| **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
-| **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
-| **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
-| **v0.9** | Optimisation and reliability | Performance, architecture cleanup, bug fixing, compatibility and full regression testing before v1.0. |
-| **v1.0** | First major release | Deliver the first major release with the completed, tested feature set and polished update/recovery experience. |
+| **v0.5.4** | Game Session UI refinement | Refine the Game Session area, improve its visual hierarchy and status presentation, and align the session guidance and controls into a clearer, more cohesive layout. |
+| **v0.5.5** | Alpha foundation and SDK evaluation | Prepare a separate experimental Alpha foundation for live game integration. Begin an Alpha/Beta testing phase around a Windows game telemetry SDK: evaluate integration feasibility, reliability and access to useful game-state data, and establish a lightweight communication path between an SDK-side component and GTA RichP. Stable remains separate and unaffected. |
+| **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
+| **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
+| **v0.8** | Integration expansion | Expand supported telemetry and presence scenarios while improving compatibility, resilience and user-facing controls. |
+| **v0.9** | Optimisation and reliability | Refine the integration architecture, performance, recovery behaviour and compatibility, followed by broad regression testing. |
+| **v1.0** | First major release | Deliver the first major release with a mature, tested integration and a polished, reliable companion-app experience. |
 
 ## Building on Windows
 
-The v0.5.2 application uses a Qt 6 frontend and a Rust backend/updater.
+The v0.5.3 application uses a Qt 6 frontend and a Rust backend/updater.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -120,6 +120,10 @@ Requirements:
 The GitHub Actions Windows workflow runs the Rust tests, builds the backend and updater, configures and builds the Qt frontend, bundles the Qt runtime, and uploads a portable ZIP artifact.
 
 ## Release History
+
+Release history is separated by channel so Stable production releases and Beta/Release Candidate development builds are easy to distinguish.
+
+### Stable releases
 
 | Version | Description |
 |---|---|
@@ -148,6 +152,17 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.4.8 | Introduced the green Stable identity while keeping Beta branding exclusive to preview builds. |
 | v0.4.8-hotfix1 | Corrected Stable build branding and restored recent Patch Notes. |
 | v0.4.8-hotfix2 | Confirmed the green STABLE badge and standard production window title in the tested Stable build. |
+| **v0.5.0** | **First Stable release:** consolidates the complete Custom Presence feature set and reliability work from the Beta and RC cycle. |
+| **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
+| **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
+| **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
+
+### Beta and Release Candidate builds
+
+These are preview and development builds from the `develop` branch. They are listed separately from production Stable releases.
+
+| Version | Description |
+|---|---|
 | v0.5.0-beta.1 | Started the Custom Rich Presence development line. |
 | v0.5.0-beta.2 | Integrated Stable v0.4.7 updater reliability, channel validation, Beta-to-Stable downgrade support, settings preservation and regression tests. |
 | v0.5.0-beta.3 | Added Custom Presence UI foundations, image/profile placeholders, a live preview layout and scrollbar refinements. |
@@ -158,11 +173,6 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | v0.5.0-beta.7 | Added Reset to Defaults, input validation, and reliable pause/resume behaviour that clears Discord activity while paused. |
 | v0.5.0-rc.1 | Rebranded the application to GTA RichP, consolidated v0.5.0 Patch Notes, and hardened updater/version handling. |
 | v0.5.0-rc.2 | Added the Custom Presence master toggle, fixed Restore Defaults image handling, validated image combinations and completed the executable rename. |
-| **v0.5.0** | **First Stable release:** consolidates the complete Custom Presence feature set and reliability work from the Beta and RC cycle. |
-| **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
-| **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
-| **v0.5.3** | **Beta testing:** modernises dropdown selectors throughout the application and adds visible arrows so users can recognise that they can open them. |
-
 ## Credits
 
 **Created by [@MrNoway12](https://github.com/MrNoway12)**
