@@ -87,6 +87,7 @@ QString translated(int language, const QString &source) {
         {"Custom Presence customisation is enabled.",{"Custom Presence customisation is enabled.","La personnalisation de la présence est activée.","La personalización de presencia está activada.","Custom Presence-Anpassung ist aktiviert.","Настройка статуса включена.","自定义状态已启用。","カスタムプレゼンスのカスタマイズが有効です。"}},
         {"Original default Discord activity restored.",{"Original default Discord activity restored.","L’activité Discord d’origine a été restaurée.","Se restauró la actividad original de Discord.","Ursprüngliche Discord-Aktivität wiederhergestellt.","Исходная активность Discord восстановлена.","已恢复原始默认 Discord 活动。","元の既定Discordアクティビティに戻しました。"}},
         {"TEXT CONTENT",{"TEXT CONTENT","CONTENU TEXTUEL","CONTENIDO DE TEXTO","TEXTINHALT","ТЕКСТ","文本内容","テキスト内容"}},
+        {"IMAGE CUSTOMISATION",{"IMAGE CUSTOMISATION","PERSONNALISATION DES IMAGES","PERSONALIZACIÓN DE IMÁGENES","BILDER ANPASSEN","НАСТРОЙКА ИЗОБРАЖЕНИЙ","图片自定义","画像のカスタマイズ"}},
         {"Details",{"Details","Détails","Detalles","Details","Подробности","详情","詳細"}},
         {"State",{"State","État","Estado","Status","Состояние","状态","ステータス"}},
         {"Enter your Discord activity details",{"Enter your Discord activity details","Saisissez les détails de votre activité Discord","Introduce los detalles de tu actividad de Discord","Details deiner Discord-Aktivität eingeben","Введите описание активности Discord","输入 Discord 活动详情","Discordアクティビティの詳細を入力"}},
@@ -107,7 +108,7 @@ QString translated(int language, const QString &source) {
         {"Logs",{"Logs","Journaux","Registros","Protokolle","Журналы","日志","ログ"}},
         {"Launch GTA VI through VODKA to begin monitoring.",{"Launch GTA VI through VODKA to begin monitoring.","Lancez GTA VI via VODKA pour commencer la surveillance.","Inicia GTA VI desde VODKA para comenzar la supervisión.","Starte GTA VI über VODKA, um die Überwachung zu beginnen.","Запустите GTA VI через VODKA для начала мониторинга.","通过 VODKA 启动 GTA VI 以开始监控。","VODKAからGTA VIを起動して監視を開始します。"}},
 
-        {"BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY",{"BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY","ESPACE BÊTA  /  ACTIVITÉ DISCORD PERSONNALISÉE","ESPACIO BETA  /  ACTIVIDAD PERSONALIZADA DE DISCORD","BETA-BEREICH  /  BENUTZERDEFINIERTE DISCORD-AKTIVITÄT","БЕТА-РАЗДЕЛ  /  НАСТРАИВАЕМАЯ АКТИВНОСТЬ DISCORD","测试工作区  /  自定义 Discord 活动","ベータワークスペース  /  カスタムDiscordアクティビティ"}},
+        {"CUSTOM PRESENCE  /  DISCORD ACTIVITY",{"CUSTOM PRESENCE  /  DISCORD ACTIVITY","PRÉSENCE PERSONNALISÉE  /  ACTIVITÉ DISCORD","PRESENCIA PERSONALIZADA  /  ACTIVIDAD DE DISCORD","BENUTZERDEFINIERTE PRÄSENZ  /  DISCORD-AKTIVITÄT","ПОЛЬЗОВАТЕЛЬСКИЙ СТАТУС  /  АКТИВНОСТЬ DISCORD","自定义状态  /  DISCORD 活动","カスタムプレゼンス  /  DISCORDアクティビティ"}},
         {"Customise the Details and State shown in your Discord Rich Presence.",{"Customise the Details and State shown in your Discord Rich Presence.","Personnalisez les détails et l’état affichés dans votre présence Discord.","Personaliza los detalles y el estado que aparecen en tu presencia de Discord.","Passe Details und Status deiner Discord-Präsenz an.","Настройте подробности и состояние, отображаемые в Discord.","自定义 Discord 状态中显示的详情和状态。","Discordプレゼンスに表示する詳細とステータスをカスタマイズします。"}},
         {"Changes are applied to the live Discord activity while the game is detected.",{"Changes are applied to the live Discord activity while the game is detected.","Les modifications sont appliquées à l’activité Discord lorsque le jeu est détecté.","Los cambios se aplican a la actividad de Discord cuando se detecta el juego.","Änderungen werden bei erkanntem Spiel direkt auf die Discord-Aktivität angewendet.","Изменения применяются к активности Discord, когда обнаружена игра.","检测到游戏时，更改会应用到实时 Discord 活动。","ゲーム検出中、変更はDiscordアクティビティに反映されます。"}},
         {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
@@ -161,6 +162,8 @@ QString translated(int language, const QString &source) {
 }
 QString translatedNote(int language, const QString &source) {
     static const QHash<QString, QStringList> notes = {
+        {"v0.5.2  ·  Custom Presence workspace redesign", {"v0.5.2  ·  Custom Presence workspace redesign", "v0.5.2  ·  Refonte de l’espace de présence personnalisée", "v0.5.2  ·  Rediseño del espacio de presencia personalizada", "v0.5.2  ·  Neugestaltung des Custom-Presence-Arbeitsbereichs", "v0.5.2  ·  Обновление интерфейса пользовательского статуса", "v0.5.2  ·  自定义状态工作区重新设计", "v0.5.2  ·  カスタムプレゼンス画面の再設計"}},
+        {"The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages.", {"The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages.", "L’espace de présence personnalisée a été repensé pour offrir un flux de travail plus clair. L’aperçu en direct apparaît désormais en haut, suivi de sections distinctes pour le contenu textuel et la personnalisation des images ; les profils disposent de leur propre section. L’aperçu charge et affiche désormais les véritables images de l’application Discord au lieu de montrer uniquement les clés des ressources, y compris après l’actualisation des ressources. Le texte de l’aperçu bénéficie d’un espacement plus net et n’a plus de contours gênants. La mise en page et les libellés sont disponibles dans les sept langues prises en charge.", "Se ha rediseñado el espacio de Presencia personalizada para ofrecer un flujo de trabajo más claro. La vista previa en directo aparece ahora en la parte superior, seguida de secciones separadas para el contenido de texto y la personalización de imágenes; los perfiles tienen su propia sección. La vista previa ahora carga y muestra las imágenes reales de la aplicación de Discord en lugar de limitarse a mostrar las claves de los recursos, incluso después de actualizar los recursos. El texto de la vista previa tiene un espaciado más limpio y ya no muestra contornos molestos. El diseño y las etiquetas están disponibles en los siete idiomas compatibles.", "Der Arbeitsbereich für Custom Presence wurde für einen übersichtlicheren Ablauf neu gestaltet. Die Live-Vorschau befindet sich jetzt ganz oben, gefolgt von getrennten Bereichen für Textinhalt und Bildanpassung; Profile haben einen eigenen Bereich. Die Vorschau lädt und zeigt nun die tatsächlichen Bilder der Discord-Anwendung statt nur der Asset-Schlüssel, auch nach dem Aktualisieren der Assets. Der Vorschautext ist klarer angeordnet und störende Umrandungen wurden entfernt. Layout und Beschriftungen sind in allen sieben unterstützten Sprachen verfügbar.", "Рабочая область пользовательского статуса переработана для более удобной работы. Предпросмотр теперь расположен вверху, за ним следуют отдельные разделы для текста и настройки изображений; профили вынесены в собственный раздел. Предпросмотр загружает и показывает реальные изображения приложения Discord, а не только ключи ресурсов, в том числе после обновления списка ресурсов. Текст в предпросмотре расположен аккуратнее, отвлекающие рамки убраны. Интерфейс и подписи доступны на всех семи поддерживаемых языках.", "自定义状态工作区经过重新设计，操作流程更加清晰。实时预览现在位于顶部，下方分别是文本内容和图片自定义区域，配置文件也保留在独立区域中。预览现在会加载并显示 Discord 应用中的实际图片，而不只是显示资源键；刷新资源后也会更新。预览文字的间距更加整洁，并移除了干扰视觉的边框。布局和标签支持全部七种语言。", "カスタムプレゼンス画面を、より分かりやすい操作フローになるよう再設計しました。ライブプレビューを最上部に配置し、その下にテキスト内容と画像カスタマイズの各セクションを分け、プロファイルも独立したセクションに整理しました。プレビューにはアセットキーだけでなくDiscordアプリの実際の画像が読み込まれて表示され、アセット更新後も反映されます。プレビュー文字の間隔を整え、不要な枠線を取り除きました。レイアウトとラベルは7つの対応言語で利用できます。"}},
         {"v0.5.1  ·  Live logs and session cleanup", {"v0.5.1  ·  Live logs and session cleanup", "v0.5.1  ·  Journaux en direct et nettoyage des sessions", "v0.5.1  ·  Registros en directo y limpieza de sesiones", "v0.5.1  ·  Live-Protokolle und Sitzungsbereinigung", "v0.5.1  ·  Живые журналы и очистка сеансов", "v0.5.1  ·  实时日志与会话清理", "v0.5.1  ·  ライブログとセッションのクリーンアップ"}},
         {"Fixed log session handling so each backend launch starts with a fresh log file. The Logs page now refreshes automatically while open, without a manual refresh button, and preserves your scroll position unless you are already at the bottom.", {"Fixed log session handling so each backend launch starts with a fresh log file. The Logs page now refreshes automatically while open, without a manual refresh button, and preserves your scroll position unless you are already at the bottom.", "Correction de la gestion des sessions de journalisation : chaque démarrage du service crée un nouveau fichier de journal. La page Journaux s’actualise automatiquement lorsqu’elle est ouverte, sans bouton d’actualisation, et conserve la position de défilement sauf si vous êtes déjà en bas.", "Se corrigió la gestión de las sesiones de registro: cada inicio del servicio crea un archivo de registro nuevo. La página Registros se actualiza automáticamente mientras está abierta, sin botón de actualización, y conserva la posición de desplazamiento salvo que ya estés al final.", "Die Protokoll-Sitzungsverwaltung wurde korrigiert: Bei jedem Start des Hintergrunddienstes wird eine neue Protokolldatei angelegt. Die Protokollseite aktualisiert sich automatisch, solange sie geöffnet ist, ohne manuelle Aktualisierung, und behält die Scrollposition bei, sofern man sich nicht bereits am Ende befindet.", "Исправлена обработка сеансов журналирования: при каждом запуске фоновой службы создаётся новый файл журнала. Страница журналов обновляется автоматически, пока открыта, без кнопки обновления, и сохраняет положение прокрутки, если пользователь ещё не находится внизу.", "修复了日志会话处理：每次启动后台服务都会创建新的日志文件。日志页面打开时会自动刷新，无需手动点击刷新按钮；除非当前已滚动到底部，否则会保留滚动位置。", "ログセッションの処理を修正し、バックエンドを起動するたびに新しいログファイルを作成します。ログページを開いている間は手動更新ボタンなしで自動更新され、すでに最下部にいる場合を除いてスクロール位置を維持します。"}},
         {"v0.5.0  ·  Custom Rich Presence and application reliability", {"v0.5.0  ·  Custom Rich Presence and application reliability", "v0.5.0  ·  Présence personnalisée et fiabilité de l’application", "v0.5.0  ·  Presencia personalizada y fiabilidad de la aplicación", "v0.5.0  ·  Benutzerdefinierte Präsenz und Zuverlässigkeit", "v0.5.0  ·  Настраиваемый статус и надёжность приложения", "v0.5.0  ·  自定义 Rich Presence 与应用可靠性", "v0.5.0  ·  カスタムRich Presenceとアプリの信頼性"}},
@@ -381,7 +384,7 @@ class Window final : public QMainWindow {
         auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28);
         root->setSpacing(14);
-        root->addWidget(label(text("BETA WORKSPACE  /  CUSTOM DISCORD ACTIVITY"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("CUSTOM PRESENCE  /  DISCORD ACTIVITY"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         root->addWidget(label(text("Custom Rich Presence"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
         root->addWidget(label(text("Customise the Details and State shown in your Discord Rich Presence."),"font-size:13px;color:#8FA4AD;"));
         auto *scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
@@ -402,18 +405,21 @@ class Window final : public QMainWindow {
         auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
         textLayout->addWidget(label(text("State"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *state=new QLineEdit; state->setPlaceholderText(text("Enter your Discord activity state")); state->setMaxLength(128); textLayout->addWidget(state);
-        textLayout->addWidget(label(text("Main Discord image asset"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); textLayout->addWidget(largeImageKey);
-        textLayout->addWidget(label(text("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image."),"font-size:11px;color:#8298A1;"));
-        textLayout->addWidget(label(text("Small Discord image asset (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); textLayout->addWidget(smallImageKey);
-        textLayout->addWidget(label(text("Optional secondary image shown in the lower-right corner of your Discord activity."),"font-size:11px;color:#8298A1;"));
-        auto *assetControls=new QHBoxLayout; auto *refreshAssets=action(text("Refresh Discord assets")); auto *assetStatus=label(text("Refresh to load images uploaded to your Discord application."),"font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); textLayout->addLayout(assetControls);
-        textLayout->addWidget(label(text("Main image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *largeImageText=new QLineEdit; largeImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); largeImageText->setMaxLength(128); textLayout->addWidget(largeImageText);
-        textLayout->addWidget(label(text("Small image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
-        auto *smallImageText=new QLineEdit; smallImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); smallImageText->setMaxLength(128); textLayout->addWidget(smallImageText);
-        textLayout->addWidget(label(text("These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title."),"font-size:11px;color:#8298A1;"));
+        auto *imageCard=card(); auto *imageLayout=new QVBoxLayout(imageCard);
+        imageLayout->setContentsMargins(20,18,20,18); imageLayout->setSpacing(10);
+        imageLayout->addWidget(label(text("IMAGE CUSTOMISATION"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        imageLayout->addWidget(label(text("Main Discord image asset"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageKey=new QComboBox; largeImageKey->setEditable(true); largeImageKey->setInsertPolicy(QComboBox::NoInsert); largeImageKey->lineEdit()->setMaxLength(256); largeImageKey->setPlaceholderText(text("Select or enter an asset key")); imageLayout->addWidget(largeImageKey);
+        imageLayout->addWidget(label(text("Choose an uploaded Discord asset or enter its key manually. Leave empty to use the default GTA VI image."),"font-size:11px;color:#8298A1;"));
+        imageLayout->addWidget(label(text("Small Discord image asset (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageKey=new QComboBox; smallImageKey->setEditable(true); smallImageKey->setInsertPolicy(QComboBox::NoInsert); smallImageKey->lineEdit()->setMaxLength(256); smallImageKey->setPlaceholderText(text("Select or enter a key; empty hides the image")); imageLayout->addWidget(smallImageKey);
+        imageLayout->addWidget(label(text("Optional secondary image shown in the lower-right corner of your Discord activity."),"font-size:11px;color:#8298A1;"));
+        auto *assetControls=new QHBoxLayout; auto *refreshAssets=action(text("Refresh Discord assets")); auto *assetStatus=label(text("Refresh to load images uploaded to your Discord application."),"font-size:11px;color:#8298A1;"); assetControls->addWidget(refreshAssets); assetControls->addWidget(assetStatus,1); imageLayout->addLayout(assetControls);
+        imageLayout->addWidget(label(text("Main image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *largeImageText=new QLineEdit; largeImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); largeImageText->setMaxLength(128); imageLayout->addWidget(largeImageText);
+        imageLayout->addWidget(label(text("Small image hover text (optional)"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
+        auto *smallImageText=new QLineEdit; smallImageText->setPlaceholderText(text("Default: Grand Theft Auto VI")); smallImageText->setMaxLength(128); imageLayout->addWidget(smallImageText);
+        imageLayout->addWidget(label(text("These messages appear when someone hovers over each image in Discord. Leave either field empty to use the default game title."),"font-size:11px;color:#8298A1;"));
         details->setText(initial.value("details").toString("Playing Grand Theft Auto VI"));
         state->setText(initial.value("state").toString("Exploring Leonida"));
         largeImageKey->setEditText(initial.value("large_image_key").toString("gta6"));
@@ -425,7 +431,7 @@ class Window final : public QMainWindow {
         auto *resetPresence=action(text("Reset to defaults"));
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         presenceActions->addWidget(applyPresence); presenceActions->addWidget(resetPresence); presenceActions->addStretch();
-        textLayout->addLayout(presenceActions); textLayout->addWidget(presenceStatus);
+        imageLayout->addLayout(presenceActions); imageLayout->addWidget(presenceStatus);
         connect(customizationToggle,&QCheckBox::toggled,this,[this,customizationToggle,presenceStatus](bool enabled){
             const auto response=request("set_custom_presence_enabled",enabled);
             if(!response.value("ok").toBool()) {
@@ -450,7 +456,7 @@ class Window final : public QMainWindow {
             presenceStatus->setText(text("Custom presence has been reset to the application defaults."));
             presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
         });
-        connect(refreshAssets,&QPushButton::clicked,this,[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
+        auto refreshDiscordAssets=[this,largeImageKey,smallImageKey,assetStatus,refreshAssets]{
             refreshAssets->setEnabled(false); assetStatus->setText(text("Loading Discord application assets..."));
             const auto response=request("list_discord_assets"); refreshAssets->setEnabled(true);
             if(!response.value("ok").toBool()) { assetStatus->setText(response.value("error").toString()); return; }
@@ -466,7 +472,8 @@ class Window final : public QMainWindow {
             largeImageKey->setEditText(mainSelection); smallImageKey->setEditText(smallSelection);
             if(assets.isEmpty()) assetStatus->setText(text("No uploaded image assets found. Upload assets in Discord Developer Portal, then refresh; manual keys are still supported."));
             else assetStatus->setText(text("Loaded %1 Discord image asset(s).").arg(assets.size()));
-        });
+        };
+        connect(refreshAssets,&QPushButton::clicked,this,refreshDiscordAssets);
         connect(applyPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus,applyPresence]{
             const QString d=details->text().trimmed(), st=state->text().trimmed(), imageKey=largeImageKey->currentText().trimmed(), smallKey=smallImageKey->currentText().trimmed(), largeHover=largeImageText->text().trimmed(), smallHover=smallImageText->text().trimmed();
             if(d.isEmpty() || st.isEmpty()){presenceStatus->setText(text("Details and State cannot be empty."));presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");return;}
@@ -477,7 +484,6 @@ class Window final : public QMainWindow {
             presenceStatus->setText(r.value("ok").toBool()?text("Applied! Discord will refresh on the next presence update."):r.value("error").toString());
             presenceStatus->setStyleSheet(r.value("ok").toBool()?"font-size:11px;color:#35D6C5;":"font-size:11px;color:#FF8795;");
         });
-        layout->addWidget(textCard);
         auto *profiles=card(); auto *pl=new QVBoxLayout(profiles);
         pl->setContentsMargins(20,18,20,18); pl->setSpacing(9);
         pl->addWidget(label(text("PROFILES"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
@@ -514,7 +520,6 @@ class Window final : public QMainWindow {
             if(QMessageBox::question(this,text("Delete profile"),text("Delete this saved profile?"))!=QMessageBox::Yes)return;
             const auto r=request("delete_profile",name); profileStatus->setText(r.value("ok").toBool()?text("Profile deleted."):r.value("error").toString());refreshProfiles();
         });
-        layout->addWidget(profiles);
         auto *preview=card(); auto *previewLayout=new QVBoxLayout(preview);
         previewLayout->setContentsMargins(20,18,20,18); previewLayout->setSpacing(10);
         previewLayout->addWidget(label(text("LIVE PREVIEW"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
@@ -523,15 +528,18 @@ class Window final : public QMainWindow {
         auto *imageColumn=new QVBoxLayout; imageColumn->setContentsMargins(0,0,0,0); imageColumn->setSpacing(5);
         auto *mainImage=new QFrame; mainImage->setFixedSize(88,88); mainImage->setStyleSheet("QFrame{background:#303B47;border:1px solid #526171;border-radius:9px;}");
         auto *mainImageLayout=new QVBoxLayout(mainImage); mainImageLayout->setContentsMargins(5,5,5,5);
-        auto *mainImageLabel=label("gta6","font-size:10px;font-weight:700;color:#DCE5ED;"); mainImageLabel->setAlignment(Qt::AlignCenter); mainImageLabel->setWordWrap(true); mainImageLayout->addWidget(mainImageLabel);
+        auto *mainImageLabel=label("gta6","font-size:10px;font-weight:700;color:#DCE5ED;background:transparent;border:0;padding:0;");
+        mainImageLabel->setAlignment(Qt::AlignCenter); mainImageLabel->setWordWrap(true); mainImageLabel->setFixedSize(76,76); mainImageLayout->addWidget(mainImageLabel);
         auto *smallImage=new QFrame; smallImage->setFixedSize(40,40); smallImage->setStyleSheet("QFrame{background:#465361;border:2px solid #1E252D;border-radius:20px;}");
         auto *smallImageLayout=new QVBoxLayout(smallImage); smallImageLayout->setContentsMargins(3,3,3,3);
-        auto *smallImageLabel=label("","font-size:8px;font-weight:700;color:#FFFFFF;"); smallImageLabel->setAlignment(Qt::AlignCenter); smallImageLabel->setWordWrap(true); smallImageLayout->addWidget(smallImageLabel);
+        auto *smallImageLabel=label("","font-size:8px;font-weight:700;color:#FFFFFF;background:transparent;border:0;padding:0;");
+        smallImageLabel->setAlignment(Qt::AlignCenter); smallImageLabel->setWordWrap(true); smallImageLabel->setFixedSize(32,32); smallImageLayout->addWidget(smallImageLabel);
         imageColumn->addWidget(mainImage); imageColumn->addWidget(smallImage,0,Qt::AlignRight); discordLayout->addLayout(imageColumn);
-        auto *activityColumn=new QVBoxLayout; activityColumn->setSpacing(5);
-        activityColumn->addWidget(label(text("Grand Theft Auto VI"),"font-size:14px;font-weight:700;color:#F2F7F8;"));
-        auto *previewDetails=label(details->text(),"font-size:12px;color:#E1E7EC;");
-        auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;");
+        auto *activityColumn=new QVBoxLayout; activityColumn->setSpacing(3);
+        auto *previewTitle=label(text("Grand Theft Auto VI"),"font-size:14px;font-weight:700;color:#F2F7F8;background:transparent;border:0;padding:0;margin:0;");
+        auto *previewDetails=label(details->text(),"font-size:12px;color:#E1E7EC;background:transparent;border:0;padding:0;margin:0;");
+        auto *previewState=label(state->text(),"font-size:12px;color:#B5C0CA;background:transparent;border:0;padding:0;margin:0;");
+        activityColumn->addWidget(previewTitle);
         activityColumn->addWidget(previewDetails); activityColumn->addWidget(previewState); activityColumn->addStretch();
         discordLayout->addLayout(activityColumn,1); previewLayout->addWidget(discordCard);
         auto *imageNetwork=new QNetworkAccessManager(this);
@@ -580,7 +588,12 @@ class Window final : public QMainWindow {
         connect(largeImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
         connect(smallImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
         updatePreview();
-        layout->addWidget(preview); layout->addStretch(); scroll->setWidget(content); root->addWidget(scroll,1);
+        QTimer::singleShot(0,this,refreshDiscordAssets);
+        layout->addWidget(preview);
+        layout->addWidget(textCard);
+        layout->addWidget(imageCard);
+        layout->addWidget(profiles);
+        layout->addStretch(); scroll->setWidget(content); root->addWidget(scroll,1);
         return page;
     }
     QWidget *makeSettings() {
