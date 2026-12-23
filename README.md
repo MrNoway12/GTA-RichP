@@ -94,17 +94,17 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Roadmap
 
+The roadmap below describes the planned future direction of GTA RichP. It is intentionally focused on upcoming work rather than a summary of already released updates.
+
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.2** | UI/UX refinement | Stable release: redesigned Custom Presence workspace, real Discord image previews and cleaner preview typography. |
-| **v0.5.3** | Dropdown modernisation | Planned: application-wide dropdown styling with visible arrows and clearer interactive states. |
-| **v0.5.1** | Stabilisation | Stable maintenance release: fresh log sessions and automatic live log updates. |
-| **v0.5.0** | Custom Rich Presence | Stable release: custom text, profiles, images, localisation, diagnostics and updater reliability. |
-| **v0.6** | Feature expansion | Expand the application with the next agreed user-facing features and quality-of-life improvements. |
-| **v0.7** | Further functionality | Continue feature development and refine companion-app capabilities. |
-| **v0.8** | Real-time game integration | Investigate reliable, permitted game-state detection and reflect supported in-game activity in Discord Rich Presence. |
-| **v0.9** | Optimisation and reliability | Performance, architecture cleanup, bug fixing, compatibility and full regression testing before v1.0. |
-| **v1.0** | First major release | Deliver the first major release with the completed, tested feature set and polished update/recovery experience. |
+| **v0.5.4** | Game Session UI refinement | Improve the Game Session area and its visual hierarchy. Refine the session status presentation and align the related guidance and controls into a clearer, more cohesive layout. |
+| **v0.5.5** | Alpha foundation and SDK evaluation | Prepare the application architecture for experimental live game integration. Begin an Alpha/Beta testing phase around a Windows game telemetry SDK, evaluating its integration, reliability and access to useful game-state data. Establish a lightweight communication path between the SDK-side component and GTA RichP, while keeping the existing Stable experience separate and unaffected. |
+| **v0.6** | Experimental live integration | Build on the SDK evaluation to develop the first controlled end-to-end telemetry flow and determine which supported game-state information can be used reliably. |
+| **v0.7** | Telemetry-driven presence | Expand the experimental integration and explore how verified in-game activity can be translated into useful, dynamic Discord Rich Presence updates. |
+| **v0.8** | Integration expansion | Improve coverage, robustness and compatibility of the game-integration layer, based on the results of testing. |
+| **v0.9** | Optimisation and reliability | Refine the architecture, performance and recovery behaviour; address compatibility issues and complete broad regression testing ahead of v1.0. |
+| **v1.0** | First major release | Deliver a polished, stable release with the validated feature set and a dependable update and recovery experience. |
 
 ## Building on Windows
 
