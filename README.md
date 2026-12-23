@@ -8,7 +8,7 @@ GTA RichP detects the VODKA process and displays a GTA VI activity through Disco
 
 **v0.5.3 is focused on application-wide dropdown modernisation.**
 
-### What's planned for v0.5.3
+### What's included in the v0.5.3 Beta update
 
 - **Clear dropdown affordances:** Added a visible down arrow to make selectors recognisably interactive.
 - **Consistent modern styling:** Refined dropdown surfaces, spacing, borders, popup lists, hover and selected states.
@@ -160,7 +160,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 | **v0.5.0** | **First Stable release:** consolidates the complete Custom Presence feature set and reliability work from the Beta and RC cycle. |
 | **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
 | **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
-| **v0.5.3** | **In development:** modernises dropdown selectors throughout the application and adds visible arrows so users can recognise that they can open them. |
+| **v0.5.3** | **Beta testing:** modernises dropdown selectors throughout the application and adds visible arrows so users can recognise that they can open them. |
 
 ## Credits
 
