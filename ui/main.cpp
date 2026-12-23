@@ -31,6 +31,7 @@
 #include <QElapsedTimer>
 #include <QStyle>
 #include <QProxyStyle>
+#include <QStyleFactory>
 #include <QPainter>
 #include <QPainterPath>
 #include <QFileInfo>
@@ -879,11 +880,6 @@ public:
             QComboBox::drop-down:hover {
                 background:#203943;
                 border-left-color:#42636C;
-            }
-            QComboBox::down-arrow {
-                image: none;
-                width: 0;
-                height: 0;
             }
             QComboBox QAbstractItemView {
                 background:#12212A;
