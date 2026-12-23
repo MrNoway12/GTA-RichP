@@ -14,6 +14,7 @@ GTA RichP detects the VODKA process and displays a GTA VI activity through Disco
 - **Consistent modern styling:** Refined dropdown surfaces, spacing, borders, popup lists, hover and selected states.
 - **Application-wide coverage:** Updated language, Stable/Beta channel, older-version, profile and Discord image asset selectors.
 - **Preserved behaviour:** Existing selection logic, translations and Stable/Beta channel handling remain unchanged.
+- **More readable in-app Patch Notes:** Reformatted every release entry with a clear summary, section heading and scannable bullet points. Existing expandable entries and text sizing are unchanged.
 
 ## Current version: v0.5.2
 
