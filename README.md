@@ -4,11 +4,11 @@
 
 GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Next update: v0.5.3
+## Current version: v0.5.3
 
-**v0.5.3 is focused on application-wide dropdown modernisation.**
+**v0.5.3 is a Stable UI/UX refinement release** focused on clearer dropdown controls and more readable in-app Patch Notes.
 
-### What's included in the v0.5.3 Beta update
+### What's new in v0.5.3
 
 - **Clear dropdown affordances:** Added a visible down arrow to make selectors recognisably interactive.
 - **Consistent modern styling:** Refined dropdown surfaces, spacing, borders, popup lists, hover and selected states.
@@ -16,11 +16,11 @@ GTA RichP detects the VODKA process and displays a GTA VI activity through Disco
 - **Preserved behaviour:** Existing selection logic, translations and Stable/Beta channel handling remain unchanged.
 - **More readable in-app Patch Notes:** Reformatted every release entry with a clear summary, section heading and scannable bullet points. Existing expandable entries and text sizing are unchanged.
 
-## Current version: v0.5.2
+## Included in v0.5.2
 
-**v0.5.2 is a Stable UI/UX refinement release** focused on a clearer Custom Presence workspace and a more accurate live preview.
+**v0.5.2 was a Stable UI/UX refinement release** focused on a clearer Custom Presence workspace and a more accurate live preview.
 
-### What's new in v0.5.2
+### v0.5.2 highlights
 
 - **Redesigned Custom Presence workspace:** Moved Live Preview to the top and separated Text Content, Image Customisation and Profiles into clear sections.
 - **Actual Discord image previews:** The preview now loads and displays the selected Discord application images instead of showing only asset keys, and refreshes when the available assets are reloaded.
