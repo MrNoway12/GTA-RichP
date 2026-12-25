@@ -168,9 +168,9 @@ pub fn is_prerelease(value: &str) -> bool {
 }
 
 /// Returns whether a release tag belongs to the selected update channel.
-/// v0.5.3 HF1 is the minimum supported release. Older Stable and Beta
-/// packages are intentionally hidden from the in-app version selector because
-/// they predate the current updater compatibility baseline.
+/// v0.5.3 HF1 is the minimum supported Stable/Beta release. Alpha discovery
+/// begins at v0.5.5-alpha.1, the agreed Alpha foundation. Older packages are
+/// intentionally hidden from the in-app version selector.
 pub fn is_supported_release(value: &str) -> bool {
     if matches_channel(value, "alpha") {
         // Alpha begins from the agreed v0.5.5 foundation; do not expose
