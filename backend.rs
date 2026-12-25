@@ -464,6 +464,9 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32
     }
     let release = match tag { Some(value) => ota::release_by_tag(value, &selected_channel)?, None => ota::latest_release(&selected_channel)? };
     log_event(&format!("Selected update package {}.", release.tag));
+    if current_channel == "alpha" && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
+        return Err("Alpha installations can only install a newer Alpha build. Downgrades are disabled.".into());
+    }
     let transitioning_to_alpha = current_channel == "stable" && selected_channel == "alpha" && alpha_opt_in_enabled();
     let returning_from_beta_to_stable = current_channel == "beta" && selected_channel == "stable"
         && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
