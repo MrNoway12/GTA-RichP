@@ -23,6 +23,7 @@ This roadmap describes the intended direction of the project. Stable, Beta and A
 - Ensure the installed channel is derived from package metadata and release identity, not merely from the user's saved update preference.
 - Keep historical Stable releases and hotfixes (including v0.5.3-hf1) classified as Stable even when old settings contain a Beta preference.
 - When a package is installed or manually downgraded, align the saved update channel with the package channel while preserving all unrelated user settings.
+- Always refresh release-channel and release-version markers from the target package, including downgrades to legacy archives that predate those markers.
 - Embed the resolved Stable/Beta/Alpha channel in the Rust backend and updater at build time, and retain package metadata as the primary runtime source.
 - Verify Stable-to-Stable upgrades/downgrades, Beta-to-Stable transitions, Alpha opt-in and Alpha-only update enforcement.
 
