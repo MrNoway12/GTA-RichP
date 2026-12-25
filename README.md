@@ -16,6 +16,13 @@ HF1 includes an updater compatibility change intended to support future in-app u
 
 **Minimum supported version:** v0.5.3 HF1. Older Stable and Beta releases are no longer offered in the in-app version selector. Older GitHub releases remain available for historical reference.
 
+### What's planned for v0.5.4
+
+- **Game Session UI:** Refines the session card, status hierarchy, spacing and centred guidance beneath the card.
+- **Alpha updater foundation:** Adds a deliberate Stable-to-Alpha opt-in. Alpha releases are discovered separately; once Alpha is installed, only newer Alpha builds are accepted. Alpha-to-Stable/Beta switches and Alpha downgrades are blocked by both the backend and updater helper.
+- **Package channel metadata:** Release packages carry channel and version markers used to validate update transitions. Existing Stable and Beta update paths remain separate.
+- **Scope boundary:** v0.5.4 adds updater groundwork only; it does not add GTA VI telemetry or live game integration.
+
 ### What's new in v0.5.3 HF1
 
 - **Updater compatibility:** The updater helper is taken from the currently installed application, rather than the target package. This avoids launching an older helper with an incompatible command-line protocol during downgrades.
@@ -96,16 +103,18 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Master toggle to restore the original default activity.
 - Patch Notes and release history.
 - Stable and Beta update channels, with Stable selected by default.
+- Deliberate opt-in to the experimental Alpha update channel, with Alpha-only updates after installation.
 - GitHub update checks, verified portable downloads, in-place installation and rollback handling.
 - Browse previous releases and manually install older versions.
 - Dedicated Logs tab with backend diagnostics.
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.3 HF1 is the current Stable release; v0.5.3 refined the Custom Presence workspace, v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
-- **Beta:** develop remains the active preview/development line for future features.
-- Stable and Beta releases use separate version tags and update-channel discovery. Beta prereleases remain clearly identified and are never published as the latest Stable release.
-- Beta and Release Candidate builds are preview releases and are documented separately from Stable production releases.
+- **Stable:** main is the production release line. v0.5.3 HF1 is the latest published Stable release; v0.5.4 is the next Stable maintenance/UI release.
+- **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
+- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Alpha builds use Cargo versions such as `0.5.5-alpha.1` and GitHub tags such as `v0.5.5-alpha.1`, while the user-facing build name remains `Alpha.1`. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
+- Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
+- Patch updates in the v0.5.x line do not require Release Candidates. RCs are reserved for major `0.*` updates when explicitly planned.
 
 ## Roadmap
 
@@ -113,7 +122,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.4** | Game Session UI refinement | Refine the Game Session area, improve its visual hierarchy and status presentation, and align the session guidance and controls into a clearer, more cohesive layout. |
+| **v0.5.4** | Game Session UI and Alpha updater foundation | Refine the Game Session hierarchy and add deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
 | **v0.5.5** | Alpha foundation and SDK evaluation | Prepare a separate experimental Alpha foundation for live game integration. Begin an Alpha/Beta testing phase around a Windows game telemetry SDK: evaluate integration feasibility, reliability and access to useful game-state data, and establish a lightweight communication path between an SDK-side component and GTA RichP. Stable remains separate and unaffected. |
 | **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
 | **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
@@ -123,7 +132,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 
 ## Building on Windows
 
-The v0.5.3 HF1 application uses a Qt 6 frontend and a Rust backend/updater.
+The application uses a Qt 6 frontend and a Rust backend/updater. The release channel is stamped into each new package and validated independently of the visible update-channel selector.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -136,7 +145,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 
 ## Release History
 
-Release history is separated by channel so Stable production releases and Beta/Release Candidate development builds are easy to distinguish.
+Release history is separated by channel so Stable production releases, Beta/Release Candidate development builds and experimental Alpha releases are easy to distinguish.
 
 ### Stable releases
 
@@ -171,7 +180,7 @@ Release history is separated by channel so Stable production releases and Beta/R
 | **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
 | **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
 | **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
-| **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. Future in-app update compatibility remains unverified until the HF1-to-v0.5.4 update is tested. |
+| **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. |
 
 ### Beta and Release Candidate builds
 
@@ -189,6 +198,16 @@ These are preview and development builds from the `develop` branch. They are lis
 | v0.5.0-beta.7 | Added Reset to Defaults, input validation, and reliable pause/resume behaviour that clears Discord activity while paused. |
 | v0.5.0-rc.1 | Rebranded the application to GTA RichP, consolidated v0.5.0 Patch Notes, and hardened updater/version handling. |
 | v0.5.0-rc.2 | Added the Custom Presence master toggle, fixed Restore Defaults image handling, validated image combinations and completed the executable rename. |
+
+### Alpha releases
+
+Alpha is a separate experimental channel entered deliberately from a Stable installation. No public Alpha builds have been published yet.
+
+- User-facing sequence: `Alpha.1`, `Alpha.2`, `Alpha.3`, and so on.
+- Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
+- Alpha hotfixes use labels such as `Alpha.1hf1` and version suffixes such as `0.5.5-alpha.1hotfix1`.
+- Alpha builds are pre-releases for external/community testing. Once installed, the updater accepts only newer Alpha builds and blocks channel changes and downgrades.
+
 ## Credits
 
 **Created by [@MrNoway12](https://github.com/MrNoway12)**

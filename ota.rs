@@ -93,10 +93,10 @@ pub fn latest_release(channel: &str) -> Result<ReleaseInfo, String> {
     releases()?.into_iter().find(|r| is_supported_release(&r.tag) && matches_channel(&r.tag, channel))
         .ok_or_else(|| format!("No supported published {} release with a portable ZIP package is available.", channel))
 }
-pub fn release_by_tag(tag: &str) -> Result<ReleaseInfo, String> {
+pub fn release_by_tag(tag: &str, channel: &str) -> Result<ReleaseInfo, String> {
     releases()?.into_iter().find(|r| r.tag == tag && is_supported_release(&r.tag)
-        && (matches_channel(&r.tag, "stable") || matches_channel(&r.tag, "beta")))
-        .ok_or_else(|| format!("Release {tag} is unavailable, unsupported, or has no portable ZIP package."))
+        && matches_channel(&r.tag, channel))
+        .ok_or_else(|| format!("Release {tag} is unavailable, unsupported, or does not belong to the {channel} channel."))
 }
 /// Extracts only the updater helper from the downloaded portable ZIP.
 /// This lets installations from pre-OTA versions update without already having
@@ -168,20 +168,30 @@ pub fn is_prerelease(value: &str) -> bool {
 }
 
 /// Returns whether a release tag belongs to the selected update channel.
-/// v0.5.3 HF1 is the minimum supported release. Older Stable and Beta
-/// packages are intentionally hidden from the in-app version selector because
-/// they predate the current updater compatibility baseline.
+/// v0.5.3 HF1 is the minimum supported Stable/Beta release. Alpha discovery
+/// begins at v0.5.5-alpha.1, the agreed Alpha foundation. Older packages are
+/// intentionally hidden from the in-app version selector.
 pub fn is_supported_release(value: &str) -> bool {
-    value.trim().trim_start_matches('v') == "0.5.3-hf1"
-        || is_newer(value, "v0.5.3-hf1")
+    if matches_channel(value, "alpha") {
+        // Alpha begins from the agreed v0.5.5 foundation; do not expose
+        // earlier experimental tags even if they are newer than Stable v0.5.3 HF1.
+        value.trim().trim_start_matches('v') == "0.5.5-alpha.1"
+            || is_newer(value, "v0.5.5-alpha.1")
+    } else {
+        value.trim().trim_start_matches('v') == "0.5.3-hf1"
+            || is_newer(value, "v0.5.3-hf1")
+    }
 }
 
 /// Returns whether a release tag belongs to the selected channel, independent
 /// of whether it meets the current updater's minimum supported version.
 pub fn matches_channel(value: &str, channel: &str) -> bool {
+    let value = value.trim().strip_prefix("v").unwrap_or(value.trim());
+    let suffix = value.split_once('-').map(|(_, suffix)| suffix);
     match channel {
-        "beta" => is_prerelease(value),
-        "stable" => !is_prerelease(value),
+        "alpha" => suffix.is_some_and(|s| s.starts_with("alpha.")),
+        "beta" => suffix.is_some_and(|s| s.starts_with("beta.") || s.starts_with("rc.")),
+        "stable" => suffix.is_none() || suffix.is_some_and(|s| s.starts_with("hf") || s.starts_with("hotfix")),
         _ => false,
     }
 }
@@ -235,6 +245,10 @@ mod tests {
         assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5-hotfix1"));
         assert!(!is_newer("not-a-version", "v0.3.5"));
         assert!(is_newer("v0.4.5-beta.1", "v0.4.4"));
+        assert!(is_newer("v0.5.5-alpha.2", "v0.5.5-alpha.1"));
+        assert!(!is_newer("v0.5.5-alpha.1", "v0.5.5"));
+        assert!(is_newer("v0.5.5-beta.1", "v0.5.5-alpha.1"));
+        assert!(is_newer("v0.5.5-rc.1", "v0.5.5-beta.1"));
         assert!(is_newer("v0.4.5", "v0.4.5-beta.1"));
         assert!(is_newer("v0.5.0-beta.2", "v0.5.0-beta.1"));
         assert!(is_newer("v0.5.0-beta.6hotfix1", "v0.5.0-beta.6"));
@@ -276,6 +290,9 @@ mod tests {
         assert!(is_supported_release("v0.5.3-hf1"));
         assert!(is_supported_release("v0.5.4"));
         assert!(is_supported_release("v0.6.0-beta.1"));
+        assert!(!is_supported_release("v0.5.4-alpha.1"));
+        assert!(is_supported_release("v0.5.5-alpha.1"));
+        assert!(is_supported_release("v0.5.6-alpha.1"));
         assert!(matches_channel("v0.5.3-hf1", "stable"));
         assert!(matches_channel("v0.5.3", "stable"));
         assert!(matches_channel("v0.5.0-beta.7", "beta"));
@@ -298,8 +315,10 @@ mod tests {
     fn validates_release_channel_membership() {
         assert!(matches_channel("v0.4.6", "stable"));
         assert!(matches_channel("v0.4.6-hotfix1", "stable"));
+        assert!(matches_channel("v0.5.3-hf1", "stable"));
         assert!(matches_channel("v0.5.0-beta.1", "beta"));
-        assert!(matches_channel("v0.5.0-alpha.1", "beta"));
+        assert!(matches_channel("v0.5.0-alpha.1", "alpha"));
+        assert!(!matches_channel("v0.5.0-alpha.1", "beta"));
         assert!(matches_channel("v0.5.0-rc.1", "beta"));
         assert!(matches_channel("v0.5.0-beta.1", "beta"));
         assert!(!matches_channel("v0.5.0-beta.1", "stable"));

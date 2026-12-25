@@ -76,6 +76,14 @@ QString translated(int language, const QString &source) {
         {"Choose the language used throughout the app.",{"Choose the language used throughout the app.","Choisissez la langue de l’application.","Elige el idioma de la aplicación.","Wählen Sie die Sprache der Anwendung.","Выберите язык приложения.","选择应用程序语言。","アプリの表示言語を選択します。"}},
         {"Start with Windows",{"Start with Windows","Démarrer avec Windows","Iniciar con Windows","Mit Windows starten","Запускать с Windows","随 Windows 启动","Windows起動時に実行"}},
         {"Check for updates",{"Check for updates","Rechercher des mises à jour","Buscar actualizaciones","Nach Updates suchen","Проверить обновления","检查更新","更新を確認"}},
+        {"Join Alpha",{"Join Alpha","Rejoindre Alpha","Unirse a Alpha","Alpha beitreten","Присоединиться к Alpha","加入 Alpha","Alpha に参加"}},
+        {"Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha.",{"Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha.","Alpha est expérimental. La participation est facultative ; une fois installé, les mises à jour restent sur Alpha.","Alpha es experimental. Unirse es opcional; una vez instalado, las actualizaciones permanecen en Alpha.","Alpha ist experimentell. Die Teilnahme ist optional; nach der Installation bleiben Updates auf Alpha.","Alpha — экспериментальная версия. Участие необязательно; после установки обновления остаются в Alpha.","Alpha 为实验版本。加入是可选的；安装后只能接收 Alpha 更新。","Alphaは実験版です。参加は任意ですが、インストール後はAlphaの更新のみ受け取れます。"}},
+        {"Alpha selected. Check for updates to install the experimental build.",{"Alpha selected. Check for updates to install the experimental build.","Alpha sélectionné. Recherchez des mises à jour pour installer la version expérimentale.","Alpha seleccionado. Busca actualizaciones para instalar la versión experimental.","Alpha ausgewählt. Suche nach Updates, um den experimentellen Build zu installieren.","Выбрана Alpha. Проверьте обновления, чтобы установить экспериментальную сборку.","已选择 Alpha。检查更新以安装实验版本。","Alphaを選択しました。更新を確認して実験版をインストールしてください。"}},
+        {"Alpha channel locked. This installation can only receive newer Alpha builds.",{"Alpha channel locked. This installation can only receive newer Alpha builds.","Canal Alpha verrouillé. Cette installation ne peut recevoir que les nouvelles versions Alpha.","Canal Alpha bloqueado. Esta instalación solo puede recibir versiones Alpha más recientes.","Alpha-Kanal gesperrt. Diese Installation kann nur neuere Alpha-Versionen erhalten.","Канал Alpha заблокирован. Эта установка может получать только более новые сборки Alpha.","Alpha 通道已锁定。此安装只能接收更新的 Alpha 版本。","Alphaチャンネルはロックされています。このインストールでは新しいAlphaビルドのみ受信できます。"}},
+        {"Alpha opt-in",{"Alpha opt-in","Inscription à Alpha","Activar Alpha","Alpha beitreten","Подключение Alpha","选择加入 Alpha","Alphaへの参加"}},
+        {"Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?",{"Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?","Alpha est expérimental et peut contenir des bugs. Une fois installé, le programme de mise à jour ne proposera que des versions Alpha plus récentes ; le retour vers Stable ou Beta via le programme de mise à jour sera impossible. Continuer ?","Alpha es experimental y puede contener errores. Una vez instalada, el actualizador solo ofrecerá versiones Alpha más recientes; no será posible volver a Stable o Beta mediante el actualizador. ¿Continuar?","Alpha ist experimentell und kann Fehler enthalten. Nach der Installation bietet der Updater nur neuere Alpha-Versionen an; eine Rückkehr zu Stable oder Beta über den Updater ist nicht möglich. Fortfahren?","Alpha — экспериментальная версия, в которой могут быть ошибки. После установки обновлятор будет предлагать только более новые сборки Alpha; вернуться к Stable или Beta через обновлятор будет нельзя. Продолжить?","Alpha 为实验版本，可能包含错误。安装后，更新程序只会提供更新的 Alpha 版本；无法通过更新程序返回 Stable 或 Beta。是否继续？","Alphaは実験版であり、不具合が含まれる場合があります。インストール後、アップデーターは新しいAlphaビルドのみを提示し、StableまたはBetaへ戻すことはできません。続行しますか？"}},
+        {"v0.5.4 · Game Session and Alpha updater",{"v0.5.4 · Game Session and Alpha updater","v0.5.4 · Session de jeu et mise à jour Alpha","v0.5.4 · Sesión de juego y actualizador Alpha","v0.5.4 · Spielsitzung und Alpha-Updater","v0.5.4 · Игровая сессия и обновление Alpha","v0.5.4 · 游戏会话与 Alpha 更新程序","v0.5.4 · ゲームセッションとAlphaアップデーター"}},
+        {"Refined the Game Session layout and status hierarchy. Added a deliberate Alpha opt-in for Stable users. Alpha releases are separate from Stable and Beta; once Alpha is installed, updates are restricted to newer Alpha builds. The backend and updater helper block Alpha-to-Stable/Beta switches and Alpha downgrades. Existing Stable/Beta update paths remain available. No live GTA VI telemetry is included.",{"Refined the Game Session layout and status hierarchy. Added a deliberate Alpha opt-in for Stable users. Alpha releases are separate from Stable and Beta; once Alpha is installed, updates are restricted to newer Alpha builds. The backend and updater helper block Alpha-to-Stable/Beta switches and Alpha downgrades. Existing Stable/Beta update paths remain available. No live GTA VI telemetry is included.","La présentation de la session de jeu et la hiérarchie des statuts ont été améliorées. Les utilisateurs Stable peuvent choisir explicitement de rejoindre Alpha. Les versions Alpha sont séparées de Stable et Beta ; une fois Alpha installé, seules les versions Alpha plus récentes sont proposées. Le backend et le programme de mise à jour bloquent le retour d’Alpha vers Stable/Beta ainsi que les rétrogradations Alpha. Les parcours Stable/Beta existants sont conservés. Aucune télémétrie GTA VI en direct n’est incluse.","Se mejoraron el diseño de la sesión de juego y la jerarquía de estados. Los usuarios de Stable pueden elegir explícitamente unirse a Alpha. Las versiones Alpha están separadas de Stable y Beta; una vez instalada Alpha, solo se ofrecen versiones Alpha más recientes. El backend y el actualizador bloquean el cambio de Alpha a Stable/Beta y las instalaciones de versiones Alpha anteriores. Se mantienen los flujos existentes de Stable/Beta. No se incluye telemetría de GTA VI en directo.","Das Layout der Spielsitzung und die Statushierarchie wurden verbessert. Stable-Nutzer können Alpha ausdrücklich aktivieren. Alpha-Releases sind von Stable und Beta getrennt; nach der Installation von Alpha werden nur neuere Alpha-Versionen angeboten. Backend und Updater verhindern den Wechsel von Alpha zu Stable/Beta sowie Alpha-Downgrades. Die bestehenden Stable/Beta-Updatepfade bleiben erhalten. Live-GTA-VI-Telemetrie ist nicht enthalten.","Улучшены макет игровой сессии и иерархия статусов. Пользователи Stable могут явно подключиться к Alpha. Выпуски Alpha отделены от Stable и Beta; после установки Alpha предлагаются только более новые сборки Alpha. Backend и обновлятор блокируют переход с Alpha на Stable/Beta и откат Alpha. Существующие пути обновления Stable/Beta сохранены. Телеметрия GTA VI в реальном времени не добавлена.","优化了游戏会话布局和状态层级。Stable 用户现在可以主动选择加入 Alpha。Alpha 版本与 Stable 和 Beta 分开；安装 Alpha 后，只能更新到更新的 Alpha 版本。后端和更新程序会阻止从 Alpha 切换到 Stable/Beta，也会阻止 Alpha 降级。现有 Stable/Beta 更新流程保持不变。本次不包含 GTA VI 实时遥测。","ゲームセッションのレイアウトとステータスの階層を改善しました。Stableユーザーは明示的にAlphaへ参加できます。AlphaリリースはStableおよびBetaと分離され、インストール後は新しいAlphaビルドのみ更新できます。バックエンドとアップデーターはAlphaからStable/Betaへの切り替えとAlphaのダウングレードを拒否します。既存のStable/Beta更新経路は維持されています。GTA VIのリアルタイムテレメトリーは含まれません。"}},
         {"Check what Discord displays while VODKA is running.",{"Control what Discord displays while VODKA is running.","Contrôlez ce que Discord affiche lorsque VODKA fonctionne.","Controla lo que muestra Discord mientras VODKA está en ejecución.","Steuere die Discord-Anzeige, während VODKA läuft.","Управляйте отображением Discord во время работы VODKA.","控制 VODKA 运行时 Discord 显示的内容。","VODKA実行中にDiscordに表示する内容を管理します。"}},
         {"What's new",{"What's new","Nouveautés","Novedades","Neuigkeiten","Что нового","更新内容","更新内容"}},
         {"APP READY",{"APP READY","APPLICATION PRÊTE","APLICACIÓN LISTA","APP BEREIT","ПРИЛОЖЕНИЕ ГОТОВО","应用已就绪","アプリ準備完了"}},
@@ -343,7 +351,12 @@ class Window final : public QMainWindow {
         const bool connected = s.value("discord_connected").toBool();
         const bool enabled = s.value("presence_enabled").toBool();
         startedAt = s.value("started_at").toVariant().toLongLong();
-        if (heroState) { heroState->setText(text(running ? "Game detected" : "Waiting for game")); heroState->setStyleSheet(running ? "background:#183B63;color:#8CC5FF;border:1px solid #2D6092;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;" : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); }
+        if (heroState) {
+            heroState->setText(text(running ? "Game detected" : "Waiting for game"));
+            heroState->setStyleSheet(running
+                ? "background:#153B35;color:#62E0B8;border:1px solid #245C4D;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"
+                : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;");
+        }
         if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
         if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
@@ -403,11 +416,13 @@ class Window final : public QMainWindow {
         titles->addWidget(label(text("Your session status and Discord presence at a glance."),"font-size:13px;color:#8FA4AD;"));
         heading->addLayout(titles); heading->addStretch();
         auto *ready=new QLabel(text("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
-        auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
-        auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
-        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
-        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"); callout->setAlignment(Qt::AlignCenter); hl->addWidget(callout);
-        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); hl->addWidget(heroHint); root->addWidget(hero);
+        auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,20,24,20); hl->setSpacing(0);
+        auto *top=new QHBoxLayout; top->setContentsMargins(0,0,0,0); top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
+        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(148); heroState->setMinimumHeight(32); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
+        hero->setMinimumHeight(76); root->addWidget(hero);
+        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:2px;"); callout->setAlignment(Qt::AlignCenter); root->addWidget(callout);
+        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); root->addWidget(heroHint);
+        root->addSpacing(6);
         auto *row=new QHBoxLayout; row->setSpacing(16);
         auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
         gl->addWidget(label(text("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
@@ -690,10 +705,34 @@ class Window final : public QMainWindow {
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
-        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
+        auto *alphaRow=new QHBoxLayout;
+        auto *alphaDescription=label(text("Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha."),"font-size:11px;color:#8298A1;");
+        alphaDescription->setWordWrap(true); alphaRow->addWidget(alphaDescription,1);
+        auto *alphaButton=action(text("Join Alpha"),true); alphaRow->addWidget(alphaButton); cl->addLayout(alphaRow);
+        auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
+        const auto channelState=request("get_state").value("data").toObject();
+        const QString installedChannel=channelState.value("installed_channel").toString("stable");
+        const QString selectedChannel=channelState.value("update_channel").toString("stable");
+        alphaButton->setVisible(installedChannel=="stable");
+        alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
+        channelCombo->setEnabled(installedChannel!="alpha");
+        if(installedChannel=="alpha") alphaStatus->setText(text("Alpha channel locked. This installation can only receive newer Alpha builds."));
+        else if(selectedChannel=="alpha") alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
+        connect(alphaButton,&QPushButton::clicked,this,[this,alphaButton,alphaStatus]{
+            if(QMessageBox::question(this,text("Alpha opt-in"),text("Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?"))!=QMessageBox::Yes)return;
+            const auto response=request("opt_in_alpha");
+            if(!response.value("ok").toBool()){QMessageBox::warning(this,text("Alpha opt-in"),response.value("error").toString());return;}
+            alphaButton->setEnabled(false);
+            alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
+        });
+        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,alphaStatus,alphaButton](int index){
             auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
             if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
-            else QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+            else {
+                alphaButton->setEnabled(true);
+                alphaStatus->setText(text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+                QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+            }
         });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
@@ -764,6 +803,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {translated(language,"v0.5.4 · Game Session and Alpha updater"),translated(language,"Refined the Game Session layout and status hierarchy. Added a deliberate Alpha opt-in for Stable users. Alpha releases are separate from Stable and Beta; once Alpha is installed, updates are restricted to newer Alpha builds. The backend and updater helper block Alpha-to-Stable/Beta switches and Alpha downgrades. Existing Stable/Beta update paths remain available. No live GTA VI telemetry is included.")},
             {"v0.5.3 HF1  ·  Updater, detection and compatibility baseline","HF1 improves GTA VI detection and updater reliability. Important: install v0.5.3 HF1 manually by downloading the portable ZIP from the GitHub release and extracting it over the existing installation. The in-app update from older versions may fail, so do not rely on it for this one-time upgrade. HF1 includes an updater compatibility change intended to support future in-app updates, but this cannot be fully verified until the next Stable release, v0.5.4, is available and the HF1-to-v0.5.4 update has been tested. Until then, future in-app update compatibility remains unverified. v0.5.3 HF1 is the minimum supported Stable version. Older Stable and Beta releases are no longer offered in the in-app version selector; older GitHub releases remain available for historical reference."},
             {"v0.5.3  ·  Modern dropdowns and clearer controls","Dropdown menus across the application have been refreshed with a consistent modern appearance, improved spacing, borders, hover and selected states. A visible down arrow now makes it clear that each selector can be opened. The update covers language, update channel, version history, profiles and Discord image asset selectors. Existing selection behaviour, translations and Stable/Beta channel handling are preserved."},
             {"v0.5.2  ·  Custom Presence workspace redesign","The Custom Presence workspace has been redesigned for a clearer workflow. Live Preview now appears at the top, followed by separate Text Content and Image Customisation sections, with Profiles kept in their own section. The preview now loads and displays the actual Discord application images instead of only showing asset keys, including refreshed asset selections. Preview text has cleaner spacing and no distracting outlines. The layout and labels are available in all seven supported languages."},
@@ -840,7 +880,9 @@ protected:
 public:
     Window() {
         setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
-#ifdef GTA_RP_BETA
+#ifdef GTA_RP_ALPHA
+        setWindowTitle("GTA RichP [ALPHA]");
+#elif defined(GTA_RP_BETA)
         setWindowTitle("GTA RichP [BETA]");
 #else
         setWindowTitle("GTA RichP");
@@ -856,7 +898,13 @@ public:
         auto *brandText=new QVBoxLayout;brandText->setSpacing(0);
         brandText->addWidget(label("GTA","font-size:15px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
         brandText->addWidget(label("RichP","font-size:15px;font-weight:800;color:#42E0CE;letter-spacing:1px;"));
-        brandText->addWidget(label(QString("v%1").arg(QString::fromLatin1(GTA_RP_VERSION)),"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
+        QString shownVersion=QString::fromLatin1(GTA_RP_VERSION);
+#ifdef GTA_RP_ALPHA
+        shownVersion="Alpha."+shownVersion.section("-alpha.",1).replace("hotfix","hf");
+#else
+        shownVersion="v"+shownVersion;
+#endif
+        brandText->addWidget(label(shownVersion,"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
 #ifdef GTA_RP_BETA
         auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);

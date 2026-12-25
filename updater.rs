@@ -1,6 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{env, fs, path::{Component, Path, PathBuf}, process::Command};
+use std::{env, fs, io::Read, path::{Component, Path, PathBuf}, process::Command};
 use zip::ZipArchive;
 
 #[cfg(windows)]
@@ -86,6 +86,112 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, Str
     Ok(files)
 }
 
+fn read_installed_channel(install_dir: &Path) -> Result<String, String> {
+    let marker = install_dir.join("release-channel.txt");
+    if marker.is_file() {
+        let channel = fs::read_to_string(marker).map_err(|e| format!("Cannot read installed release channel: {e}"))?;
+        let channel = channel.trim();
+        if ["stable", "beta", "alpha"].contains(&channel) { return Ok(channel.to_string()); }
+        return Err("The installed release-channel.txt contains an unknown channel.".into());
+    }
+    if let Some(channel) = option_env!("APP_RELEASE_CHANNEL") {
+        if ["stable", "beta", "alpha"].contains(&channel) { return Ok(channel.to_string()); }
+    }
+    let raw = fs::read_to_string(install_dir.join("config/settings.json")).unwrap_or_default();
+    let settings: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+    if env!("CARGO_PKG_VERSION").contains("-alpha.") { return Ok("alpha".into()); }
+    if env!("CARGO_PKG_VERSION").contains("-beta.") || env!("CARGO_PKG_VERSION").contains("-rc.") {
+        return Ok("beta".into());
+    }
+    if settings.get("update_channel").and_then(|v| v.as_str()) == Some("beta") {
+        return Ok("beta".into());
+    }
+    Ok("stable".into())
+}
+
+fn read_installed_version(install_dir: &Path) -> String {
+    fs::read_to_string(install_dir.join("release-version.txt"))
+        .map(|v| v.trim().to_string())
+        .ok().filter(|v| !v.is_empty())
+        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string())
+}
+
+fn read_archive_metadata(archive_path: &Path) -> Result<(String, String), String> {
+    let file = fs::File::open(archive_path).map_err(|e| format!("Cannot open update archive: {e}"))?;
+    let mut archive = ZipArchive::new(file).map_err(|e| format!("Invalid update ZIP: {e}"))?;
+    let mut channel = None;
+    let mut version = None;
+    let mut inferred_version = None;
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index).map_err(|e| format!("Cannot read ZIP entry: {e}"))?;
+        let name = entry.name().replace('\\', "/");
+        if let Some(root) = name.split('/').next() {
+            if let Some(value) = root.strip_prefix("GTA-RichP-v") {
+                if !value.is_empty() { inferred_version = Some(value.to_string()); }
+            }
+        }
+        let filename = name.rsplit('/').next().unwrap_or("");
+        if filename == "release-channel.txt" {
+            let mut value = String::new();
+            entry.read_to_string(&mut value).map_err(|e| format!("Cannot read release channel from update package: {e}"))?;
+            channel = Some(value.trim().to_string());
+        } else if filename == "release-version.txt" {
+            let mut value = String::new();
+            entry.read_to_string(&mut value).map_err(|e| format!("Cannot read release version from update package: {e}"))?;
+            version = Some(value.trim().to_string());
+        }
+    }
+    let version = version.or(inferred_version).ok_or_else(|| "Update package is missing release-version metadata.".to_string())?;
+    let channel = channel.unwrap_or_else(|| {
+        if version.contains("-alpha.") { "alpha".into() }
+        else if version.contains("-beta.") || version.contains("-rc.") { "beta".into() }
+        else { "stable".into() }
+    });
+    if !["stable", "beta", "alpha"].contains(&channel.as_str()) {
+        return Err("Update package declares an unknown release channel.".into());
+    }
+    Ok((channel, version))
+}
+
+fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64)> {
+    let value = value.trim().strip_prefix('v').unwrap_or(value.trim());
+    let (base, suffix) = value.split_once("-alpha.")?;
+    let mut parts = base.split('.');
+    let major = parts.next()?.parse().ok()?;
+    let minor = parts.next()?.parse().ok()?;
+    let patch = parts.next()?.parse().ok()?;
+    if parts.next().is_some() { return None; }
+    let (sequence, hotfix) = match suffix.split_once("hotfix") {
+        Some((number, fix)) => (number, fix.parse().ok()?),
+        None => (suffix, 0),
+    };
+    Some((major, minor, patch, sequence.parse().ok()?, hotfix))
+}
+
+fn validate_channel_transition(
+    current: &str, target: &str, alpha_opt_in: bool, current_version: &str, target_version: &str,
+) -> Result<(), String> {
+    match (current, target) {
+        ("alpha", "alpha") => {
+            match (alpha_version_key(current_version), alpha_version_key(target_version)) {
+                (Some(current), Some(target)) if target > current => Ok(()),
+                _ => Err("Alpha installations can only update to a newer Alpha build. Downgrades and channel changes are disabled.".into()),
+            }
+        }
+        ("alpha", _) => Err("Alpha installations cannot switch to Stable or Beta.".into()),
+        ("stable", "alpha") if alpha_opt_in => {
+            match alpha_version_key(target_version) {
+                Some(target) if target >= (0, 5, 5, 1, 0) => Ok(()),
+                _ => Err("The first supported Alpha build is v0.5.5-alpha.1.".into()),
+            }
+        }
+        ("stable", "alpha") => Err("Joining Alpha requires a deliberate opt-in from the Stable application.".into()),
+        ("beta", "alpha") => Err("Beta installations cannot switch directly to Alpha.".into()),
+        ("stable" | "beta", "stable" | "beta") => Ok(()),
+        _ => Err("The installed or target release channel is invalid.".into()),
+    }
+}
+
 fn rollback(install_dir: &Path, backup: &Path) {
     let manifest = fs::read_to_string(backup.join("manifest.txt")).unwrap_or_default();
     for line in manifest.lines() {
@@ -104,6 +210,13 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     if !install_dir.join("config/settings.json").is_file() {
         return Err("The existing config/settings.json is missing; update was stopped.".into());
     }
+    let current_channel = read_installed_channel(install_dir)?;
+    let current_version = read_installed_version(install_dir);
+    let (target_channel, target_version) = read_archive_metadata(archive)?;
+    let raw_settings = fs::read_to_string(install_dir.join("config/settings.json")).unwrap_or_default();
+    let settings: serde_json::Value = serde_json::from_str(&raw_settings).unwrap_or_default();
+    let alpha_opt_in = settings.get("alpha_opt_in").and_then(|v| v.as_bool()).unwrap_or(false);
+    validate_channel_transition(&current_channel, &target_channel, alpha_opt_in, &current_version, &target_version)?;
     let staging = install_dir.join(".gta-rp-update-staging");
     let backup = install_dir.join(".gta-rp-update-backup");
     let _ = fs::remove_dir_all(&staging);
@@ -216,9 +329,32 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::safe_extract;
+    use super::{alpha_version_key, safe_extract, validate_channel_transition};
     use std::{fs, io::Write, path::Path};
     use zip::{write::FileOptions, ZipWriter};
+
+    #[test]
+    fn enforces_alpha_channel_isolation() {
+        assert!(validate_channel_transition("stable", "alpha", true, "0.5.4", "0.5.5-alpha.1").is_ok());
+        assert!(validate_channel_transition("stable", "alpha", false, "0.5.4", "0.5.5-alpha.1").is_err());
+        assert!(validate_channel_transition("stable", "alpha", true, "0.5.4", "0.5.4-alpha.99").is_err());
+        assert!(validate_channel_transition("beta", "alpha", true, "0.5.4-beta.1", "0.5.5-alpha.1").is_err());
+        assert!(validate_channel_transition("alpha", "stable", true, "0.5.5-alpha.1", "0.5.5").is_err());
+        assert!(validate_channel_transition("alpha", "beta", true, "0.5.5-alpha.1", "0.5.6-beta.1").is_err());
+        assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.2").is_ok());
+        assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.2", "0.5.5-alpha.1").is_err());
+        assert!(validate_channel_transition("alpha", "alpha", false, "invalid-version", "0.5.5-alpha.2").is_err());
+        assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.1hotfix1").is_ok());
+        assert!(validate_channel_transition("beta", "stable", false, "0.5.4-beta.1", "0.5.4").is_ok());
+    }
+
+    #[test]
+    fn compares_alpha_sequences_and_hotfixes() {
+        assert!(alpha_version_key("0.5.5-alpha.2") > alpha_version_key("0.5.5-alpha.1"));
+        assert!(alpha_version_key("0.5.5-alpha.1hotfix2") > alpha_version_key("0.5.5-alpha.1hotfix1"));
+        assert!(alpha_version_key("0.5.5-alpha.1hotfix1") > alpha_version_key("0.5.5-alpha.1"));
+        assert!(alpha_version_key("0.5.5-alpha.1") < alpha_version_key("0.5.6-alpha.1"));
+    }
 
     #[test]
     fn update_keeps_icon_and_preserves_user_settings() {
