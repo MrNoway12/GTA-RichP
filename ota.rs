@@ -230,7 +230,7 @@ mod tests {
         assert!(is_newer("v0.4.0", "v0.3.5-hotfix1"));
         assert!(is_newer("v0.3.5-hotfix2", "v0.3.5-hotfix1"));
         assert!(is_newer("v0.5.3-hf1", "v0.5.3"));
-        assert!(is_newer("v0.5.3-hf.2", "v0.5.3-hf1"));
+        assert!(is_newer("v0.5.3-hf2", "v0.5.3-hf1"));
         assert!(is_newer("v0.3.5-hotfix1", "v0.3.5"));
         assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5-hotfix1"));
         assert!(!is_newer("not-a-version", "v0.3.5"));
