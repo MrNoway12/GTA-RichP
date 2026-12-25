@@ -10,7 +10,7 @@ GTA RichP detects Grand Theft Auto VI through native game-process and game-windo
 
 ### Important: install v0.5.3 HF1 manually
 
-The in-app updater may not work reliably when updating from an older release to v0.5.3 HF1. For this one-time upgrade, download the v0.5.3 HF1 portable ZIP from the GitHub release and extract it over the existing installation. Do not rely on the in-app updater for this upgrade.
+The in-app updater may not work reliably when updating from an older release to v0.5.3 HF1. For this one-time upgrade, exit GTA RichP completely (including from the system tray), download the v0.5.3 HF1 portable ZIP from the GitHub release, and extract it over the existing installation. Keep your existing `config` folder and settings. Do not rely on the in-app updater for this upgrade.
 
 HF1 includes an updater compatibility change intended to support future in-app updates. This change cannot be fully verified until the next Stable release, v0.5.4, is available and the update from HF1 to v0.5.4 has been tested. Until that test succeeds, future in-app update compatibility remains unverified.
 
