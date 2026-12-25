@@ -69,6 +69,7 @@ struct BackendState {
     start_with_windows: bool,
     version: String,
     update_channel: String,
+    installed_channel: String,
     details: String,
     state: String,
     large_image_key: String,
@@ -93,12 +94,33 @@ fn load_settings() -> Result<Settings, String> {
     let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
     serde_json::from_str(&raw).map_err(|e| e.to_string())
 }
+fn installed_channel() -> String {
+    if let Some(channel) = option_env!("APP_RELEASE_CHANNEL") {
+        if channel == "stable" || channel == "beta" || channel == "alpha" { return channel.to_string(); }
+    }
+    // Compatibility fallback for installations created before release-channel.txt
+    // and the compile-time channel marker were introduced.
+    let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+    let configured = value.get("update_channel").and_then(|x| x.as_str()).unwrap_or("");
+    if env!("CARGO_PKG_VERSION").contains("-alpha.") { "alpha".into() }
+    else if env!("CARGO_PKG_VERSION").contains("-beta.") || env!("CARGO_PKG_VERSION").contains("-rc.") || configured == "beta" { "beta".into() }
+    else { "stable".into() }
+}
+fn alpha_opt_in_enabled() -> bool {
+    let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
+    let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
+    value.get("alpha_opt_in").and_then(|v| v.as_bool()).unwrap_or(false)
+}
 fn read_preferences() -> (usize, bool, String) {
     let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
     let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
     let language = value.get("language").and_then(|x| x.as_u64()).unwrap_or(0).min(6) as usize;
-    let channel = value.get("update_channel").and_then(|x| x.as_str())
-        .filter(|x| *x == "stable" || *x == "beta").unwrap_or("stable").to_string();
+    let installed = installed_channel();
+    let configured = value.get("update_channel").and_then(|x| x.as_str()).unwrap_or("");
+    let channel = if installed == "alpha" { "alpha" }
+        else if configured == "stable" || configured == "beta" { configured }
+        else if installed == "beta" { "beta" } else { "stable" }.to_string();
     let startup = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
         .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
@@ -249,11 +271,22 @@ fn read_profiles() -> Result<serde_json::Value, String> {
     Ok(value.get("custom_presence_profiles").cloned().unwrap_or_else(|| serde_json::json!([])))
 }
 fn save_channel(channel: &str) -> Result<(), String> {
-    if channel != "stable" && channel != "beta" { return Err("Invalid update channel.".into()); }
+    if installed_channel() == "alpha" { return Err("Alpha installations are locked to the Alpha update channel.".into()); }
+    if channel != "stable" && channel != "beta" { return Err("Invalid update channel. Use the dedicated Alpha opt-in action to join Alpha.".into()); }
     let path = settings_path()?;
     let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
     value["update_channel"] = serde_json::Value::from(channel);
+    fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
+}
+fn opt_in_alpha() -> Result<(), String> {
+    if installed_channel() != "stable" { return Err("Only a Stable installation can opt into Alpha. Beta and Alpha installations cannot switch to Alpha.".into()); }
+    let path = settings_path()?;
+    let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+    value["update_channel"] = serde_json::Value::from("alpha");
+    value["alpha_opt_in"] = serde_json::Value::from(true);
     fs::write(path, serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())
 }
@@ -419,19 +452,22 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
 }
 fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32) -> Result<String, String> {
     log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
-    let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
-    log_event(&format!("Selected update package {}.", release.tag));
+    let current_channel = installed_channel();
     let selected_channel = read_preferences().2;
-    if tag.is_some() && !ota::matches_channel(&release.tag, &selected_channel) {
-        return Err(format!(
-            "Release {} does not belong to the selected {} channel.",
-            release.tag, selected_channel
-        ));
+    if current_channel == "alpha" && selected_channel != "alpha" {
+        return Err("Alpha installations can only update to another Alpha release. Switching to Stable or Beta is disabled.".into());
     }
-    let returning_from_prerelease_to_stable =
-        selected_channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
-    if !allow_downgrade
-        && !returning_from_prerelease_to_stable
+    if selected_channel == "alpha" && current_channel != "alpha" {
+        if current_channel != "stable" || !alpha_opt_in_enabled() {
+            return Err("Alpha updates require a deliberate opt-in from a Stable installation.".into());
+        }
+    }
+    let release = match tag { Some(value) => ota::release_by_tag(value, &selected_channel)?, None => ota::latest_release(&selected_channel)? };
+    log_event(&format!("Selected update package {}.", release.tag));
+    let transitioning_to_alpha = current_channel == "stable" && selected_channel == "alpha" && alpha_opt_in_enabled();
+    let returning_from_beta_to_stable = current_channel == "beta" && selected_channel == "stable"
+        && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
+    if !allow_downgrade && !transitioning_to_alpha && !returning_from_beta_to_stable
         && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION"))
     {
         return Ok(format!("You are already using the latest version ({})", env!("CARGO_PKG_VERSION")));
@@ -685,6 +721,13 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Startup value is missing.".to_string());
             enabled.and_then(|v| set_startup(v).map(|_| {if let Ok(mut s)=state.lock(){s.start_with_windows=v;}serde_json::json!({"start_with_windows":v})}))
         }
+        "opt_in_alpha" => {
+            opt_in_alpha().map(|_| {
+                if let Ok(mut current) = state.lock() { current.update_channel = "alpha".into(); }
+                log_warning("User deliberately opted into the experimental Alpha update channel.");
+                serde_json::json!({"update_channel":"alpha","installed_channel":installed_channel()})
+            })
+        }
         "set_channel" => {
             let channel = request.value.and_then(|v| v.as_str().map(str::to_string))
                 .ok_or_else(|| "Update channel is missing.".to_string());
@@ -700,7 +743,8 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 .filter(|r| ota::is_supported_release(&r.tag) && ota::matches_channel(&r.tag, &channel))
                 .map(|r| serde_json::json!({
                     "tag":r.tag,"name":r.name,"published_at":r.published_at,
-                    "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
+                    "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc"),
+                     "channel":if ota::matches_channel(&r.tag, "alpha") { "alpha" } else if ota::matches_channel(&r.tag, "beta") { "beta" } else { "stable" }
                 })).collect::<Vec<_>>()}))
         },
         "check_update" => {
@@ -711,7 +755,8 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
-                    || (channel == "stable" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
+                    || (channel == "stable" && installed_channel() == "beta" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
+                    || (channel == "alpha" && installed_channel() == "stable" && alpha_opt_in_enabled())
                 })
             })
         }
@@ -763,7 +808,7 @@ fn main() {
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
         language, start_with_windows: startup,
-        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(),
+        version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(), installed_channel: installed_channel(),
         details: cfg.details.clone(), state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
         small_image_key: cfg.custom_small_image_key.clone(),
@@ -771,7 +816,7 @@ fn main() {
         small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
         ..Default::default()
     }));
-    log_event(&format!("Backend service started (version {}, channel {}).", env!("CARGO_PKG_VERSION"), channel));
+    log_event(&format!("Backend service started (version {}, installed channel {}, update channel {}).", env!("CARGO_PKG_VERSION"), installed_channel(), channel));
     start_worker(cfg, state.clone(), presence.clone());
     let listener = match TcpListener::bind(ADDRESS) {
         Ok(v) => v,
