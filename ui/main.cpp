@@ -1029,6 +1029,17 @@ public:
             QCheckBox { spacing:10px; }
             QCheckBox::indicator { width:17px; height:17px; }
         )");
+#ifdef GTA_RP_ALPHA
+        // Alpha uses a red sidebar identity while keeping the Stable content theme unchanged.
+        side->setStyleSheet(R"(
+            #sidebar { background:#241116; border-right:1px solid #612431; }
+            #brandMark { background:#481A26; border:1px solid #A33B50; color:#FF7185; }
+            #navButton { color:#D2A6AD; }
+            #navButton:hover { background:#3A1A23; color:#FFF0F2; }
+            #navButton[active="true"] { background:#54202D; color:#FF9AAA; border-left:3px solid #F0445E; }
+            #sidebarStatus { background:#351820; border:1px solid #6B2B3B; }
+        )");
+#endif
         setupTray();
         const auto channelState=request("get_state").value("data").toObject();
         if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
