@@ -50,6 +50,24 @@ jobs:
           cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD=$beta -DAPP_ALPHA_BUILD=$alpha -DAPP_VERSION_STRING="$env:APP_VERSION"
       - name: Build Qt application
         run: cmake --build build-ui --config Release
+      - name: Verify release branding
+        shell: pwsh
+        run: |
+          $project = Get-Content "build-ui/GTA-RichP.vcxproj" -Raw
+          $isBeta = $env:APP_RELEASE_CHANNEL -eq "beta"
+          $isAlpha = $env:APP_RELEASE_CHANNEL -eq "alpha"
+          if ($project.Contains("GTA_RP_BETA") -ne $isBeta -or $project.Contains("GTA_RP_ALPHA") -ne $isAlpha) {
+            throw "Generated Visual Studio project has incorrect release-channel compile definitions."
+          }
+          $exe = "build-ui/Release/GTA-RichP.exe"
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+          $unicode = [System.Text.Encoding]::Unicode.GetString($bytes)
+          $hasBetaTitle = $ascii.Contains("GTA RichP [BETA]") -or $unicode.Contains("GTA RichP [BETA]")
+          $hasAlphaTitle = $ascii.Contains("GTA RichP [ALPHA]") -or $unicode.Contains("GTA RichP [ALPHA]")
+          if ($hasBetaTitle -ne $isBeta -or $hasAlphaTitle -ne $isAlpha) {
+            throw "Executable branding does not match the $env:APP_RELEASE_CHANNEL release channel."
+          }
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
@@ -81,7 +99,7 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
           generate_release_notes: true
           body: |
-            GTA RichP v${{ env.APP_VERSION }}
+            ${{ env.APP_RELEASE_NAME }}
 
             This release was built and tested by the Windows release pipeline.
 
