@@ -173,10 +173,9 @@ fn validate_channel_transition(
 ) -> Result<(), String> {
     match (current, target) {
         ("alpha", "alpha") => {
-            if alpha_version_key(target_version) > alpha_version_key(current_version) && alpha_version_key(target_version).is_some() {
-                Ok(())
-            } else {
-                Err("Alpha installations can only update to a newer Alpha build. Downgrades and channel changes are disabled.".into())
+            match (alpha_version_key(current_version), alpha_version_key(target_version)) {
+                (Some(current), Some(target)) if target > current => Ok(()),
+                _ => Err("Alpha installations can only update to a newer Alpha build. Downgrades and channel changes are disabled.".into()),
             }
         }
         ("alpha", _) => Err("Alpha installations cannot switch to Stable or Beta.".into()),
