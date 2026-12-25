@@ -125,7 +125,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 - **Stable:** main is the production release line. v0.5.5 is the latest published Stable release and completes the v0.5.x maintenance phase.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
-- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Alpha builds use Cargo versions such as `0.5.5-alpha.1` and GitHub tags such as `v0.5.5-alpha.1`, while the user-facing build name remains `Alpha.1`. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
+- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. The current Alpha hotfix being prepared is Cargo version `0.5.5-alpha.1hotfix1`, GitHub tag `v0.5.5-alpha.1hotfix1`, and user-facing build name `Alpha.1hf1`. Alpha hotfixes retain the same sequence and use the `hotfixN` SemVer suffix. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
 - Patch updates in the v0.5.x line do not require Release Candidates. RCs are reserved for major `0.*` updates when explicitly planned.
 
