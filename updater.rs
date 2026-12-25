@@ -179,7 +179,12 @@ fn validate_channel_transition(
             }
         }
         ("alpha", _) => Err("Alpha installations cannot switch to Stable or Beta.".into()),
-        ("stable", "alpha") if alpha_opt_in => Ok(()),
+        ("stable", "alpha") if alpha_opt_in => {
+            match alpha_version_key(target_version) {
+                Some(target) if target >= (0, 5, 5, 1, 0) => Ok(()),
+                _ => Err("The first supported Alpha build is v0.5.5-alpha.1.".into()),
+            }
+        }
         ("stable", "alpha") => Err("Joining Alpha requires a deliberate opt-in from the Stable application.".into()),
         ("beta", "alpha") => Err("Beta installations cannot switch directly to Alpha.".into()),
         ("stable" | "beta", "stable" | "beta") => Ok(()),
@@ -332,6 +337,7 @@ mod tests {
     fn enforces_alpha_channel_isolation() {
         assert!(validate_channel_transition("stable", "alpha", true, "0.5.4", "0.5.5-alpha.1").is_ok());
         assert!(validate_channel_transition("stable", "alpha", false, "0.5.4", "0.5.5-alpha.1").is_err());
+        assert!(validate_channel_transition("stable", "alpha", true, "0.5.4", "0.5.4-alpha.99").is_err());
         assert!(validate_channel_transition("beta", "alpha", true, "0.5.4-beta.1", "0.5.5-alpha.1").is_err());
         assert!(validate_channel_transition("alpha", "stable", true, "0.5.5-alpha.1", "0.5.5").is_err());
         assert!(validate_channel_transition("alpha", "beta", true, "0.5.5-alpha.1", "0.5.6-beta.1").is_err());
