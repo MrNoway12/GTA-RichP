@@ -404,7 +404,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
         }
     });
 }
-fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
+fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32) -> Result<String, String> {
     log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
     log_event(&format!("Selected update package {}.", release.tag));
@@ -441,8 +441,13 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, St
         return Err(error);
     }
     log_event("Extracted updater helper.");
-    Command::new(&helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
-        .spawn().map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
+    Command::new(&helper)
+        .arg(std::process::id().to_string())
+        .arg(application_pid.to_string())
+        .arg(&dir)
+        .arg(&archive)
+        .spawn()
+        .map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
     log_event(&format!("Updater helper launched for {}.", release.tag));
     Ok(format!("Installing {}. The application will restart automatically.", release.tag))
 }
@@ -630,9 +635,19 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         },
         "get_logs" => {
             app_dir().map(|dir| {
-                let contents = fs::read_to_string(dir.join("logs/backend.log")).unwrap_or_default();
-                let lines: Vec<&str> = contents.lines().rev().take(500).collect();
-                serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()})
+                let mut lines: Vec<String> = Vec::new();
+                for name in ["backend.log", "updater.log"] {
+                    if let Ok(contents) = fs::read_to_string(dir.join("logs").join(name)) {
+                        lines.extend(contents.lines().map(str::to_string));
+                    }
+                }
+                lines.sort_by_key(|line| {
+                    line.split(']').next()
+                        .and_then(|value| value.trim_start_matches('[').parse::<u64>().ok())
+                        .unwrap_or_default()
+                });
+                let start = lines.len().saturating_sub(500);
+                serde_json::json!({"lines":lines[start..].to_vec()})
             })
         },
         "set_language" => {
@@ -673,12 +688,23 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 })
             })
         }
-        "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
+        "install_update" => {
+            let application_pid = request.value.as_ref().and_then(|value| value.as_u64())
+                .and_then(|value| u32::try_from(value).ok())
+                .ok_or_else(|| "Application process ID is missing or invalid.".to_string());
+            application_pid.and_then(|pid| install_update(None, false, pid))
+                .map(|message| serde_json::json!({"message":message}))
+        },
         "install_version" => {
-            let tag=request.value.and_then(|v|v.as_str().map(str::to_string))
+            let value = request.value.unwrap_or(serde_json::Value::Null);
+            let tag = value.get("tag").and_then(|v| v.as_str()).map(str::to_string)
                 .ok_or_else(|| "Version tag is missing.".to_string());
-            tag.and_then(|value|install_update(Some(&value),true))
-                .map(|message|serde_json::json!({"message":message}))
+            let application_pid = value.get("application_pid").and_then(|v| v.as_u64())
+                .and_then(|v| u32::try_from(v).ok())
+                .ok_or_else(|| "Application process ID is missing or invalid.".to_string());
+            tag.and_then(|tag| application_pid.map(|pid| (tag, pid)))
+                .and_then(|(tag, pid)| install_update(Some(&tag), true, pid))
+                .map(|message| serde_json::json!({"message":message}))
         },
         "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
         _ => Err("Unknown backend command.".into()),
