@@ -172,8 +172,15 @@ pub fn is_prerelease(value: &str) -> bool {
 /// packages are intentionally hidden from the in-app version selector because
 /// they predate the current updater compatibility baseline.
 pub fn is_supported_release(value: &str) -> bool {
-    value.trim().trim_start_matches('v') == "0.5.3-hf1"
-        || is_newer(value, "v0.5.3-hf1")
+    if matches_channel(value, "alpha") {
+        // Alpha begins from the agreed v0.5.5 foundation; do not expose
+        // earlier experimental tags even if they are newer than Stable v0.5.3 HF1.
+        value.trim().trim_start_matches('v') == "0.5.5-alpha.1"
+            || is_newer(value, "v0.5.5-alpha.1")
+    } else {
+        value.trim().trim_start_matches('v') == "0.5.3-hf1"
+            || is_newer(value, "v0.5.3-hf1")
+    }
 }
 
 /// Returns whether a release tag belongs to the selected channel, independent
@@ -283,6 +290,9 @@ mod tests {
         assert!(is_supported_release("v0.5.3-hf1"));
         assert!(is_supported_release("v0.5.4"));
         assert!(is_supported_release("v0.6.0-beta.1"));
+        assert!(!is_supported_release("v0.5.4-alpha.1"));
+        assert!(is_supported_release("v0.5.5-alpha.1"));
+        assert!(is_supported_release("v0.5.6-alpha.1"));
         assert!(matches_channel("v0.5.3-hf1", "stable"));
         assert!(matches_channel("v0.5.3", "stable"));
         assert!(matches_channel("v0.5.0-beta.7", "beta"));
