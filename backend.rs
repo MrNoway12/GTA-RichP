@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod ota;
+mod game_detection;
 
 use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
@@ -302,13 +303,25 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
         let mut was_running = false;
         loop {
             sys.refresh_processes();
-            let running = sys.processes().values().any(|p|
-                cfg.process_names.iter().any(|n| p.name().eq_ignore_ascii_case(n)));
+            // VODKA itself is not proof that GTA VI is running. Keep legacy
+            // VODKA support through its in-game "Americas" window, while
+            // configured GTA VI process names provide direct native detection.
+            let native_process_running = sys.processes().values().any(|process| {
+                let name = process.name();
+                !game_detection::is_vodka_process_name(name)
+                    && cfg.process_names.iter().any(|configured| {
+                        !game_detection::is_vodka_process_name(configured)
+                            && name.eq_ignore_ascii_case(configured)
+                    })
+            });
+            let americas_window_running = game_detection::has_americas_game_window();
+            let running = native_process_running || americas_window_running;
             if running && !was_running {
                 started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
-                log_event("Game process detected.");
+                let source = if native_process_running { "native GTA VI process" } else { "Americas game window" };
+                log_event(&format!("Game detected through {source}."));
             } else if !running && was_running {
-                log_event("Game process no longer detected.");
+                log_event("Game no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
             let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
@@ -385,7 +398,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             } else {
                 if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC because the game is no longer detected."); }
                 started_at = None;
-                message = "Waiting for VODKA / GTA VI".to_string();
+                message = "Waiting for GTA VI".to_string();
             }
             if let Ok(mut current) = state.lock() {
                 if current.message != message { log_event(&message); }
@@ -404,7 +417,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
         }
     });
 }
-fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, String> {
+fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32) -> Result<String, String> {
     log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let release = match tag { Some(value) => ota::release_by_tag(value)?, None => { let channel = read_preferences().2; ota::latest_release(&channel)? } };
     log_event(&format!("Selected update package {}.", release.tag));
@@ -435,14 +448,33 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool) -> Result<String, St
     let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}-{attempt}", std::process::id()));
     fs::create_dir(&helper_dir).map_err(|e| format!("Cannot create a unique updater folder: {e}"))?;
     let helper = helper_dir.join("gta-rp-updater.exe");
-    if let Err(error) = ota::extract_updater(&archive, &helper) {
-        log_error(&format!("Could not extract updater helper: {error}"));
+    // Always launch the updater shipped with the currently running application.
+    // The target archive may contain an older helper (especially during a
+    // downgrade), with an incompatible command-line protocol.
+    let installed_helper = dir.join("gta-rp-updater.exe");
+    if !installed_helper.is_file() {
         let _ = fs::remove_dir_all(&helper_dir);
+        let error = format!(
+            "The updater helper is missing from this installation: {}. Download and install v0.5.3 HF1 manually from GitHub before using in-app updates.",
+            installed_helper.display()
+        );
+        log_error(&error);
         return Err(error);
     }
-    log_event("Extracted updater helper.");
-    Command::new(&helper).arg(std::process::id().to_string()).arg(&dir).arg(&archive)
-        .spawn().map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
+    if let Err(error) = fs::copy(&installed_helper, &helper) {
+        let _ = fs::remove_dir_all(&helper_dir);
+        let error = format!("Could not stage the current updater helper: {error}");
+        log_error(&error);
+        return Err(error);
+    }
+    log_event("Staged the updater helper from the current installation.");
+    Command::new(&helper)
+        .arg(std::process::id().to_string())
+        .arg(application_pid.to_string())
+        .arg(&dir)
+        .arg(&archive)
+        .spawn()
+        .map_err(|e| { log_error(&format!("Could not start updater helper: {e}")); format!("Could not start updater helper at {}: {e}", helper.display()) })?;
     log_event(&format!("Updater helper launched for {}.", release.tag));
     Ok(format!("Installing {}. The application will restart automatically.", release.tag))
 }
@@ -630,9 +662,19 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
         },
         "get_logs" => {
             app_dir().map(|dir| {
-                let contents = fs::read_to_string(dir.join("logs/backend.log")).unwrap_or_default();
-                let lines: Vec<&str> = contents.lines().rev().take(500).collect();
-                serde_json::json!({"lines":lines.into_iter().rev().collect::<Vec<_>>()})
+                let mut lines: Vec<String> = Vec::new();
+                for name in ["backend.log", "updater.log"] {
+                    if let Ok(contents) = fs::read_to_string(dir.join("logs").join(name)) {
+                        lines.extend(contents.lines().map(str::to_string));
+                    }
+                }
+                lines.sort_by_key(|line| {
+                    line.split(']').next()
+                        .and_then(|value| value.trim_start_matches('[').parse::<u64>().ok())
+                        .unwrap_or_default()
+                });
+                let start = lines.len().saturating_sub(500);
+                serde_json::json!({"lines":lines[start..].to_vec()})
             })
         },
         "set_language" => {
@@ -655,7 +697,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
             log_event(&format!("Checking GitHub release history for the {channel} channel."));
             ota::releases().map(|items| serde_json::json!({"releases":items.iter()
-                .filter(|r| ota::matches_channel(&r.tag, &channel))
+                .filter(|r| ota::is_supported_release(&r.tag) && ota::matches_channel(&r.tag, &channel))
                 .map(|r| serde_json::json!({
                     "tag":r.tag,"name":r.name,"published_at":r.published_at,
                     "prerelease":r.tag.contains("-beta") || r.tag.contains("-alpha") || r.tag.contains("-rc")
@@ -673,12 +715,23 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 })
             })
         }
-        "install_update" => install_update(None,false).map(|message| serde_json::json!({"message":message})),
+        "install_update" => {
+            let application_pid = request.value.as_ref().and_then(|value| value.as_u64())
+                .and_then(|value| u32::try_from(value).ok())
+                .ok_or_else(|| "Application process ID is missing or invalid.".to_string());
+            application_pid.and_then(|pid| install_update(None, false, pid))
+                .map(|message| serde_json::json!({"message":message}))
+        },
         "install_version" => {
-            let tag=request.value.and_then(|v|v.as_str().map(str::to_string))
+            let value = request.value.unwrap_or(serde_json::Value::Null);
+            let tag = value.get("tag").and_then(|v| v.as_str()).map(str::to_string)
                 .ok_or_else(|| "Version tag is missing.".to_string());
-            tag.and_then(|value|install_update(Some(&value),true))
-                .map(|message|serde_json::json!({"message":message}))
+            let application_pid = value.get("application_pid").and_then(|v| v.as_u64())
+                .and_then(|v| u32::try_from(v).ok())
+                .ok_or_else(|| "Application process ID is missing or invalid.".to_string());
+            tag.and_then(|tag| application_pid.map(|pid| (tag, pid)))
+                .and_then(|(tag, pid)| install_update(Some(&tag), true, pid))
+                .map(|message| serde_json::json!({"message":message}))
         },
         "shutdown" => { respond(&mut stream, Ok(serde_json::json!({"stopping":true}))); std::process::exit(0); }
         _ => Err("Unknown backend command.".into()),

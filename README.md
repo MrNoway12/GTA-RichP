@@ -2,11 +2,26 @@
 
 **A standalone Discord Rich Presence companion for GTA VI on Windows.**
 
-GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
+GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.3
+## Current version: v0.5.3 HF1
 
-**v0.5.3 is a Stable UI/UX refinement release** focused on clearer dropdown controls and more readable in-app Patch Notes.
+**v0.5.3 HF1 is a Stable maintenance hotfix** focused on GTA VI detection, updater reliability and establishing a supported minimum version for future updates.
+
+### Important: install v0.5.3 HF1 manually
+
+The in-app updater may not work reliably when updating from an older release to v0.5.3 HF1. For this one-time upgrade, exit GTA RichP completely (including from the system tray), download the v0.5.3 HF1 portable ZIP from the GitHub release, and extract it over the existing installation. Keep your existing `config` folder and settings. Do not rely on the in-app updater for this upgrade.
+
+HF1 includes an updater compatibility change intended to support future in-app updates. This change cannot be fully verified until the next Stable release, v0.5.4, is available and the update from HF1 to v0.5.4 has been tested. Until that test succeeds, future in-app update compatibility remains unverified.
+
+**Minimum supported version:** v0.5.3 HF1. Older Stable and Beta releases are no longer offered in the in-app version selector. Older GitHub releases remain available for historical reference.
+
+### What's new in v0.5.3 HF1
+
+- **Updater compatibility:** The updater helper is taken from the currently installed application, rather than the target package. This avoids launching an older helper with an incompatible command-line protocol during downgrades.
+- **Updater diagnostics:** Updater lifecycle and failure details are written to `logs/updater.log` and included in the in-app Logs view.
+- **GTA VI detection:** Supports direct game-process detection and the visible Americas game window. VODKA itself is not treated as proof that the game is running.
+- **Hotfix version handling:** Recognises the `hfN` suffix when comparing update versions.
 
 ### What's new in v0.5.3
 
@@ -69,7 +84,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 ## Features
 
 - Discord Rich Presence integration.
-- Automatic VODKA process detection.
+- Direct GTA VI process and game-window detection, with VODKA compatibility for existing installations.
 - Seven supported languages with saved preferences.
 - Custom GTA VI application and system tray icon.
 - Close to tray; left-click the tray icon to reopen and use the tray menu to exit.
@@ -87,7 +102,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.3 is the current Stable release; v0.5.2 refined the Custom Presence workspace, v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
+- **Stable:** main is the production release line. v0.5.3 HF1 is the current Stable release; v0.5.3 refined the Custom Presence workspace, v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
 - **Beta:** develop remains the active preview/development line for future features.
 - Stable and Beta releases use separate version tags and update-channel discovery. Beta prereleases remain clearly identified and are never published as the latest Stable release.
 - Beta and Release Candidate builds are preview releases and are documented separately from Stable production releases.
@@ -108,7 +123,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 
 ## Building on Windows
 
-The v0.5.3 application uses a Qt 6 frontend and a Rust backend/updater.
+The v0.5.3 HF1 application uses a Qt 6 frontend and a Rust backend/updater.
 
 Requirements:
 - Windows 10 or Windows 11.
@@ -156,6 +171,7 @@ Release history is separated by channel so Stable production releases and Beta/R
 | **v0.5.1** | **Stable maintenance release:** starts a fresh backend log session on each launch and automatically refreshes the Logs page while preserving scroll position. |
 | **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
 | **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
+| **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. Future in-app update compatibility remains unverified until the HF1-to-v0.5.4 update is tested. |
 
 ### Beta and Release Candidate builds
 
