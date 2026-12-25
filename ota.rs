@@ -147,6 +147,7 @@ pub fn is_newer(remote: &str, installed: &str) -> bool {
                 }
             },
             Some(s) if s.starts_with("hotfix") => Some((major, minor, patch, 4, s[6..].parse().ok()?, 0)),
+            Some(s) if s.starts_with("hf.") => Some((major, minor, patch, 4, s[3..].parse().ok()?, 0)),
             None => Some((major, minor, patch, 3, 0, 0)),
             _ => None,
         }
@@ -226,6 +227,8 @@ mod tests {
     fn compares_release_and_hotfix_versions() {
         assert!(is_newer("v0.4.0", "v0.3.5-hotfix1"));
         assert!(is_newer("v0.3.5-hotfix2", "v0.3.5-hotfix1"));
+        assert!(is_newer("v0.5.3-hf.1", "v0.5.3"));
+        assert!(is_newer("v0.5.3-hf.2", "v0.5.3-hf.1"));
         assert!(is_newer("v0.3.5-hotfix1", "v0.3.5"));
         assert!(!is_newer("v0.3.5-hotfix1", "v0.3.5-hotfix1"));
         assert!(!is_newer("not-a-version", "v0.3.5"));
