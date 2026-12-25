@@ -529,6 +529,47 @@ mod tests {
     }
 
     #[test]
+    fn failed_install_restores_only_files_already_touched_and_keeps_unprocessed_paths() {
+        let root = std::env::temp_dir().join(format!("gta-rp-updater-partial-rollback-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let install_dir = root.join("install");
+        fs::create_dir_all(install_dir.join("config")).unwrap();
+        fs::write(install_dir.join("config/settings.json"), r#"{"language":2,"update_channel":"stable"}"#).unwrap();
+        fs::write(install_dir.join("release-channel.txt"), "stable").unwrap();
+        fs::write(install_dir.join("release-version.txt"), "0.5.4").unwrap();
+        fs::write(install_dir.join("GTA-RichP.exe"), b"old-exe").unwrap();
+        fs::create_dir_all(install_dir.join("icon.ico")).unwrap();
+        fs::write(install_dir.join("icon.ico/keep.txt"), b"keep").unwrap();
+
+        let archive_path = root.join("update.zip");
+        let file = fs::File::create(&archive_path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let options = FileOptions::default();
+        for (name, bytes) in [
+            ("GTA-RichP-v0.5.5/GTA-RichP.exe", b"new-exe".as_slice()),
+            ("GTA-RichP-v0.5.5/icon.ico", b"new-icon".as_slice()),
+        ] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let error = super::install(&install_dir, &archive_path).unwrap_err();
+        assert!(error.contains("Cannot back up icon.ico"));
+        assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"old-exe");
+        assert_eq!(fs::read(install_dir.join("icon.ico/keep.txt")).unwrap(), b"keep");
+        assert_eq!(fs::read_to_string(install_dir.join("release-channel.txt")).unwrap(), "stable");
+        assert_eq!(fs::read_to_string(install_dir.join("release-version.txt")).unwrap(), "0.5.4");
+        let settings: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(install_dir.join("config/settings.json")).unwrap()
+        ).unwrap();
+        assert_eq!(settings["language"], 2);
+        assert_eq!(settings["update_channel"], "stable");
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn full_install_refuses_to_proceed_without_existing_settings() {
         let root = std::env::temp_dir().join(format!("gta-rp-updater-missing-settings-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
