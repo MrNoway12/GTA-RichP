@@ -1,5 +1,3 @@
-use std::ffi::OsStr;
-
 pub fn is_vodka_process_name(name: &str) -> bool {
     let name = name.trim();
     name.eq_ignore_ascii_case("vodka.exe")
