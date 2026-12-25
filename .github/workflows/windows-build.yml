@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - alpha
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause
@@ -13,6 +14,7 @@ on:
     branches:
       - main
       - develop
+      - alpha
       - release/**
       - feature/beta-6-custom-images
 
