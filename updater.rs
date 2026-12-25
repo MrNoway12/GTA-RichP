@@ -98,17 +98,20 @@ fn read_installed_channel(install_dir: &Path) -> Result<String, String> {
         if ["stable", "beta", "alpha"].contains(&channel) { return Ok(channel.to_string()); }
     }
     let version = read_installed_version(install_dir);
-    if version.contains("-alpha.") { return Ok("alpha".into()); }
-    if version.contains("-beta.") || version.contains("-rc.") { return Ok("beta".into()); }
-    // Stable hotfix tags are final Stable releases even when an older saved
-    // update preference still says Beta.
-    if version.contains("-hf") || version.contains("-hotfix") { return Ok("stable".into()); }
     let raw = fs::read_to_string(install_dir.join("config/settings.json")).unwrap_or_default();
     let settings: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
-    if settings.get("update_channel").and_then(|v| v.as_str()) == Some("beta") {
-        return Ok("beta".into());
-    }
-    Ok("stable".into())
+    let preference = settings.get("update_channel").and_then(|v| v.as_str());
+    Ok(legacy_channel_from_version(&version, preference))
+}
+
+fn legacy_channel_from_version(version: &str, saved_preference: Option<&str>) -> String {
+    if version.contains("-alpha.") { return "alpha".into(); }
+    if version.contains("-beta.") || version.contains("-rc.") { return "beta".into(); }
+    // Stable hotfix tags are final Stable releases even when an older saved
+    // update preference still says Beta.
+    if version.contains("-hf") || version.contains("-hotfix") { return "stable".into(); }
+    if saved_preference == Some("beta") { return "beta".into(); }
+    "stable".into()
 }
 
 fn read_installed_version(install_dir: &Path) -> String {
@@ -363,7 +366,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{alpha_version_key, safe_extract, validate_channel_transition};
+    use super::{alpha_version_key, legacy_channel_from_version, safe_extract, validate_channel_transition};
     use std::{fs, io::Write, path::Path};
     use zip::{write::FileOptions, ZipWriter};
 
@@ -380,6 +383,16 @@ mod tests {
         assert!(validate_channel_transition("alpha", "alpha", false, "invalid-version", "0.5.5-alpha.2").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.1hotfix1").is_ok());
         assert!(validate_channel_transition("beta", "stable", false, "0.5.4-beta.1", "0.5.4").is_ok());
+    }
+
+    #[test]
+    fn legacy_stable_hotfixes_override_a_saved_beta_preference() {
+        assert_eq!(legacy_channel_from_version("0.5.3-hf1", Some("beta")), "stable");
+        assert_eq!(legacy_channel_from_version("0.4.8-hotfix2", Some("beta")), "stable");
+        assert_eq!(legacy_channel_from_version("0.5.0-beta.3", Some("stable")), "beta");
+        assert_eq!(legacy_channel_from_version("0.5.0-rc.2", Some("stable")), "beta");
+        assert_eq!(legacy_channel_from_version("0.5.5-alpha.1", Some("stable")), "alpha");
+        assert_eq!(legacy_channel_from_version("0.5.0", Some("beta")), "beta");
     }
 
     #[test]
