@@ -34,6 +34,8 @@ jobs:
       - name: Run Rust tests
         run: cargo test --release
       - name: Build Rust backend and updater
+        env:
+          APP_RELEASE_CHANNEL: ${{ env.APP_RELEASE_CHANNEL }}
         run: cargo build --release --bin gta-rp-backend --bin gta-rp-updater
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
