@@ -343,7 +343,12 @@ class Window final : public QMainWindow {
         const bool connected = s.value("discord_connected").toBool();
         const bool enabled = s.value("presence_enabled").toBool();
         startedAt = s.value("started_at").toVariant().toLongLong();
-        if (heroState) { heroState->setText(text(running ? "Game detected" : "Waiting for game")); heroState->setStyleSheet(running ? "background:#183B63;color:#8CC5FF;border:1px solid #2D6092;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;" : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); }
+        if (heroState) {
+            heroState->setText(text(running ? "Game detected" : "Waiting for game"));
+            heroState->setStyleSheet(running
+                ? "background:#153B35;color:#62E0B8;border:1px solid #245C4D;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"
+                : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;");
+        }
         if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
         if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
@@ -403,11 +408,13 @@ class Window final : public QMainWindow {
         titles->addWidget(label(text("Your session status and Discord presence at a glance."),"font-size:13px;color:#8FA4AD;"));
         heading->addLayout(titles); heading->addStretch();
         auto *ready=new QLabel(text("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
-        auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,22,24,22);
-        auto *top=new QHBoxLayout; top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
-        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(132); heroState->setMinimumHeight(30); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
-        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:8px;"); callout->setAlignment(Qt::AlignCenter); hl->addWidget(callout);
-        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); hl->addWidget(heroHint); root->addWidget(hero);
+        auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,20,24,20); hl->setSpacing(0);
+        auto *top=new QHBoxLayout; top->setContentsMargins(0,0,0,0); top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
+        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(148); heroState->setMinimumHeight(32); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
+        hero->setMinimumHeight(76); root->addWidget(hero);
+        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:2px;"); callout->setAlignment(Qt::AlignCenter); root->addWidget(callout);
+        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); root->addWidget(heroHint);
+        root->addSpacing(6);
         auto *row=new QHBoxLayout; row->setSpacing(16);
         auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
         gl->addWidget(label(text("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
