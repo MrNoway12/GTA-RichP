@@ -269,6 +269,26 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     fs::copy(install_dir.join(&settings_relative), &settings_backup)
         .map_err(|e| format!("Cannot back up user settings: {e}"))?;
     manifest_files.push(settings_relative.clone());
+
+    // Always replace the installed metadata with the target package identity.
+    // Older releases may not contain marker files; without this step a
+    // downgrade could leave the newer package's channel/version markers behind.
+    let channel_relative = PathBuf::from("release-channel.txt");
+    let version_relative = PathBuf::from("release-version.txt");
+    for relative in [&channel_relative, &version_relative] {
+        if !manifest_files.iter().any(|entry| entry == relative) {
+            let current = install_dir.join(relative);
+            if current.is_file() {
+                let saved = backup.join("files").join(relative);
+                if let Some(parent) = saved.parent() {
+                    fs::create_dir_all(parent).map_err(|e| format!("Cannot create metadata backup folder: {e}"))?;
+                }
+                fs::copy(&current, &saved)
+                    .map_err(|e| format!("Cannot back up {}: {e}", relative.display()))?;
+            }
+            manifest_files.push(relative.clone());
+        }
+    }
     fs::write(backup.join("manifest.txt"), manifest_files.iter().map(|p|p.to_string_lossy()).collect::<Vec<_>>().join("\n"))
         .map_err(|e| format!("Cannot write update manifest: {e}"))?;
     for relative in &files {
@@ -289,6 +309,15 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     if let Err(error) = set_settings_channel(&install_dir.join(&settings_relative), &target_channel) {
         rollback(install_dir, &backup);
         return Err(error);
+    }
+    for (relative, value) in [
+        (&channel_relative, target_channel.as_str()),
+        (&version_relative, target_version.as_str()),
+    ] {
+        if let Err(error) = fs::write(install_dir.join(relative), value) {
+            rollback(install_dir, &backup);
+            return Err(format!("Cannot write installed release metadata {}: {error}", relative.display()));
+        }
     }
     // Back up and remove the old GUI executable only after new files are installed.
     if remove_legacy_exe {
@@ -442,6 +471,10 @@ mod tests {
 
         let user_settings = r#"{"language":3,"update_channel":"beta","custom_preference":"keep-me"}"#;
         fs::write(install_dir.join("config/settings.json"), user_settings).unwrap();
+        // Simulate a newer package being downgraded to a legacy archive that
+        // does not contain release metadata of its own.
+        fs::write(install_dir.join("release-channel.txt"), "beta").unwrap();
+        fs::write(install_dir.join("release-version.txt"), "0.5.4").unwrap();
         fs::write(install_dir.join("gta-rp-by-sam.exe"), b"old-exe").unwrap();
         fs::write(install_dir.join("icon.ico"), b"old-icon").unwrap();
 
@@ -466,6 +499,8 @@ mod tests {
         assert_eq!(updated_settings["language"], 3);
         assert_eq!(updated_settings["custom_preference"], "keep-me");
         assert_eq!(updated_settings["update_channel"], "stable");
+        assert_eq!(fs::read_to_string(install_dir.join("release-channel.txt")).unwrap(), "stable");
+        assert_eq!(fs::read_to_string(install_dir.join("release-version.txt")).unwrap(), "0.4.7");
         assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"new-exe");
         assert!(!install_dir.join("gta-rp-by-sam.exe").exists());
         assert_eq!(fs::read(install_dir.join("icon.ico")).unwrap(), b"new-icon");
