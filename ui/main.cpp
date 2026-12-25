@@ -909,7 +909,9 @@ public:
 #endif
         brandText->addWidget(label(shownVersion,"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
-#ifdef GTA_RP_BETA
+#ifdef GTA_RP_ALPHA
+        auto *alphaBadge=label("ALPHA","background:#B4233C;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(alphaBadge,0,Qt::AlignTop);
+#elif defined(GTA_RP_BETA)
         auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
 #else
         auto *stableBadge=label("STABLE","background:#176B45;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(stableBadge,0,Qt::AlignTop);
