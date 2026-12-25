@@ -23,6 +23,17 @@ The v0.5.3 HF1-to-v0.5.4 in-app update path has now been tested successfully. Fu
 - **Package channel metadata:** Release packages carry channel and version markers used to validate update transitions. Existing Stable and Beta update paths remain separate.
 - **Scope boundary:** v0.5.4 adds updater groundwork only; it does not add GTA VI telemetry or live game integration.
 
+### v0.5.5 — prepared final 0.5.x Stable update
+
+The v0.5.5 work closes the remaining release-channel and updater edge cases before the application becomes the foundation for experimental Alpha development.
+
+- **Correct installed-channel identity:** Stable, Beta and Alpha identity follows package metadata and release-version information rather than being inferred solely from a saved update preference.
+- **Stable hotfix compatibility:** Older Stable hotfixes such as v0.5.3-hf1 remain Stable even if an old saved setting says Beta.
+- **Downgrade preference alignment:** Installing or manually downgrading to a release updates the saved update-channel preference to match the installed package, while preserving language, profiles and other user settings.
+- **Rust service channel metadata:** The Windows build pipeline embeds the resolved release channel in the backend and updater, alongside the package channel marker.
+- **Regression coverage:** Added tests for package channel precedence, legacy hotfix classification, settings preservation and channel alignment.
+- **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. It does not include live GTA VI telemetry or a permanent game plugin.
+
 ### What's new in v0.5.3 HF1
 
 - **Updater compatibility:** The updater helper is taken from the currently installed application, rather than the target package. This avoids launching an older helper with an incompatible command-line protocol during downgrades.
@@ -123,7 +134,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 | Version | Focus | Planned work |
 |---|---|---|
 | **v0.5.4** | Game Session UI and Alpha updater foundation | Delivered: refined Game Session hierarchy, deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
-| **v0.5.5** | Alpha foundation and SDK evaluation | Prepare a separate experimental Alpha foundation for live game integration. Begin an Alpha/Beta testing phase around a Windows game telemetry SDK: evaluate integration feasibility, reliability and access to useful game-state data, and establish a lightweight communication path between an SDK-side component and GTA RichP. Stable remains separate and unaffected. |
+| **v0.5.5** | Final 0.5.x Stable update and Alpha foundation | Finish updater/channel reliability, correct Stable hotfix identity after downgrades, align saved channel settings with installed packages, expand regression coverage, complete small polish fixes, and evaluate the Windows telemetry/plugin SDK landscape. Define the future game-side communication architecture without implementing live telemetry. |
 | **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
 | **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
 | **v0.8** | Integration expansion | Expand supported telemetry and presence scenarios while improving compatibility, resilience and user-facing controls. |
