@@ -34,9 +34,13 @@ jobs:
       - name: Run Rust tests
         run: cargo test --release
       - name: Build Rust backend and updater
-        env:
-          APP_RELEASE_CHANNEL: ${{ env.APP_RELEASE_CHANNEL }}
-        run: cargo build --release --bin gta-rp-backend --bin gta-rp-updater
+        shell: pwsh
+        run: |
+          if (@("stable", "beta", "alpha") -notcontains $env:APP_RELEASE_CHANNEL) {
+            throw "APP_RELEASE_CHANNEL was not resolved before compiling the Rust services."
+          }
+          cargo build --release --bin gta-rp-backend --bin gta-rp-updater
+          if ($LASTEXITCODE -ne 0) { throw "Rust backend/updater build failed." }
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
