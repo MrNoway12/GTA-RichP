@@ -4,22 +4,22 @@
 
 GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.3 HF1
+## Current version: v0.5.4
 
-**v0.5.3 HF1 is a Stable maintenance hotfix** focused on GTA VI detection, updater reliability and establishing a supported minimum version for future updates.
+**v0.5.4 is the latest Stable release.** It refines the Game Session interface and introduces the initial isolated Alpha updater foundation.
 
 ### Important: install v0.5.3 HF1 manually
 
 The in-app updater may not work reliably when updating from an older release to v0.5.3 HF1. For this one-time upgrade, exit GTA RichP completely (including from the system tray), download the v0.5.3 HF1 portable ZIP from the GitHub release, and extract it over the existing installation. Keep your existing `config` folder and settings. Do not rely on the in-app updater for this upgrade.
 
-HF1 includes an updater compatibility change intended to support future in-app updates. This change cannot be fully verified until the next Stable release, v0.5.4, is available and the update from HF1 to v0.5.4 has been tested. Until that test succeeds, future in-app update compatibility remains unverified.
+The v0.5.3 HF1-to-v0.5.4 in-app update path has now been tested successfully. Future updates continue to use verified packages, channel metadata and the staged updater installation process.
 
 **Minimum supported version:** v0.5.3 HF1. Older Stable and Beta releases are no longer offered in the in-app version selector. Older GitHub releases remain available for historical reference.
 
-### What's planned for v0.5.4
+### What's new in v0.5.4
 
-- **Game Session UI:** Refines the session card, status hierarchy, spacing and centred guidance beneath the card.
-- **Alpha updater foundation:** Adds a deliberate Stable-to-Alpha opt-in. Alpha releases are discovered separately; once Alpha is installed, only newer Alpha builds are accepted. Alpha-to-Stable/Beta switches and Alpha downgrades are blocked by both the backend and updater helper.
+- **Game Session UI:** Refined the session card, status hierarchy, spacing and centred guidance beneath the card.
+- **Alpha updater foundation:** Added deliberate Stable-to-Alpha opt-in. Alpha releases are discovered separately; once Alpha is installed, only newer Alpha builds are accepted. Alpha-to-Stable/Beta switches and Alpha downgrades are blocked by both the backend and updater helper.
 - **Package channel metadata:** Release packages carry channel and version markers used to validate update transitions. Existing Stable and Beta update paths remain separate.
 - **Scope boundary:** v0.5.4 adds updater groundwork only; it does not add GTA VI telemetry or live game integration.
 
@@ -110,7 +110,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.3 HF1 is the latest published Stable release; v0.5.4 is the next Stable maintenance/UI release.
+- **Stable:** main is the production release line. v0.5.4 is the latest published Stable release.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
 - **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Alpha builds use Cargo versions such as `0.5.5-alpha.1` and GitHub tags such as `v0.5.5-alpha.1`, while the user-facing build name remains `Alpha.1`. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
@@ -122,7 +122,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.4** | Game Session UI and Alpha updater foundation | Refine the Game Session hierarchy and add deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
+| **v0.5.4** | Game Session UI and Alpha updater foundation | Delivered: refined Game Session hierarchy, deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
 | **v0.5.5** | Alpha foundation and SDK evaluation | Prepare a separate experimental Alpha foundation for live game integration. Begin an Alpha/Beta testing phase around a Windows game telemetry SDK: evaluate integration feasibility, reliability and access to useful game-state data, and establish a lightweight communication path between an SDK-side component and GTA RichP. Stable remains separate and unaffected. |
 | **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
 | **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
@@ -181,6 +181,7 @@ Release history is separated by channel so Stable production releases, Beta/Rele
 | **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
 | **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
 | **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. |
+| **v0.5.4** | **Stable UI and updater-foundation release:** refines the Game Session interface and adds a deliberately opted-in, isolated Alpha update channel with backend and updater-helper enforcement. |
 
 ### Beta and Release Candidate builds
 
