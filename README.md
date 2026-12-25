@@ -2,9 +2,9 @@
 
 **A standalone Discord Rich Presence companion for GTA VI on Windows.**
 
-GTA RichP detects the VODKA process and displays a GTA VI activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
+GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.3 HF1 HF1
+## Current version: v0.5.3 HF1
 
 **v0.5.3 HF1 is a Stable maintenance hotfix** focused on GTA VI detection, updater reliability and establishing a supported minimum version for future updates.
 
@@ -84,7 +84,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 ## Features
 
 - Discord Rich Presence integration.
-- Automatic VODKA process detection.
+- Direct GTA VI process and game-window detection, with VODKA compatibility for existing installations.
 - Seven supported languages with saved preferences.
 - Custom GTA VI application and system tray icon.
 - Close to tray; left-click the tray icon to reopen and use the tray menu to exit.
@@ -102,7 +102,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.3 HF1 is the current Stable release; v0.5.2 refined the Custom Presence workspace, v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
+- **Stable:** main is the production release line. v0.5.3 HF1 is the current Stable release; v0.5.3 refined the Custom Presence workspace, v0.5.1 improved log handling and v0.5.0 introduced the Custom Rich Presence feature set.
 - **Beta:** develop remains the active preview/development line for future features.
 - Stable and Beta releases use separate version tags and update-channel discovery. Beta prereleases remain clearly identified and are never published as the latest Stable release.
 - Beta and Release Candidate builds are preview releases and are documented separately from Stable production releases.
