@@ -148,6 +148,7 @@ fn read_preferences() -> (usize, bool, String) {
     let installed = installed_channel();
     let configured = value.get("update_channel").and_then(|x| x.as_str()).unwrap_or("");
     let channel = if installed == "alpha" { "alpha" }
+        else if configured == "alpha" && alpha_opt_in_enabled() { "alpha" }
         else if configured == "stable" || configured == "beta" { configured }
         else if installed == "beta" { "beta" } else { "stable" }.to_string();
     let startup = RegKey::predef(HKEY_CURRENT_USER)
