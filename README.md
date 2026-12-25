@@ -122,7 +122,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 
 | Version | Focus | Planned work |
 |---|---|---|
-| **v0.5.4** | Game Session UI refinement | Refine the Game Session area, improve its visual hierarchy and status presentation, and align the session guidance and controls into a clearer, more cohesive layout. |
+| **v0.5.4** | Game Session UI and Alpha updater foundation | Refine the Game Session hierarchy and add deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
 | **v0.5.5** | Alpha foundation and SDK evaluation | Prepare a separate experimental Alpha foundation for live game integration. Begin an Alpha/Beta testing phase around a Windows game telemetry SDK: evaluate integration feasibility, reliability and access to useful game-state data, and establish a lightweight communication path between an SDK-side component and GTA RichP. Stable remains separate and unaffected. |
 | **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
 | **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
@@ -181,7 +181,6 @@ Release history is separated by channel so Stable production releases and Beta/R
 | **v0.5.2** | **Stable UI/UX refinement release:** redesigns the Custom Presence workspace, displays actual Discord application images in Live Preview, and cleans up preview typography. |
 | **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
 | **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. |
-| **v0.5.4** | **Stable UI/updater foundation:** refines the Game Session interface and adds deliberate Stable-to-Alpha opt-in with backend- and updater-enforced Alpha channel isolation. |
 
 ### Beta and Release Candidate builds
 
