@@ -114,7 +114,6 @@ jobs:
           $settingsPath = "$package/config/settings.json"
           $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
           $settings.update_channel = $env:APP_RELEASE_CHANNEL
-          if ($env:APP_RELEASE_CHANNEL -eq "alpha") { $settings.alpha_opt_in = $true }
           $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
           Set-Content -Path "$package/release-channel.txt" -Value $env:APP_RELEASE_CHANNEL -NoNewline
           Set-Content -Path "$package/release-version.txt" -Value $version -NoNewline
