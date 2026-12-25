@@ -4,23 +4,44 @@ use std::{env, fs, path::{Component, Path, PathBuf}, process::Command};
 use zip::ZipArchive;
 
 #[cfg(windows)]
-fn wait_for_process(pid: u32) -> Result<(), String> {
+fn wait_for_processes(processes: &[(u32, &'static str)]) -> Result<(), String> {
     use winapi::um::{handleapi::CloseHandle, processthreadsapi::OpenProcess, synchapi::WaitForSingleObject};
     use winapi::um::winnt::SYNCHRONIZE;
-    unsafe {
-        let handle = OpenProcess(SYNCHRONIZE, 0, pid);
-        if handle.is_null() {
-            let error = winapi::um::errhandlingapi::GetLastError();
-            if error == 87 { return Ok(()); }
-            return Err(format!("Cannot wait for GTA RP to close (Windows error {error})."));
+    for (pid, label) in processes {
+        if *pid == 0 { continue; }
+        unsafe {
+            let handle = OpenProcess(SYNCHRONIZE, 0, *pid);
+            if handle.is_null() {
+                let error = winapi::um::errhandlingapi::GetLastError();
+                // ERROR_INVALID_PARAMETER means the process has already exited.
+                if error == 87 { continue; }
+                return Err(format!("Cannot wait for {label} process {pid} to close (Windows error {error})."));
+            }
+            let result = WaitForSingleObject(handle, 30_000);
+            CloseHandle(handle);
+            if result == 0 { continue; }
+            if result == 258 {
+                return Err(format!("Timed out waiting for {label} process {pid} to close."));
+            }
+            return Err(format!("Could not confirm that {label} process {pid} closed (Windows wait result {result})."));
         }
-        let result = WaitForSingleObject(handle, 30_000);
-        CloseHandle(handle);
-        if result == 0 { Ok(()) } else { Err("Timed out waiting for GTA RP to close.".into()) }
     }
+    Ok(())
 }
 #[cfg(not(windows))]
-fn wait_for_process(_: u32) -> Result<(), String> { Ok(()) }
+fn wait_for_processes(_: &[(u32, &'static str)]) -> Result<(), String> { Ok(()) }
+
+fn log_event(install_dir: &Path, level: &str, message: &str) {
+    use std::io::Write;
+    let path = install_dir.join("logs").join("updater.log");
+    if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+    if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+        let timestamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+        let _ = writeln!(file, "[{timestamp}] [{level}] {message}");
+        let _ = file.flush();
+    }
+}
 
 fn safe_relative(name: &str) -> Result<PathBuf, String> {
     let normalized = name.replace('\\', "/");
@@ -133,18 +154,44 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().collect();
-    if args.len() != 4 { return Err("Usage: gta-rp-updater.exe <parent-pid> <install-folder> <update-zip>".into()); }
-    let pid=args[1].parse::<u32>().map_err(|_|"Invalid parent process ID.")?;
-    let install_dir=PathBuf::from(&args[2]);let archive=PathBuf::from(&args[3]);
-    if !install_dir.is_dir()||!archive.is_file(){return Err("Install folder or update archive was not found.".into());}
-    wait_for_process(pid)?;
-    let backup=install(&install_dir,&archive)?;
-    let app=install_dir.join("GTA-RichP.exe");
-    if let Err(error)=Command::new(app).current_dir(&install_dir).spawn(){
-        rollback(&install_dir,&backup);
-        return Err(format!("Could not restart GTA RP; previous files were restored: {error}"));
+    if args.len() != 5 {
+        return Err("Usage: gta-rp-updater.exe <backend-pid> <application-pid> <install-folder> <update-zip>".into());
     }
-    let _=fs::remove_dir_all(&backup);let _=fs::remove_file(&archive);Ok(())
+    let backend_pid = args[1].parse::<u32>().map_err(|_| "Invalid backend process ID.")?;
+    let application_pid = args[2].parse::<u32>().map_err(|_| "Invalid application process ID.")?;
+    let install_dir = PathBuf::from(&args[3]);
+    let archive = PathBuf::from(&args[4]);
+    if !install_dir.is_dir() || !archive.is_file() {
+        return Err("Install folder or update archive was not found.".into());
+    }
+
+    let log_path = install_dir.join("logs").join("updater.log");
+    if let Some(parent) = log_path.parent() { fs::create_dir_all(parent).map_err(|e| format!("Cannot create updater log folder: {e}"))?; }
+    fs::write(&log_path, "").map_err(|e| format!("Cannot initialise updater log: {e}"))?;
+    log_event(&install_dir, "INFO", "Updater helper started.");
+    log_event(&install_dir, "INFO", &format!("Waiting for application process {application_pid} and backend process {backend_pid} to exit."));
+    wait_for_processes(&[(application_pid, "GTA RichP application"), (backend_pid, "GTA RichP backend")])?;
+    log_event(&install_dir, "INFO", "Application and backend processes have exited.");
+
+    log_event(&install_dir, "INFO", "Preparing update package and backup.");
+    let backup = install(&install_dir, &archive).map_err(|error| {
+        log_event(&install_dir, "ERROR", &format!("Installation failed: {error}"));
+        error
+    })?;
+    log_event(&install_dir, "INFO", "Update files installed successfully.");
+
+    let app = install_dir.join("GTA-RichP.exe");
+    if let Err(error) = Command::new(app).current_dir(&install_dir).spawn() {
+        rollback(&install_dir, &backup);
+        let message = format!("Could not restart GTA RP; previous files were restored: {error}");
+        log_event(&install_dir, "ERROR", &message);
+        return Err(message);
+    }
+    log_event(&install_dir, "INFO", "GTA RichP restarted successfully.");
+    let _ = fs::remove_dir_all(&backup);
+    let _ = fs::remove_file(&archive);
+    log_event(&install_dir, "INFO", "Update completed; temporary files cleaned up.");
+    Ok(())
 }
 #[cfg(windows)]
 fn show_error(message:&str){
@@ -156,7 +203,16 @@ fn show_error(message:&str){
 }
 #[cfg(not(windows))]
 fn show_error(message:&str){eprintln!("GTA RP updater: {message}");}
-fn main(){if let Err(error)=run(){show_error(&error);}}
+fn main() {
+    if let Err(error) = run() {
+        let args: Vec<String> = env::args().collect();
+        if args.len() == 5 {
+            let install_dir = PathBuf::from(&args[3]);
+            log_event(&install_dir, "ERROR", &error);
+        }
+        show_error(&error);
+    }
+}
 
 #[cfg(test)]
 mod tests {
