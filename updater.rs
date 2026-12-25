@@ -124,7 +124,7 @@ fn read_archive_metadata(archive_path: &Path) -> Result<(String, String), String
     let mut inferred_version = None;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|e| format!("Cannot read ZIP entry: {e}"))?;
-        let name = entry.name().replace('\\\\', "/");
+        let name = entry.name().replace('\\', "/");
         if let Some(root) = name.split('/').next() {
             if let Some(value) = root.strip_prefix("GTA-RichP-v") {
                 if !value.is_empty() { inferred_version = Some(value.to_string()); }
