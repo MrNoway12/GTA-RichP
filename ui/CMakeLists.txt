@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(GtaRichP VERSION 0.5.0 LANGUAGES CXX)
+project(GtaRichP VERSION 0.5.5 LANGUAGES CXX)
 # Keep the in-app version label synchronized with Cargo.toml for every release.
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../Cargo.toml" CARGO_VERSION_LINE REGEX "^version = ")
 string(REGEX REPLACE "^version = \"([^\"]+)\"$" "\\1" APP_VERSION_STRING "${CARGO_VERSION_LINE}")
