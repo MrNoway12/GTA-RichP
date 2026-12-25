@@ -448,12 +448,26 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32
     let helper_dir = std::env::temp_dir().join(format!("gta-rp-updater-{}-{attempt}", std::process::id()));
     fs::create_dir(&helper_dir).map_err(|e| format!("Cannot create a unique updater folder: {e}"))?;
     let helper = helper_dir.join("gta-rp-updater.exe");
-    if let Err(error) = ota::extract_updater(&archive, &helper) {
-        log_error(&format!("Could not extract updater helper: {error}"));
+    // Always launch the updater shipped with the currently running application.
+    // The target archive may contain an older helper (especially during a
+    // downgrade), with an incompatible command-line protocol.
+    let installed_helper = dir.join("gta-rp-updater.exe");
+    if !installed_helper.is_file() {
         let _ = fs::remove_dir_all(&helper_dir);
+        let error = format!(
+            "The updater helper is missing from this installation: {}. Download and install v0.5.3 HF1 manually from GitHub before using in-app updates.",
+            installed_helper.display()
+        );
+        log_error(&error);
         return Err(error);
     }
-    log_event("Extracted updater helper.");
+    if let Err(error) = fs::copy(&installed_helper, &helper) {
+        let _ = fs::remove_dir_all(&helper_dir);
+        let error = format!("Could not stage the current updater helper: {error}");
+        log_error(&error);
+        return Err(error);
+    }
+    log_event("Staged the updater helper from the current installation.");
     Command::new(&helper)
         .arg(std::process::id().to_string())
         .arg(application_pid.to_string())
