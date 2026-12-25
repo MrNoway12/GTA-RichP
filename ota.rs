@@ -184,7 +184,7 @@ pub fn matches_channel(value: &str, channel: &str) -> bool {
     match channel {
         "alpha" => suffix.is_some_and(|s| s.starts_with("alpha.")),
         "beta" => suffix.is_some_and(|s| s.starts_with("beta.") || s.starts_with("rc.")),
-        "stable" => suffix.is_none(),
+        "stable" => suffix.is_none() || suffix.is_some_and(|s| s.starts_with("hf") || s.starts_with("hotfix")),
         _ => false,
     }
 }
@@ -305,6 +305,7 @@ mod tests {
     fn validates_release_channel_membership() {
         assert!(matches_channel("v0.4.6", "stable"));
         assert!(matches_channel("v0.4.6-hotfix1", "stable"));
+        assert!(matches_channel("v0.5.3-hf1", "stable"));
         assert!(matches_channel("v0.5.0-beta.1", "beta"));
         assert!(matches_channel("v0.5.0-alpha.1", "alpha"));
         assert!(!matches_channel("v0.5.0-alpha.1", "beta"));
