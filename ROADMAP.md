@@ -34,8 +34,9 @@ This roadmap describes the intended direction of the project. Stable, Beta and A
 
 #### Alpha preparation
 - Freeze v0.5.5 as the intended Alpha foundation.
-- Evaluate the Windows game telemetry/plugin SDK landscape and identify technically accessible game-state information.
-- Define the boundaries of a future lightweight communication bridge between a game-side component and the Windows companion app.
+- Initial SDK research and comparison is documented in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md). The VODKA-compatible modsdk is the first proof-of-concept candidate; Menyoo DX12 and the standalone GTA 6 Mod SDK remain alternatives/references.
+- Verify the candidate against the user's actual game build and installed VODKA version before committing to a dependency.
+- Define and validate the future lightweight communication bridge between a game-side component and the Windows companion app.
 - Document failure handling, compatibility and isolation requirements before implementing a game-side component.
 - Keep the work at research and architecture level: no live GTA VI telemetry or permanent game plugin is introduced in v0.5.5.
 
