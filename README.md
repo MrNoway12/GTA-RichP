@@ -198,6 +198,16 @@ These are preview and development builds from the `develop` branch. They are lis
 | v0.5.0-beta.7 | Added Reset to Defaults, input validation, and reliable pause/resume behaviour that clears Discord activity while paused. |
 | v0.5.0-rc.1 | Rebranded the application to GTA RichP, consolidated v0.5.0 Patch Notes, and hardened updater/version handling. |
 | v0.5.0-rc.2 | Added the Custom Presence master toggle, fixed Restore Defaults image handling, validated image combinations and completed the executable rename. |
+
+### Alpha releases
+
+Alpha is a separate experimental channel entered deliberately from a Stable installation. No public Alpha builds have been published yet.
+
+- User-facing sequence: `Alpha.1`, `Alpha.2`, `Alpha.3`, and so on.
+- Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
+- Alpha hotfixes use labels such as `Alpha.1hf1` and version suffixes such as `0.5.5-alpha.1hotfix1`.
+- Alpha builds are pre-releases for external/community testing. Once installed, the updater accepts only newer Alpha builds and blocks channel changes and downgrades.
+
 ## Credits
 
 **Created by [@MrNoway12](https://github.com/MrNoway12)**
