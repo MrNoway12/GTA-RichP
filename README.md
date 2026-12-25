@@ -21,7 +21,7 @@ HF1 includes an updater compatibility change intended to support future in-app u
 - **Updater compatibility:** The updater helper is taken from the currently installed application, rather than the target package. This avoids launching an older helper with an incompatible command-line protocol during downgrades.
 - **Updater diagnostics:** Updater lifecycle and failure details are written to `logs/updater.log` and included in the in-app Logs view.
 - **GTA VI detection:** Supports direct game-process detection and the visible Americas game window. VODKA itself is not treated as proof that the game is running.
-- **Hotfix version handling:** Recognises the `hf.N` suffix when comparing update versions.
+- **Hotfix version handling:** Recognises the `hfN` suffix when comparing update versions.
 
 ### What's new in v0.5.3
 
