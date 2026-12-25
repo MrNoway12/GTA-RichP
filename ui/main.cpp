@@ -117,7 +117,7 @@ QString translated(int language, const QString &source) {
         {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
         {"Profile loaded. Apply to Discord to publish these changes.",{"Profile loaded. Apply to Discord to publish these changes.","Profil chargé. Appliquez-le à Discord pour publier ces modifications.","Perfil cargado. Aplica los cambios a Discord para publicarlos.","Profil geladen. Wende die Änderungen auf Discord an, um sie zu veröffentlichen.","Профиль загружен. Примените изменения в Discord, чтобы опубликовать их.","配置文件已加载。应用到 Discord 以发布这些更改。","プロファイルを読み込みました。Discordに適用して変更を反映してください。"}},
         {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
-        {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}},
+        {"Recent application, background-service and updater diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Aktuelle Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断。"}},
         {"Profile name",{"Profile name","Nom du profil","Nombre del perfil","Profilname","Название профиля","配置文件名称","プロファイル名"}},
         {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
         {"The selected profile could not be found.",{"The selected profile could not be found.","Le profil sélectionné est introuvable.","No se encontró el perfil seleccionado.","Das ausgewählte Profil wurde nicht gefunden.","Выбранный профиль не найден.","找不到所选配置文件。","選択したプロファイルが見つかりません。"}},
@@ -730,7 +730,7 @@ class Window final : public QMainWindow {
             const QString tag=versionTags->value(choice);
             if(tag.isEmpty()) return;
             if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+"? "+text("This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
-            const auto installed=request("install_version",tag);
+            const auto installed=request("install_version", QJsonObject{{"tag", tag}, {"application_pid", QCoreApplication::applicationPid()}});
             if(installed.value("ok").toBool()){
                 QMessageBox::information(this,text("Version installer"),installed.value("data").toObject().value("message").toString());
                 exiting=true; request("shutdown"); qApp->quit();
@@ -742,7 +742,7 @@ class Window final : public QMainWindow {
             auto d=r.value("data").toObject();
             if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest version.");return;}
             if(QMessageBox::question(this,"Update available","Version "+d.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
-                auto installed=request("install_update");
+                auto installed=request("install_update", QCoreApplication::applicationPid());
                 if(installed.value("ok").toBool()){QMessageBox::information(this,"GTA RichP",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
                 else QMessageBox::critical(this,"Update failed",installed.value("error").toString());
             }
