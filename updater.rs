@@ -337,6 +337,7 @@ mod tests {
         assert!(validate_channel_transition("alpha", "beta", true, "0.5.5-alpha.1", "0.5.6-beta.1").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.2").is_ok());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.2", "0.5.5-alpha.1").is_err());
+        assert!(validate_channel_transition("alpha", "alpha", false, "invalid-version", "0.5.5-alpha.2").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.1hotfix1").is_ok());
         assert!(validate_channel_transition("beta", "stable", false, "0.5.4-beta.1", "0.5.4").is_ok());
     }
