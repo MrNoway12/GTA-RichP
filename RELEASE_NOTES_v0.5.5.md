@@ -17,6 +17,7 @@
 ## Alpha foundation
 
 - v0.5.5 is the final 0.5.x Stable foundation planned before the experimental Alpha programme.
+- Added preliminary SDK research in docs/ALPHA_TELEMETRY_RESEARCH.md. The VODKA-compatible modsdk is the first proof-of-concept candidate, subject to verification against the local game build and VODKA version.
 - This release contains preparation and channel-reliability work only. It does not include live GTA VI telemetry or a permanent game plugin.
 
 ## Compatibility
