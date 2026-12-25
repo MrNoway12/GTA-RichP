@@ -76,6 +76,11 @@ QString translated(int language, const QString &source) {
         {"Choose the language used throughout the app.",{"Choose the language used throughout the app.","Choisissez la langue de l’application.","Elige el idioma de la aplicación.","Wählen Sie die Sprache der Anwendung.","Выберите язык приложения.","选择应用程序语言。","アプリの表示言語を選択します。"}},
         {"Start with Windows",{"Start with Windows","Démarrer avec Windows","Iniciar con Windows","Mit Windows starten","Запускать с Windows","随 Windows 启动","Windows起動時に実行"}},
         {"Check for updates",{"Check for updates","Rechercher des mises à jour","Buscar actualizaciones","Nach Updates suchen","Проверить обновления","检查更新","更新を確認"}},
+        {"Join Alpha",{"Join Alpha","Rejoindre Alpha","Unirse a Alpha","Alpha beitreten","Присоединиться к Alpha","加入 Alpha","Alpha に参加"}},
+        {"Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha.",{"Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha.","Alpha est expérimental. La participation est facultative ; une fois installé, les mises à jour restent sur Alpha.","Alpha es experimental. Unirse es opcional; una vez instalado, las actualizaciones permanecen en Alpha.","Alpha ist experimentell. Die Teilnahme ist optional; nach der Installation bleiben Updates auf Alpha.","Alpha — экспериментальная версия. Участие необязательно; после установки обновления остаются в Alpha.","Alpha 为实验版本。加入是可选的；安装后只能接收 Alpha 更新。","Alphaは実験版です。参加は任意ですが、インストール後はAlphaの更新のみ受け取れます。"}},
+        {"Alpha selected. Check for updates to install the experimental build.",{"Alpha selected. Check for updates to install the experimental build.","Alpha sélectionné. Recherchez des mises à jour pour installer la version expérimentale.","Alpha seleccionado. Busca actualizaciones para instalar la versión experimental.","Alpha ausgewählt. Suche nach Updates, um den experimentellen Build zu installieren.","Выбрана Alpha. Проверьте обновления, чтобы установить экспериментальную сборку.","已选择 Alpha。检查更新以安装实验版本。","Alphaを選択しました。更新を確認して実験版をインストールしてください。"}},
+        {"Alpha channel locked. This installation can only receive newer Alpha builds.",{"Alpha channel locked. This installation can only receive newer Alpha builds.","Canal Alpha verrouillé. Cette installation ne peut recevoir que les nouvelles versions Alpha.","Canal Alpha bloqueado. Esta instalación solo puede recibir versiones Alpha más recientes.","Alpha-Kanal gesperrt. Diese Installation kann nur neuere Alpha-Versionen erhalten.","Канал Alpha заблокирован. Эта установка может получать только более новые сборки Alpha.","Alpha 通道已锁定。此安装只能接收更新的 Alpha 版本。","Alphaチャンネルはロックされています。このインストールでは新しいAlphaビルドのみ受信できます。"}},
+        {"Alpha opt-in",{"Alpha opt-in","Inscription à Alpha","Activar Alpha","Alpha beitreten","Подключение Alpha","选择加入 Alpha","Alphaへの参加"}},
         {"Check what Discord displays while VODKA is running.",{"Control what Discord displays while VODKA is running.","Contrôlez ce que Discord affiche lorsque VODKA fonctionne.","Controla lo que muestra Discord mientras VODKA está en ejecución.","Steuere die Discord-Anzeige, während VODKA läuft.","Управляйте отображением Discord во время работы VODKA.","控制 VODKA 运行时 Discord 显示的内容。","VODKA実行中にDiscordに表示する内容を管理します。"}},
         {"What's new",{"What's new","Nouveautés","Novedades","Neuigkeiten","Что нового","更新内容","更新内容"}},
         {"APP READY",{"APP READY","APPLICATION PRÊTE","APLICACIÓN LISTA","APP BEREIT","ПРИЛОЖЕНИЕ ГОТОВО","应用已就绪","アプリ準備完了"}},
@@ -697,10 +702,34 @@ class Window final : public QMainWindow {
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
-        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
+        auto *alphaRow=new QHBoxLayout;
+        auto *alphaDescription=label(text("Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha."),"font-size:11px;color:#8298A1;");
+        alphaDescription->setWordWrap(true); alphaRow->addWidget(alphaDescription,1);
+        auto *alphaButton=action(text("Join Alpha"),true); alphaRow->addWidget(alphaButton); cl->addLayout(alphaRow);
+        auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
+        const auto channelState=request("get_state").value("data").toObject();
+        const QString installedChannel=channelState.value("installed_channel").toString("stable");
+        const QString selectedChannel=channelState.value("update_channel").toString("stable");
+        alphaButton->setVisible(installedChannel=="stable");
+        alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
+        channelCombo->setEnabled(installedChannel!="alpha");
+        if(installedChannel=="alpha") alphaStatus->setText(text("Alpha channel locked. This installation can only receive newer Alpha builds."));
+        else if(selectedChannel=="alpha") alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
+        connect(alphaButton,&QPushButton::clicked,this,[this,alphaButton,alphaStatus]{
+            if(QMessageBox::question(this,text("Alpha opt-in"),text("Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?"))!=QMessageBox::Yes)return;
+            const auto response=request("opt_in_alpha");
+            if(!response.value("ok").toBool()){QMessageBox::warning(this,text("Alpha opt-in"),response.value("error").toString());return;}
+            alphaButton->setEnabled(false);
+            alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
+        });
+        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,alphaStatus,alphaButton](int index){
             auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
             if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
-            else QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+            else {
+                alphaButton->setEnabled(true);
+                alphaStatus->setText(text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+                QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+            }
         });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
@@ -847,7 +876,9 @@ protected:
 public:
     Window() {
         setWindowIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")));
-#ifdef GTA_RP_BETA
+#ifdef GTA_RP_ALPHA
+        setWindowTitle("GTA RichP [ALPHA]");
+#elif defined(GTA_RP_BETA)
         setWindowTitle("GTA RichP [BETA]");
 #else
         setWindowTitle("GTA RichP");
@@ -863,7 +894,13 @@ public:
         auto *brandText=new QVBoxLayout;brandText->setSpacing(0);
         brandText->addWidget(label("GTA","font-size:15px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
         brandText->addWidget(label("RichP","font-size:15px;font-weight:800;color:#42E0CE;letter-spacing:1px;"));
-        brandText->addWidget(label(QString("v%1").arg(QString::fromLatin1(GTA_RP_VERSION)),"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
+        QString shownVersion=QString::fromLatin1(GTA_RP_VERSION);
+#ifdef GTA_RP_ALPHA
+        shownVersion="Alpha."+shownVersion.section("-alpha.",1).replace("hotfix","hf");
+#else
+        shownVersion="v"+shownVersion;
+#endif
+        brandText->addWidget(label(shownVersion,"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
 #ifdef GTA_RP_BETA
         auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
