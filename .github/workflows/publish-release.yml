@@ -20,12 +20,12 @@ jobs:
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           $tag = "${{ github.ref_name }}"
           if ($tag -ne "v$version") { throw "Tag $tag does not match Cargo.toml version $version." }
-          if ($version -match '-alpha\\.') {
+          if ($version -match '-alpha\.') {
             $channel = "alpha"
-            $alphaLabel = $version -replace '^.*-alpha\\.', '' -replace 'hotfix', 'hf'
+            $alphaLabel = $version -replace '^.*-alpha\.', '' -replace 'hotfix', 'hf'
             $releaseName = "GTA RichP Alpha.$alphaLabel"
           }
-          elseif ($version -match '-beta\\.|-rc\\.') { $channel = "beta"; $releaseName = "GTA RichP v$version" }
+          elseif ($version -match '-beta\.|-rc\.') { $channel = "beta"; $releaseName = "GTA RichP v$version" }
           else { $channel = "stable"; $releaseName = "GTA RichP v$version" }
           Write-Host "Resolved tagged release channel: $channel"
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
