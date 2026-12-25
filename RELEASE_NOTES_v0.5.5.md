@@ -13,6 +13,7 @@
 - The updater always refreshes release-channel and release-version markers from the target package, including when downgrading to older archives that predate those markers. This prevents newer package metadata from being left behind after a downgrade.
 - Language, profiles and other user settings remain preserved.
 - The saved settings and release metadata files are included in updater rollback protection so a failed update restores the previous settings and package identity together with the previous application files.
+- The rollback manifest now tracks files as they are safely backed up, so a mid-install failure restores files already touched without deleting files that had not yet been processed.
 - Added regression coverage for channel precedence, legacy Stable hotfix classification and settings preservation.
 
 ## Alpha foundation
