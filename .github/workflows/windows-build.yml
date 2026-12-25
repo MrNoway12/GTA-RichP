@@ -27,8 +27,8 @@ jobs:
         run: |
           $isBetaBranch = ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/develop") -or ($env:GITHUB_EVENT_NAME -eq "pull_request" -and $env:GITHUB_BASE_REF -eq "develop") -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
-          if ($version -match '-alpha\\.') { $channel = "alpha" }
-          elseif ($isBetaBranch -or $version -match '-beta\\.|-rc\\.') { $channel = "beta" }
+          if ($version -match '-alpha\.') { $channel = "alpha" }
+          elseif ($isBetaBranch -or $version -match '-beta\.|-rc\.') { $channel = "beta" }
           else { $channel = "stable" }
           Write-Host "Resolved release channel: $channel"
           "APP_RELEASE_CHANNEL=$channel" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -59,9 +59,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
           $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
           $cacheEntry = [regex]::Match($cache, "(?m)^APP_BETA_BUILD:BOOL=(ON|OFF)\r?$").Value.Trim();
-          Write-Host "CMake cache channel entry: $cacheEntry"
-          if ($cacheEntry -ne "APP_BETA_BUILD:BOOL=$beta") {
-            throw "CMake cache does not match the expected $beta application channel."
+          $alphaEntry = [regex]::Match($cache, "(?m)^APP_ALPHA_BUILD:BOOL=(ON|OFF)\r?$").Value.Trim();
+          Write-Host "CMake cache channel entries: $cacheEntry; $alphaEntry"
+          if ($cacheEntry -ne "APP_BETA_BUILD:BOOL=$beta" -or $alphaEntry -ne "APP_ALPHA_BUILD:BOOL=$alpha") {
+            throw "CMake cache does not match the expected $channel application channel."
           }
       - name: Build Qt application
         shell: pwsh
