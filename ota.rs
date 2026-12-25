@@ -167,11 +167,12 @@ pub fn is_prerelease(value: &str) -> bool {
 }
 
 /// Returns whether a release tag belongs to the selected update channel.
-/// The in-app updater was introduced in v0.4.5; older packages cannot
-/// reliably update themselves and must not be offered as install targets.
+/// v0.5.3 HF1 is the minimum supported release. Older Stable and Beta
+/// packages are intentionally hidden from the in-app version selector because
+/// they predate the current updater compatibility baseline.
 pub fn is_supported_release(value: &str) -> bool {
-    value.trim().trim_start_matches('v') == "0.4.5"
-        || is_newer(value, "v0.4.5")
+    value.trim().trim_start_matches('v') == "0.5.3-hf.1"
+        || is_newer(value, "v0.5.3-hf.1")
 }
 
 /// Returns whether a supported release tag belongs to the selected channel.
@@ -267,15 +268,16 @@ mod tests {
     #[test]
     fn excludes_releases_older_than_updater_introduction() {
         assert!(!is_supported_release("v0.4.4"));
-        assert!(!is_supported_release("v0.4.3-hotfix1"));
-        assert!(!is_supported_release("v0.4.5-beta.1"));
-        assert!(is_supported_release("v0.4.5"));
-        assert!(is_supported_release("v0.4.5-hotfix1"));
-        assert!(is_supported_release("v0.4.6"));
-        assert!(is_supported_release("v0.5.0-beta.1"));
-        assert!(matches_channel("v0.4.5", "stable"));
-        assert!(!matches_channel("v0.4.4", "stable"));
-        assert!(!matches_channel("v0.4.4", "beta"));
+        assert!(!is_supported_release("v0.4.5"));
+        assert!(!is_supported_release("v0.5.0-beta.7"));
+        assert!(!is_supported_release("v0.5.0-rc.2"));
+        assert!(!is_supported_release("v0.5.3"));
+        assert!(is_supported_release("v0.5.3-hf.1"));
+        assert!(is_supported_release("v0.5.4"));
+        assert!(is_supported_release("v0.6.0-beta.1"));
+        assert!(matches_channel("v0.5.3-hf.1", "stable"));
+        assert!(!matches_channel("v0.5.3", "stable"));
+        assert!(!matches_channel("v0.5.0-beta.7", "beta"));
     }
 
     #[test]
