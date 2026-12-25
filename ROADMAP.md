@@ -15,14 +15,42 @@ This roadmap describes the intended direction of the project. Stable, Beta and A
 - **v0.5.3-hf1:** updater reliability, updater diagnostics and GTA VI detection improvements.
 - **v0.5.4:** Game Session UI refinement and the initial Alpha updater foundation. Stable users can deliberately opt into Alpha; installed Alpha builds are restricted to newer Alpha releases.
 
-### v0.5.5 — Alpha groundwork
+### v0.5.5 — Final 0.5.x Stable update and Alpha foundation
 
-- Finish the remaining v0.5.x polish and reliability work.
-- Prepare the architecture for an isolated experimental Alpha application path.
-- Investigate the Windows telemetry/plugin SDK landscape and identify technically accessible game-state information.
-- Research a lightweight communication bridge between a future game-side component and the Windows companion app.
-- Define process boundaries, failure handling and compatibility constraints before implementing live telemetry.
-- Keep this phase as groundwork: do not introduce actual GTA VI telemetry integration prematurely.
+**Focus:** finish the 0.5.x reliability work, close the updater/channel edge cases and establish a clean v0.5.5 baseline for the separate Alpha programme.
+
+#### Updater and channel reliability
+- Ensure the installed channel is derived from package metadata and release identity, not merely from the user's saved update preference.
+- Keep historical Stable releases and hotfixes (including v0.5.3-hf1) classified as Stable even when old settings contain a Beta preference.
+- When a package is installed or manually downgraded, align the saved update channel with the package channel while preserving all unrelated user settings.
+- Always refresh release-channel and release-version markers from the target package, including downgrades to legacy archives that predate those markers.
+- Embed the resolved Stable/Beta/Alpha channel in the Rust backend and updater at build time, and retain package metadata as the primary runtime source.
+- Verify Stable-to-Stable upgrades/downgrades, Beta-to-Stable transitions, Alpha opt-in and Alpha-only update enforcement.
+
+#### Bug fixes, regression coverage and polish
+- Address confirmed regressions found during v0.5.4 usage; do not add speculative or unrelated changes.
+- Expand regression tests around channel identity, package metadata, settings preservation, legacy downgrade metadata refresh and partial-install rollback.
+- Recheck Logs, startup/shutdown, Game Session and Custom Presence for regressions.
+- Apply only small UI refinements where a concrete inconsistency is found; no broad redesign.
+
+#### Alpha preparation
+- Freeze v0.5.5 as the intended Alpha foundation.
+- Initial SDK research and comparison is documented in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md). The VODKA-compatible modsdk is the first proof-of-concept candidate; Menyoo DX12 and the standalone GTA 6 Mod SDK remain alternatives/references.
+- Verify the candidate against the user's actual game build and installed VODKA version before committing to a dependency.
+- Define and validate the future lightweight communication bridge between a game-side component and the Windows companion app.
+- Document failure handling, compatibility and isolation requirements before implementing a game-side component.
+- Keep the work at research and architecture level: no live GTA VI telemetry or permanent game plugin is introduced in v0.5.5.
+
+#### Release completion
+- Update README, roadmap, release notes and all seven in-app Patch Notes languages.
+- Complete Windows CI, Rust regression tests and manual Stable/Beta/Alpha transition checks.
+- Publish v0.5.5 as the final 0.5.x Stable update after the maintainer has tested the build.
+
+#### Explicit exclusions
+- No live GTA VI telemetry implementation.
+- No permanent game plugin or SDK integration.
+- No major new application features or unrelated architectural rewrite.
+- No RC for this v0.5.x patch release.
 
 ## v0.6 — Experimental live game integration
 

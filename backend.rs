@@ -94,18 +94,47 @@ fn load_settings() -> Result<Settings, String> {
     let raw = fs::read_to_string(settings_path()?).map_err(|e| e.to_string())?;
     serde_json::from_str(&raw).map_err(|e| e.to_string())
 }
-fn installed_channel() -> String {
-    if let Some(channel) = option_env!("APP_RELEASE_CHANNEL") {
-        if channel == "stable" || channel == "beta" || channel == "alpha" { return channel.to_string(); }
+fn valid_release_channel(value: &str) -> Option<&'static str> {
+    match value.trim() {
+        "stable" => Some("stable"),
+        "beta" => Some("beta"),
+        "alpha" => Some("alpha"),
+        _ => None,
     }
-    // Compatibility fallback for installations created before release-channel.txt
-    // and the compile-time channel marker were introduced.
+}
+
+fn legacy_channel_from_version(version: &str) -> Option<&'static str> {
+    let version = version.trim().strip_prefix('v').unwrap_or(version.trim());
+    if version.contains("-alpha.") { Some("alpha") }
+    else if version.contains("-beta.") || version.contains("-rc.") { Some("beta") }
+    else if version.contains("-hf") || version.contains("-hotfix") { Some("stable") }
+    else { None }
+}
+
+fn resolve_installed_channel(marker: Option<&str>, compile_time: Option<&str>, version: &str, legacy_preference: Option<&str>) -> String {
+    marker.and_then(valid_release_channel)
+        .or_else(|| compile_time.and_then(valid_release_channel))
+        .or_else(|| legacy_channel_from_version(version))
+        // Older Beta builds sometimes had a plain Cargo version and no package
+        // marker. Keep this final compatibility fallback, but never let it
+        // override a known Stable hotfix version such as v0.5.3-hf1.
+        .or_else(|| if legacy_preference == Some("beta") { Some("beta") } else { None })
+        .unwrap_or("stable")
+        .to_string()
+}
+
+fn installed_channel() -> String {
+    let marker = app_dir().ok()
+        .and_then(|dir| fs::read_to_string(dir.join("release-channel.txt")).ok());
     let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
     let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
-    let configured = value.get("update_channel").and_then(|x| x.as_str()).unwrap_or("");
-    if env!("CARGO_PKG_VERSION").contains("-alpha.") { "alpha".into() }
-    else if env!("CARGO_PKG_VERSION").contains("-beta.") || env!("CARGO_PKG_VERSION").contains("-rc.") || configured == "beta" { "beta".into() }
-    else { "stable".into() }
+    let configured = value.get("update_channel").and_then(|x| x.as_str());
+    resolve_installed_channel(
+        marker.as_deref(),
+        option_env!("APP_RELEASE_CHANNEL"),
+        env!("CARGO_PKG_VERSION"),
+        configured,
+    )
 }
 fn alpha_opt_in_enabled() -> bool {
     let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
@@ -834,5 +863,39 @@ fn main() {
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));
+    }
+}
+
+#[cfg(test)]
+mod release_channel_tests {
+    use super::resolve_installed_channel;
+
+    #[test]
+    fn package_marker_is_authoritative_over_saved_update_preference() {
+        assert_eq!(resolve_installed_channel(Some("stable"), None, "0.5.5", Some("beta")), "stable");
+        assert_eq!(resolve_installed_channel(Some("beta"), None, "0.5.5", Some("stable")), "beta");
+        assert_eq!(resolve_installed_channel(Some("alpha"), None, "0.5.5", Some("stable")), "alpha");
+    }
+
+    #[test]
+    fn compile_time_channel_is_used_when_package_marker_is_missing() {
+        assert_eq!(resolve_installed_channel(None, Some("stable"), "0.5.5", Some("beta")), "stable");
+        assert_eq!(resolve_installed_channel(None, Some("beta"), "0.5.5", Some("stable")), "beta");
+    }
+
+    #[test]
+    fn legacy_prerelease_and_hotfix_versions_are_classified_from_their_version() {
+        assert_eq!(resolve_installed_channel(None, None, "0.5.5-alpha.1", Some("stable")), "alpha");
+        assert_eq!(resolve_installed_channel(None, None, "0.5.0-beta.3", Some("stable")), "beta");
+        assert_eq!(resolve_installed_channel(None, None, "0.5.0-rc.2", Some("stable")), "beta");
+        assert_eq!(resolve_installed_channel(None, None, "0.5.3-hf1", Some("beta")), "stable");
+        assert_eq!(resolve_installed_channel(None, None, "0.4.8-hotfix2", Some("beta")), "stable");
+    }
+
+    #[test]
+    fn ambiguous_legacy_beta_builds_keep_the_compatibility_fallback() {
+        assert_eq!(resolve_installed_channel(None, None, "0.5.0", Some("beta")), "beta");
+        assert_eq!(resolve_installed_channel(None, None, "0.5.4", Some("stable")), "stable");
+        assert_eq!(resolve_installed_channel(None, None, "0.5.4", None), "stable");
     }
 }
