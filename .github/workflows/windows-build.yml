@@ -22,6 +22,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+      - name: Resolve release channel
+        shell: pwsh
+        run: |
+          $isBetaBranch = ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/develop") -or ($env:GITHUB_EVENT_NAME -eq "pull_request" -and $env:GITHUB_BASE_REF -eq "develop") -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
+          if ($version -match '-alpha\\.') { $channel = "alpha" }
+          elseif ($isBetaBranch -or $version -match '-beta\\.|-rc\\.') { $channel = "beta" }
+          else { $channel = "stable" }
+          Write-Host "Resolved release channel: $channel"
+          "APP_RELEASE_CHANNEL=$channel" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Run Rust tests
         run: cargo test --release
       - name: Build Rust backend and updater
@@ -36,15 +46,16 @@ jobs:
       - name: Configure Qt application
         shell: pwsh
         run: |
-          $isBeta = ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/develop") -or ($env:GITHUB_EVENT_NAME -eq "pull_request" -and $env:GITHUB_BASE_REF -eq "develop") -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
-          $beta = if ($isBeta) { "ON" } else { "OFF" }
+          $channel = $env:APP_RELEASE_CHANNEL
+          $beta = if ($channel -eq "beta") { "ON" } else { "OFF" }
+          $alpha = if ($channel -eq "alpha") { "ON" } else { "OFF" }
           Write-Host "GITHUB_REF=$env:GITHUB_REF"
           Write-Host "GITHUB_HEAD_REF=$env:GITHUB_HEAD_REF"
           Write-Host "GITHUB_BASE_REF=$env:GITHUB_BASE_REF"
-          Write-Host "Resolved application channel: $(if ($isBeta) { 'BETA' } else { 'STABLE' })"
+          Write-Host "Resolved application channel: $channel"
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
-          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD:BOOL=$beta -DAPP_VERSION_STRING="$version"
+          cmake -S ui -B build-ui -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DAPP_BETA_BUILD:BOOL=$beta -DAPP_ALPHA_BUILD:BOOL=$alpha -DAPP_VERSION_STRING="$version"
           if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed." }
           $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
           $cacheEntry = [regex]::Match($cache, "(?m)^APP_BETA_BUILD:BOOL=(ON|OFF)\r?$").Value.Trim();
@@ -59,18 +70,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Qt application build failed." }
           $project = Get-Content "build-ui/GTA-RichP.vcxproj" -Raw
           $hasBetaDefine = $project.Contains("GTA_RP_BETA")
-          $isBeta = ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/develop") -or ($env:GITHUB_EVENT_NAME -eq "pull_request" -and $env:GITHUB_BASE_REF -eq "develop") -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
-          if ($hasBetaDefine -ne $isBeta) {
-            throw "Generated Visual Studio project has incorrect Stable/Beta compile definitions."
+          $isBeta = $env:APP_RELEASE_CHANNEL -eq "beta"
+          $isAlpha = $env:APP_RELEASE_CHANNEL -eq "alpha"
+          $hasAlphaDefine = $project.Contains("GTA_RP_ALPHA")
+          if ($hasBetaDefine -ne $isBeta -or $hasAlphaDefine -ne $isAlpha) {
+            throw "Generated Visual Studio project has incorrect Stable/Beta/Alpha compile definitions."
           }
           $exe = "build-ui/Release/GTA-RichP.exe"
           $exeText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
           $exeTextUnicode = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($exe))
           $hasBetaWindowTitle = $exeText.Contains("GTA RichP [BETA]") -or $exeTextUnicode.Contains("GTA RichP [BETA]")
-          if ($hasBetaWindowTitle -ne $isBeta) {
-            throw "Executable branding does not match the expected $(if ($isBeta) { 'BETA' } else { 'STABLE' }) channel."
+          $hasAlphaWindowTitle = $exeText.Contains("GTA RichP [ALPHA]") -or $exeTextUnicode.Contains("GTA RichP [ALPHA]")
+          if ($hasBetaWindowTitle -ne $isBeta -or $hasAlphaWindowTitle -ne $isAlpha) {
+            throw "Executable branding does not match the expected $env:APP_RELEASE_CHANNEL channel."
           }
-          Write-Host "Executable branding verified: $(if ($isBeta) { 'BETA' } else { 'STABLE' })"
+          Write-Host "Executable branding verified: $env:APP_RELEASE_CHANNEL"
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
@@ -88,17 +102,16 @@ jobs:
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
-          $isBeta = ($env:GITHUB_EVENT_NAME -eq "push" -and $env:GITHUB_REF -eq "refs/heads/develop") -or ($env:GITHUB_EVENT_NAME -eq "pull_request" -and $env:GITHUB_BASE_REF -eq "develop") -or $env:GITHUB_REF -eq "refs/heads/feature/beta-6-custom-images" -or $env:GITHUB_REF -eq "refs/heads/feature/beta-7-reset-validation-pause"
-          if ($isBeta) {
-            $settingsPath = "$package/config/settings.json"
-            $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
-            $settings.update_channel = "beta"
-            $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
-          }
+          $settingsPath = "$package/config/settings.json"
+          $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
+          $settings.update_channel = $env:APP_RELEASE_CHANNEL
+          if ($env:APP_RELEASE_CHANNEL -eq "alpha") { $settings.alpha_opt_in = $true }
+          $settings | ConvertTo-Json -Depth 10 | Set-Content $settingsPath -Encoding utf8
+          Set-Content -Path "$package/release-channel.txt" -Value $env:APP_RELEASE_CHANNEL -NoNewline
+          Set-Content -Path "$package/release-version.txt" -Value $version -NoNewline
           $settings = Get-Content "$package/config/settings.json" -Raw | ConvertFrom-Json
-          $expectedChannel = if ($isBeta) { "beta" } else { "stable" }
-          if ($settings.update_channel -ne $expectedChannel) {
-            throw "Packaged update channel is '$($settings.update_channel)', expected '$expectedChannel'."
+          if ($settings.update_channel -ne $env:APP_RELEASE_CHANNEL) {
+            throw "Packaged update channel is '$($settings.update_channel)', expected '$env:APP_RELEASE_CHANNEL'."
           }
           Compress-Archive -Path $package -DestinationPath "release/GTA-RichP-v$version-portable.zip"
       - name: Upload portable build
