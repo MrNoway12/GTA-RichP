@@ -90,11 +90,12 @@ pub fn releases() -> Result<Vec<ReleaseInfo>, String> {
     Ok(parsed)
 }
 pub fn latest_release(channel: &str) -> Result<ReleaseInfo, String> {
-    releases()?.into_iter().find(|r| matches_channel(&r.tag, channel))
+    releases()?.into_iter().find(|r| is_supported_release(&r.tag) && matches_channel(&r.tag, channel))
         .ok_or_else(|| format!("No supported published {} release with a portable ZIP package is available.", channel))
 }
 pub fn release_by_tag(tag: &str) -> Result<ReleaseInfo, String> {
-    releases()?.into_iter().find(|r| r.tag == tag && (matches_channel(&r.tag, "stable") || matches_channel(&r.tag, "beta")))
+    releases()?.into_iter().find(|r| r.tag == tag && is_supported_release(&r.tag)
+        && (matches_channel(&r.tag, "stable") || matches_channel(&r.tag, "beta")))
         .ok_or_else(|| format!("Release {tag} is unavailable, unsupported, or has no portable ZIP package."))
 }
 /// Extracts only the updater helper from the downloaded portable ZIP.
@@ -175,9 +176,9 @@ pub fn is_supported_release(value: &str) -> bool {
         || is_newer(value, "v0.5.3-hf.1")
 }
 
-/// Returns whether a supported release tag belongs to the selected channel.
+/// Returns whether a release tag belongs to the selected channel, independent
+/// of whether it meets the current updater's minimum supported version.
 pub fn matches_channel(value: &str, channel: &str) -> bool {
-    if !is_supported_release(value) { return false; }
     match channel {
         "beta" => is_prerelease(value),
         "stable" => !is_prerelease(value),
@@ -276,8 +277,10 @@ mod tests {
         assert!(is_supported_release("v0.5.4"));
         assert!(is_supported_release("v0.6.0-beta.1"));
         assert!(matches_channel("v0.5.3-hf.1", "stable"));
-        assert!(!matches_channel("v0.5.3", "stable"));
-        assert!(!matches_channel("v0.5.0-beta.7", "beta"));
+        assert!(matches_channel("v0.5.3", "stable"));
+        assert!(matches_channel("v0.5.0-beta.7", "beta"));
+        assert!(!is_supported_release("v0.5.3"));
+        assert!(!is_supported_release("v0.5.0-beta.7"));
     }
 
     #[test]
@@ -298,6 +301,7 @@ mod tests {
         assert!(matches_channel("v0.5.0-beta.1", "beta"));
         assert!(matches_channel("v0.5.0-alpha.1", "beta"));
         assert!(matches_channel("v0.5.0-rc.1", "beta"));
+        assert!(matches_channel("v0.5.0-beta.1", "beta"));
         assert!(!matches_channel("v0.5.0-beta.1", "stable"));
         assert!(!matches_channel("v0.4.6", "beta"));
         assert!(!matches_channel("v0.4.6", "unknown"));
