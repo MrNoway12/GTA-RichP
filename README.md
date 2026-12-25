@@ -4,9 +4,22 @@
 
 GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.4
+## Current version: v0.5.5
 
-**v0.5.4 is the latest Stable release.** It refines the Game Session interface and introduces the initial isolated Alpha updater foundation.
+**v0.5.5 is the latest Stable release.** It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
+
+### What's new in v0.5.5
+
+The v0.5.5 work closes the remaining release-channel and updater edge cases before the application becomes the foundation for experimental Alpha development.
+
+- **Correct installed-channel identity:** Stable, Beta and Alpha identity follows package metadata and release-version information rather than being inferred solely from a saved update preference.
+- **Stable hotfix compatibility:** Older Stable hotfixes such as v0.5.3-hf1 remain Stable even if an old saved setting says Beta.
+- **Downgrade preference alignment:** Installing or manually downgrading to a release updates the saved update-channel preference to match the installed package, while preserving language, profiles and other user settings.
+- **Legacy package metadata:** The updater rewrites the installed channel/version markers from the target package, even when downgrading to older archives that did not contain those markers.
+- **Rust service channel metadata:** The Windows build pipeline embeds the resolved release channel in the backend and updater, alongside the package channel marker.
+- **Regression coverage:** Added tests for package channel precedence, legacy hotfix classification, settings preservation, metadata refresh, channel alignment and partial-install rollback.
+- **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
+
 
 ### Important: install v0.5.3 HF1 manually
 
@@ -22,18 +35,6 @@ The v0.5.3 HF1-to-v0.5.4 in-app update path has now been tested successfully. Fu
 - **Alpha updater foundation:** Added deliberate Stable-to-Alpha opt-in. Alpha releases are discovered separately; once Alpha is installed, only newer Alpha builds are accepted. Alpha-to-Stable/Beta switches and Alpha downgrades are blocked by both the backend and updater helper.
 - **Package channel metadata:** Release packages carry channel and version markers used to validate update transitions. Existing Stable and Beta update paths remain separate.
 - **Scope boundary:** v0.5.4 adds updater groundwork only; it does not add GTA VI telemetry or live game integration.
-
-### v0.5.5 — prepared final 0.5.x Stable update
-
-The v0.5.5 work closes the remaining release-channel and updater edge cases before the application becomes the foundation for experimental Alpha development.
-
-- **Correct installed-channel identity:** Stable, Beta and Alpha identity follows package metadata and release-version information rather than being inferred solely from a saved update preference.
-- **Stable hotfix compatibility:** Older Stable hotfixes such as v0.5.3-hf1 remain Stable even if an old saved setting says Beta.
-- **Downgrade preference alignment:** Installing or manually downgrading to a release updates the saved update-channel preference to match the installed package, while preserving language, profiles and other user settings.
-- **Legacy package metadata:** The updater rewrites the installed channel/version markers from the target package, even when downgrading to older archives that did not contain those markers.
-- **Rust service channel metadata:** The Windows build pipeline embeds the resolved release channel in the backend and updater, alongside the package channel marker.
-- **Regression coverage:** Added tests for package channel precedence, legacy hotfix classification, settings preservation, metadata refresh, channel alignment and partial-install rollback.
-- **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
 
 ### What's new in v0.5.3 HF1
 
@@ -122,7 +123,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.4 is the latest published Stable release.
+- **Stable:** main is the production release line. v0.5.5 is the latest published Stable release and completes the v0.5.x maintenance phase.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
 - **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Alpha builds use Cargo versions such as `0.5.5-alpha.1` and GitHub tags such as `v0.5.5-alpha.1`, while the user-facing build name remains `Alpha.1`. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
@@ -135,7 +136,7 @@ This section describes the planned future direction of GTA RichP. It is intentio
 | Version | Focus | Planned work |
 |---|---|---|
 | **v0.5.4** | Game Session UI and Alpha updater foundation | Delivered: refined Game Session hierarchy, deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
-| **v0.5.5** | Final 0.5.x Stable update and Alpha foundation | Finish updater/channel reliability, correct Stable hotfix identity after downgrades, align saved channel settings with installed packages, expand regression coverage, complete small polish fixes, and evaluate the Windows telemetry/plugin SDK landscape. Define the future game-side communication architecture without implementing live telemetry. |
+| **v0.5.5** | Final 0.5.x Stable update and Alpha preparation | Delivered: corrected installed-channel identity, Stable hotfix classification, saved-channel alignment after update/downgrade, legacy package metadata refresh, safer rollback, regression coverage, and preliminary telemetry SDK research. No live telemetry or permanent game plugin is included. |
 | **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
 | **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
 | **v0.8** | Integration expansion | Expand supported telemetry and presence scenarios while improving compatibility, resilience and user-facing controls. |
@@ -194,6 +195,7 @@ Release history is separated by channel so Stable production releases, Beta/Rele
 | **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
 | **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. |
 | **v0.5.4** | **Stable UI and updater-foundation release:** refines the Game Session interface and adds a deliberately opted-in, isolated Alpha update channel with backend and updater-helper enforcement. |
+| **v0.5.5** | **Final v0.5.x Stable maintenance release:** corrects installed-channel identity and Stable hotfix detection, aligns update-channel settings after downgrades, refreshes legacy package metadata, strengthens rollback protection, and adds regression tests plus preliminary Alpha telemetry SDK research. |
 
 ### Beta and Release Candidate builds
 
