@@ -29,7 +29,7 @@ This roadmap describes the intended direction of the project. Stable, Beta and A
 
 #### Bug fixes, regression coverage and polish
 - Address confirmed regressions found during v0.5.4 usage; do not add speculative or unrelated changes.
-- Expand regression tests around channel identity, package metadata, settings preservation and update rollback.
+- Expand regression tests around channel identity, package metadata, settings preservation, legacy downgrade metadata refresh and partial-install rollback.
 - Recheck Logs, startup/shutdown, Game Session and Custom Presence for regressions.
 - Apply only small UI refinements where a concrete inconsistency is found; no broad redesign.
 
