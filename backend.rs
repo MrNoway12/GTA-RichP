@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod ota;
+mod game_detection;
 
 use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
@@ -302,13 +303,25 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
         let mut was_running = false;
         loop {
             sys.refresh_processes();
-            let running = sys.processes().values().any(|p|
-                cfg.process_names.iter().any(|n| p.name().eq_ignore_ascii_case(n)));
+            // VODKA itself is not proof that GTA VI is running. Keep legacy
+            // VODKA support through its in-game "Americas" window, while
+            // configured GTA VI process names provide direct native detection.
+            let native_process_running = sys.processes().values().any(|process| {
+                let name = process.name();
+                !game_detection::is_vodka_process_name(name)
+                    && cfg.process_names.iter().any(|configured| {
+                        !game_detection::is_vodka_process_name(configured)
+                            && name.eq_ignore_ascii_case(configured)
+                    })
+            });
+            let americas_window_running = game_detection::has_americas_game_window();
+            let running = native_process_running || americas_window_running;
             if running && !was_running {
                 started_at = Some(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64);
-                log_event("Game process detected.");
+                let source = if native_process_running { "native GTA VI process" } else { "Americas game window" };
+                log_event(&format!("Game detected through {source}."));
             } else if !running && was_running {
-                log_event("Game process no longer detected.");
+                log_event("Game no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
             let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
@@ -385,7 +398,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             } else {
                 if let Some(mut client) = rpc.take() { let _ = client.clear_activity(); let _ = client.close(); log_event("Disconnected from Discord IPC because the game is no longer detected."); }
                 started_at = None;
-                message = "Waiting for VODKA / GTA VI".to_string();
+                message = "Waiting for GTA VI".to_string();
             }
             if let Ok(mut current) = state.lock() {
                 if current.message != message { log_event(&message); }
