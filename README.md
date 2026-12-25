@@ -145,7 +145,7 @@ The GitHub Actions Windows workflow runs the Rust tests, builds the backend and 
 
 ## Release History
 
-Release history is separated by channel so Stable production releases and Beta/Release Candidate development builds are easy to distinguish.
+Release history is separated by channel so Stable production releases, Beta/Release Candidate development builds and experimental Alpha releases are easy to distinguish.
 
 ### Stable releases
 
