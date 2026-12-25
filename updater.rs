@@ -97,12 +97,14 @@ fn read_installed_channel(install_dir: &Path) -> Result<String, String> {
     if let Some(channel) = option_env!("APP_RELEASE_CHANNEL") {
         if ["stable", "beta", "alpha"].contains(&channel) { return Ok(channel.to_string()); }
     }
+    let version = read_installed_version(install_dir);
+    if version.contains("-alpha.") { return Ok("alpha".into()); }
+    if version.contains("-beta.") || version.contains("-rc.") { return Ok("beta".into()); }
+    // Stable hotfix tags are final Stable releases even when an older saved
+    // update preference still says Beta.
+    if version.contains("-hf") || version.contains("-hotfix") { return Ok("stable".into()); }
     let raw = fs::read_to_string(install_dir.join("config/settings.json")).unwrap_or_default();
     let settings: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
-    if env!("CARGO_PKG_VERSION").contains("-alpha.") { return Ok("alpha".into()); }
-    if env!("CARGO_PKG_VERSION").contains("-beta.") || env!("CARGO_PKG_VERSION").contains("-rc.") {
-        return Ok("beta".into());
-    }
     if settings.get("update_channel").and_then(|v| v.as_str()) == Some("beta") {
         return Ok("beta".into());
     }
@@ -114,6 +116,21 @@ fn read_installed_version(install_dir: &Path) -> String {
         .map(|v| v.trim().to_string())
         .ok().filter(|v| !v.is_empty())
         .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string())
+}
+
+
+fn set_settings_channel(settings_path: &Path, channel: &str) -> Result<(), String> {
+    if !["stable", "beta", "alpha"].contains(&channel) {
+        return Err("Cannot save an unknown update channel.".into());
+    }
+    let raw = fs::read_to_string(settings_path)
+        .map_err(|e| format!("Cannot read user settings before updating the release channel: {e}"))?;
+    let mut settings: serde_json::Value = serde_json::from_str(&raw)
+        .map_err(|e| format!("Cannot parse user settings before updating the release channel: {e}"))?;
+    settings["update_channel"] = serde_json::Value::from(channel);
+    fs::write(settings_path, serde_json::to_string_pretty(&settings)
+        .map_err(|e| format!("Cannot serialize user settings: {e}"))?)
+        .map_err(|e| format!("Cannot save the installed release channel: {e}"))
 }
 
 fn read_archive_metadata(archive_path: &Path) -> Result<(String, String), String> {
@@ -239,6 +256,16 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
             .map_err(|e| format!("Cannot back up legacy executable: {e}"))?;
         manifest_files.push(legacy_exe.clone());
     }
+    // User settings are not replaced from the archive, but are included in
+    // rollback so the selected channel can follow the installed package safely.
+    let settings_relative = PathBuf::from("config/settings.json");
+    let settings_backup = backup.join("files").join(&settings_relative);
+    if let Some(parent) = settings_backup.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Cannot create settings backup folder: {e}"))?;
+    }
+    fs::copy(install_dir.join(&settings_relative), &settings_backup)
+        .map_err(|e| format!("Cannot back up user settings: {e}"))?;
+    manifest_files.push(settings_relative.clone());
     fs::write(backup.join("manifest.txt"), manifest_files.iter().map(|p|p.to_string_lossy()).collect::<Vec<_>>().join("\n"))
         .map_err(|e| format!("Cannot write update manifest: {e}"))?;
     for relative in &files {
@@ -252,6 +279,13 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
         }
         if let Some(parent)=current.parent(){if let Err(error)=fs::create_dir_all(parent){rollback(install_dir,&backup);return Err(error.to_string());}}
         if let Err(error)=fs::rename(&new_file,&current){rollback(install_dir,&backup);return Err(format!("Installation failed while replacing {}: {error}",relative.display()));}
+    }
+    // Keep the selected update channel aligned with the package that was
+    // actually installed. This prevents a preserved Beta preference from
+    // relabelling a Stable hotfix after a downgrade.
+    if let Err(error) = set_settings_channel(&install_dir.join(&settings_relative), &target_channel) {
+        rollback(install_dir, &backup);
+        return Err(error);
     }
     // Back up and remove the old GUI executable only after new files are installed.
     if remove_legacy_exe {
@@ -413,7 +447,12 @@ mod tests {
         zip.finish().unwrap();
 
         let backup = super::install(&install_dir, &archive_path).unwrap();
-        assert_eq!(fs::read_to_string(install_dir.join("config/settings.json")).unwrap(), user_settings);
+        let updated_settings: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(install_dir.join("config/settings.json")).unwrap()
+        ).unwrap();
+        assert_eq!(updated_settings["language"], 3);
+        assert_eq!(updated_settings["custom_preference"], "keep-me");
+        assert_eq!(updated_settings["update_channel"], "stable");
         assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"new-exe");
         assert!(!install_dir.join("gta-rp-by-sam.exe").exists());
         assert_eq!(fs::read(install_dir.join("icon.ico")).unwrap(), b"new-icon");
