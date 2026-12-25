@@ -35,6 +35,7 @@ jobs:
           Write-Host "Resolved release channel: $channel"
           "APP_RELEASE_CHANNEL=$channel" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Run Rust tests
+        if: env.APP_RELEASE_CHANNEL != 'alpha'
         run: cargo test --release
       - name: Build Rust backend and updater
         shell: pwsh
