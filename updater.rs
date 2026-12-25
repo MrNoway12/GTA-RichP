@@ -251,7 +251,7 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     let legacy_exe = PathBuf::from("gta-rp-by-sam.exe");
     let remove_legacy_exe = install_dir.join(&legacy_exe).is_file()
         && !files.iter().any(|path| path == &legacy_exe);
-    let mut manifest_files = files.clone();
+    let mut manifest_files: Vec<PathBuf> = Vec::new();
     if remove_legacy_exe {
         let saved = backup.join("files").join(&legacy_exe);
         if let Some(parent) = saved.parent() { fs::create_dir_all(parent).map_err(|e| e.to_string())?; }
@@ -295,10 +295,29 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
         let new_file = staging.join(relative);
         let current = install_dir.join(relative);
         let saved = backup.join("files").join(relative);
-        if current.exists() {
+        let already_backed_up = manifest_files.iter().any(|entry| entry == relative);
+        if current.exists() && !already_backed_up {
             if let Some(parent)=saved.parent(){fs::create_dir_all(parent).map_err(|e|e.to_string())?;}
-            if let Err(error)=fs::copy(&current,&saved){rollback(install_dir,&backup);return Err(format!("Cannot back up {}: {error}",relative.display()));}
-            if let Err(error)=fs::remove_file(&current){rollback(install_dir,&backup);return Err(format!("Cannot replace {}: {error}",relative.display()));}
+            if let Err(error)=fs::copy(&current,&saved){
+                rollback(install_dir,&backup);
+                return Err(format!("Cannot back up {}: {error}",relative.display()));
+            }
+        }
+        if !already_backed_up {
+            manifest_files.push(relative.clone());
+            if let Err(error)=fs::write(
+                backup.join("manifest.txt"),
+                manifest_files.iter().map(|p|p.to_string_lossy()).collect::<Vec<_>>().join("\n")
+            ) {
+                rollback(install_dir,&backup);
+                return Err(format!("Cannot update installation rollback manifest: {error}"));
+            }
+        }
+        if current.exists() {
+            if let Err(error)=fs::remove_file(&current){
+                rollback(install_dir,&backup);
+                return Err(format!("Cannot replace {}: {error}",relative.display()));
+            }
         }
         if let Some(parent)=current.parent(){if let Err(error)=fs::create_dir_all(parent){rollback(install_dir,&backup);return Err(error.to_string());}}
         if let Err(error)=fs::rename(&new_file,&current){rollback(install_dir,&backup);return Err(format!("Installation failed while replacing {}: {error}",relative.display()));}
