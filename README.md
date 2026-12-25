@@ -32,7 +32,7 @@ The v0.5.5 work closes the remaining release-channel and updater edge cases befo
 - **Downgrade preference alignment:** Installing or manually downgrading to a release updates the saved update-channel preference to match the installed package, while preserving language, profiles and other user settings.
 - **Rust service channel metadata:** The Windows build pipeline embeds the resolved release channel in the backend and updater, alongside the package channel marker.
 - **Regression coverage:** Added tests for package channel precedence, legacy hotfix classification, settings preservation and channel alignment.
-- **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. It does not include live GTA VI telemetry or a permanent game plugin.
+- **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
 
 ### What's new in v0.5.3 HF1
 
