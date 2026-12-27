@@ -1,7 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod ota;
-mod game_detection;
+mod game_detection;\nmod game_reader;
 
 use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
@@ -487,7 +487,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             // VODKA itself is not proof that GTA VI is running. Keep legacy
             // VODKA support through its in-game "Americas" window, while
             // configured GTA VI process names provide direct native detection.
-            let native_process_running = sys.processes().values().any(|process| {
+            let native_game_process = sys.processes().values().find(|process| {
                 let name = process.name();
                 !game_detection::is_vodka_process_name(name)
                     && cfg.process_names.iter().any(|configured| {
@@ -495,6 +495,9 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                             && name.eq_ignore_ascii_case(configured)
                     })
             });
+            let native_process_running = native_game_process.is_some();
+            let build_probe = native_game_process
+                .map(|process| game_reader::inspect_process(process.pid().as_u32()));
             let americas_window_running = game_detection::has_americas_game_window();
             let running = native_process_running || americas_window_running;
             if running && !was_running {
@@ -607,10 +610,20 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 current.telemetry_connected = telemetry_snapshot.is_some();
                 current.telemetry_status = if telemetry_snapshot.is_some() {
                     "Game telemetry connected".to_string()
-                } else if automatic_activity_enabled && telemetry_listener_available {
-                    "Waiting for the game-side telemetry component".to_string()
                 } else if automatic_activity_enabled {
-                    "Telemetry listener unavailable".to_string()
+                    match build_probe.as_ref() {
+                        Some(game_reader::BuildProbe::SupportedImage(image)) =>
+                            format!("GTA VI build image recognised ({image}); in-process telemetry fields are not implemented yet"),
+                        Some(game_reader::BuildProbe::AccessDeniedOrProbeFailed(reason)) =>
+                            format!("GTA VI detected; build identity probe unavailable: {reason}"),
+                        Some(game_reader::BuildProbe::UnsupportedImage) =>
+                            "GTA VI detected, but its executable image does not match the supported build".to_string(),
+                        Some(game_reader::BuildProbe::ProcessUnavailable) | None if native_process_running =>
+                            "GTA VI detected; build identity is not yet available".to_string(),
+                        _ if telemetry_listener_available =>
+                            "Built-in game reader not yet validated".to_string(),
+                        _ => "Automatic activity is enabled; waiting for GTA VI".to_string(),
+                    }
                 } else {
                     "Automatic activity is disabled".to_string()
                 };
