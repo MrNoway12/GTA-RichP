@@ -185,3 +185,20 @@ Until then, retain the Alpha.2 receiver as an inactive integration boundary, rep
 - Tequila source file inspected: `launcher/src-tauri/src/game_state.rs`.
 - Tequila RPC source inspected: `launcher/src-tauri/src/discord_rpc.rs`.
 - Tequila maintainer documentation inspected: `docs/discord-rpc.md`.
+
+
+### Verified Tequila RPC ownership control
+
+The supplied Tequila 0.7.2 source confirms that the Discord RPC switch is exposed in **Settings → Game & Paths → Discord Rich Presence → Enable Discord Rich Presence**. The backing configuration is `discord.enabled`; its default is `true`. When false, the RPC worker clears its own Discord activity, closes its Discord IPC client, and waits without sampling game state. This is a user-controlled, reversible setting. RichP must not change it automatically.
+
+The Tequila settings UI and RPC worker are internal to the launcher. The source does not expose the sampled `GameSnapshot` through a documented external IPC or API. The only observed Discord IPC connection is Tequila's own client connection to Discord; that is not a telemetry channel that RichP can subscribe to.
+
+### RichP licensing status
+
+The GitHub repository metadata reports no declared licence, and the `alpha` tree contains no root `LICENSE` file. Until the project owner selects and publishes a licence, the permitted reuse terms for RichP itself are unclear. This is a project governance gap, not permission to incorporate GPL code. Do not copy or adapt Tequila implementation code. Before any distribution containing code derived from another project, document the applicable licence compatibility and attribution obligations.
+
+### Engineering decision — no speculative memory reader
+
+The available evidence establishes that a read-only process-memory reader is technically possible in principle on the user's exact build, because Tequila has implemented one. It does not independently validate the reader's offsets, data structures, or semantics for RichP. The Tequila source is GPL-3.0-or-later, and the RichP repository has no declared licence. Therefore, a new memory reader based on reverse-engineering the same implementation is not approved for implementation or release at this stage.
+
+The next acceptable path is to obtain a documented telemetry interface from Tequila or an explicit reuse/licensing agreement, or to complete an independent technical and legal review before implementing a separately derived reader. Until one of those gates is met, keep the Alpha.2 receiver isolated and do not claim live telemetry support.
