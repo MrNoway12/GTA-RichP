@@ -40,9 +40,14 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         bytes.get(0x3c..0x40).ok_or("DOS header is truncated")?
             .try_into().map_err(|_| "DOS header offset is invalid")?
     ) as usize;
+    if pe_offset < 0x40 {
+        return Err("PE header overlaps the DOS header");
+    }
+    let signature_end = pe_offset.checked_add(4).ok_or("PE header offset overflow")?;
     let coff_end = pe_offset.checked_add(24).ok_or("PE header offset overflow")?;
-    let optional_start = pe_offset.checked_add(24).ok_or("PE header offset overflow")?;
-    if coff_end > bytes.len() || bytes.get(pe_offset..pe_offset + 4) != Some(b"PE\0\0") {
+    let optional_start = coff_end;
+    if signature_end > bytes.len() || coff_end > bytes.len()
+        || bytes.get(pe_offset..signature_end) != Some(b"PE\\0\\0") {
         return Err("PE signature is missing or outside the header buffer");
     }
     let machine = u16::from_le_bytes(bytes[pe_offset + 4..pe_offset + 6].try_into().unwrap());
@@ -50,6 +55,8 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         return Err("image is not AMD64");
     }
     let optional_size = u16::from_le_bytes(bytes[pe_offset + 20..pe_offset + 22].try_into().unwrap()) as usize;
+    let optional_end = optional_start.checked_add(optional_size)
+        .ok_or("PE optional header size overflow")?;
     let optional_end = optional_start.checked_add(optional_size)
         .ok_or("PE optional header size overflow")?;
     if optional_size < 60 || optional_end > bytes.len() {
