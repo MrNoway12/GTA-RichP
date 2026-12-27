@@ -17,6 +17,53 @@ pub enum BuildProbe {
     SupportedImage(String),
 }
 
+/// Validate a module-relative read before any remote-memory access.
+fn checked_image_range(image_size: u32, rva: u32, length: usize) -> Result<(), &'static str> {
+    if image_size == 0 || image_size > MAX_SUPPORTED_IMAGE_SIZE {
+        return Err("image size is outside the accepted bounds");
+    }
+    let length = u32::try_from(length).map_err(|_| "requested read is too large")?;
+    let end = rva.checked_add(length).ok_or("requested image range overflow")?;
+    if end > image_size {
+        return Err("requested image range is outside the mapped image");
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+unsafe fn read_image_range(
+    process: winapi::um::winnt::HANDLE,
+    image_base: winapi::shared::minwindef::HMODULE,
+    image_size: u32,
+    rva: u32,
+    output: &mut [u8],
+) -> Result<(), String> {
+    use winapi::um::{errhandlingapi::GetLastError, memoryapi::ReadProcessMemory};
+
+    checked_image_range(image_size, rva, output.len())
+        .map_err(str::to_string)?;
+    let address = (image_base as usize)
+        .checked_add(rva as usize)
+        .ok_or_else(|| "remote image address overflow".to_string())?;
+    let mut bytes_read = 0usize;
+    let ok = ReadProcessMemory(
+        process,
+        address as *const _,
+        output.as_mut_ptr() as *mut _,
+        output.len(),
+        &mut bytes_read,
+    );
+    if ok == 0 || bytes_read != output.len() {
+        return Err(format!(
+            "Remote image read was incomplete ({} of {} bytes; Windows error {})",
+            bytes_read,
+            output.len(),
+            GetLastError()
+        ));
+    }
+    Ok(())
+}
+
 pub fn is_supported_image_name(name: &str) -> bool {
     let lower = name.trim().to_ascii_lowercase();
     let Some(suffix) = lower.strip_prefix(SUPPORTED_IMAGE_PREFIX) else {
@@ -215,6 +262,21 @@ mod tests {
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
         headers[0x44..0x46].copy_from_slice(&0x14cu16.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("image is not AMD64"));
+    }
+
+    #[test]
+    fn accepts_only_ranges_inside_the_validated_image() {
+        assert!(super::checked_image_range(0x1000, 0, 512).is_ok());
+        assert!(super::checked_image_range(0x1000, 0x0f00, 0x100).is_ok());
+        assert_eq!(
+            super::checked_image_range(0x1000, 0x0f01, 0x100),
+            Err("requested image range is outside the mapped image")
+        );
+        assert_eq!(
+            super::checked_image_range(0x1000, u32::MAX, 2),
+            Err("requested image range overflow")
+        );
+        assert!(super::checked_image_range(0, 0, 1).is_err());
     }
 
     #[test]
