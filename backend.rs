@@ -14,7 +14,7 @@ use std::{
     process::Command,
     sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     thread,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use sysinfo::System;
 use winreg::enums::HKEY_CURRENT_USER;
@@ -483,6 +483,11 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
         let mut rpc: Option<DiscordIpcClient> = None;
         let mut started_at: Option<i64> = None;
         let mut was_running = false;
+        // Module enumeration and remote header reads are only needed when the
+        // process changes or periodically to detect a game update/reload.
+        // Avoid repeating the Windows probe on every Discord polling cycle.
+        let mut cached_build_probe: Option<(u32, Instant, game_reader::BuildProbe)> = None;
+        const BUILD_PROBE_REFRESH: Duration = Duration::from_secs(15);
         loop {
             sys.refresh_processes();
             // VODKA itself is not proof that GTA VI is running. Keep legacy
@@ -497,8 +502,22 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                     })
             });
             let native_process_running = native_game_process.is_some();
-            let build_probe = native_game_process
-                .map(|process| game_reader::inspect_process(process.pid().as_u32()));
+            let build_probe = native_game_process.map(|process| {
+                let pid = process.pid().as_u32();
+                let refresh = cached_build_probe.as_ref()
+                    .map(|(cached_pid, checked_at, _)| {
+                        *cached_pid != pid || checked_at.elapsed() >= BUILD_PROBE_REFRESH
+                    })
+                    .unwrap_or(true);
+                if refresh {
+                    cached_build_probe = Some((pid, Instant::now(), game_reader::inspect_process(pid)));
+                }
+                cached_build_probe.as_ref().map(|(_, _, probe)| probe.clone())
+                    .unwrap_or(game_reader::BuildProbe::ProcessUnavailable)
+            });
+            if !native_process_running {
+                cached_build_probe = None;
+            }
             let americas_window_running = game_detection::has_americas_game_window();
             let running = native_process_running || americas_window_running;
             if running && !was_running {
