@@ -491,6 +491,29 @@ mod tests {
     }
 
     #[test]
+    fn rejects_overlapping_or_unreadable_section_maps() {
+        let readable = super::ImageSection {
+            virtual_address: 0x1000,
+            mapped_size: 0x1000,
+            characteristics: super::IMAGE_SCN_MEM_READ,
+        };
+        let overlapping = super::ImageSection {
+            virtual_address: 0x1800,
+            mapped_size: 0x1000,
+            characteristics: super::IMAGE_SCN_MEM_READ,
+        };
+        let non_readable = super::ImageSection {
+            virtual_address: 0x3000,
+            mapped_size: 0x1000,
+            characteristics: 0x2000_0000,
+        };
+
+        assert!(super::validate_image_section_map(&[readable, non_readable]).is_ok());
+        assert!(super::validate_image_section_map(&[readable, overlapping]).is_err());
+        assert!(super::validate_image_section_map(&[non_readable]).is_err());
+    }
+
+    #[test]
     fn extracts_pe_section_metadata_for_the_supplied_image_layout() {
         let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
         headers[0..2].copy_from_slice(b"MZ");
