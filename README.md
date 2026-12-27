@@ -27,7 +27,7 @@ Cargo version: `0.5.5-alpha.2` · User-facing version: **Alpha.2**
 
 Alpha.2 adds a dedicated **New automatic activity controls** sidebar workspace, independent saved settings for Map Area, Vehicle Activity and Mission Status, a versioned loopback telemetry receiver on `127.0.0.1:39143`, and safe fallback to the original activity when telemetry is absent or stale. Custom Presence can be fully disabled in its editor while preserving saved text, images and profiles. The Alpha Patch Notes page displays Alpha entries only.
 
-**Important limitation:** this is the companion-app and IPC foundation. A compatible VODKA/modsdk game-side telemetry plugin is not included yet, so live game-state updates require that separate component. See [the Alpha telemetry research and protocol](docs/ALPHA_TELEMETRY_RESEARCH.md). Alpha is experimental and intended for public community testing; hotfixes may follow.
+**Important limitation:** Alpha.2 currently contains the companion-app controls and an experimental loopback receiver, not live game telemetry. The intended integration is being redesigned to run entirely inside GTA RichP: no Tequila modification, external plugin, separate executable or additional loader. The built-in reader must be independently validated against the user's GTA VI 1.0.2.1 build (`b99f876b`) before it can publish telemetry. See [the Alpha telemetry research](docs/ALPHA_TELEMETRY_RESEARCH.md). Alpha is experimental and intended for public community testing; hotfixes may follow.
 
 ### Important: install v0.5.3 HF1 manually
 
@@ -226,7 +226,7 @@ These are preview and development builds from the `develop` branch. They are lis
 
 ### Alpha releases
 
-Alpha is a separate experimental channel entered deliberately from a Stable installation. No public Alpha builds have been published yet.
+Alpha is a separate experimental channel entered deliberately from a Stable installation. Alpha.2 is the current development snapshot; live in-process telemetry is not yet implemented or validated.
 
 - User-facing sequence: `Alpha.1`, `Alpha.2`, `Alpha.3`, and so on.
 - Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
