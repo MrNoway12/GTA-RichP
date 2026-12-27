@@ -226,10 +226,33 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 ));
                 break;
             }
-            if let Err(error) = validate_pe64_image_headers(&header_buffer) {
-                validation_error = Some(format!("Mapped build image failed PE validation: {error}"));
+            let image_size = match validate_pe64_image_headers(&header_buffer) {
+                Ok(size) => size,
+                Err(error) => {
+                    validation_error = Some(format!("Mapped build image failed PE validation: {error}"));
+                    break;
+                }
+            };
+
+            // Re-read the validated header through the image-relative bounded
+            // reader. This ensures the same range checks used by future
+            // build-specific field reads are exercised against the live module.
+            let mut verified_headers = [0u8; PE_HEADER_READ_SIZE];
+            if let Err(error) = read_image_range(
+                process,
+                *module,
+                image_size,
+                0,
+                &mut verified_headers,
+            ) {
+                validation_error = Some(format!("Mapped build image could not be re-read safely: {error}"));
                 break;
             }
+            if verified_headers != header_buffer {
+                validation_error = Some("Mapped build image headers changed during validation".into());
+                break;
+            }
+
             validation_error = None;
             break;
         }
