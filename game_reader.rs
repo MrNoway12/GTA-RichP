@@ -110,7 +110,7 @@ pub fn is_supported_image_name(name: &str) -> bool {
 
 /// Validate the fixed PE metadata needed to establish a 64-bit image boundary.
 /// This intentionally does not interpret sections, relocations, or game data.
-fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
+fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>), &'static str> {
     if bytes.len() < PE_HEADER_READ_SIZE {
         return Err("PE header buffer is incomplete");
     }
@@ -164,6 +164,7 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
     if section_table_end > bytes.len() {
         return Err("PE section table is truncated or outside the header buffer");
     }
+    let mut sections = Vec::with_capacity(section_count);
     for index in 0..section_count {
         let start = optional_end + index * 40;
         let virtual_size = u32::from_le_bytes(bytes[start + 8..start + 12].try_into().unwrap());
@@ -174,8 +175,14 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         if mapped_size == 0 || section_end > image_size {
             return Err("PE section virtual range is outside the mapped image");
         }
+        let characteristics = u32::from_le_bytes(bytes[start + 36..start + 40].try_into().unwrap());
+        sections.push(ImageSection { virtual_address, mapped_size, characteristics });
     }
-    Ok(image_size)
+    Ok((image_size, sections))
+}
+
+fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
+    parse_pe64_image_headers(bytes).map(|(image_size, _)| image_size)
 }
 
 #[cfg(windows)]
@@ -452,6 +459,32 @@ mod tests {
         headers[0x154..0x158].copy_from_slice(&u32::MAX.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section virtual range overflow"));
+    }
+
+    #[test]
+    fn extracts_pe_section_metadata_for_the_supplied_image_layout() {
+        let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
+        headers[0..2].copy_from_slice(b"MZ");
+        headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+        headers[0x40..0x44].copy_from_slice(b"PE\0\0");
+        headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
+        headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
+        headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
+        headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
+        headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
+        headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x154..0x158].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x174..0x178].copy_from_slice(&0x60000020u32.to_le_bytes());
+
+        let (image_size, sections) = super::parse_pe64_image_headers(&headers).unwrap();
+        assert_eq!(image_size, 0x120000);
+        assert_eq!(sections.len(), 1);
+        assert_eq!(sections[0].virtual_address, 0x1000);
+        assert_eq!(sections[0].mapped_size, 0x1000);
+        assert_eq!(sections[0].characteristics, 0x60000020);
+        assert!(super::checked_readable_section_range(&sections, 0x1100, 0x100).is_ok());
     }
 
     #[test]
