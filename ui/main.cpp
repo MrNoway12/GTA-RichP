@@ -53,6 +53,7 @@ const QStringList languages = {"English","Français","Español","Deutsch","Ру�
 QString translated(int language, const QString &source) {
     static const QHash<QString, QStringList> words = {
         {"Home",{"Home","Accueil","Inicio","Startseite","Главная","主页","ホーム"}},
+        {"New automatic activity controls",{"New automatic activity controls","Nouveaux contrôles d’activité automatique","Nuevos controles de actividad automática","Neue Steuerelemente für automatische Aktivität","Новые настройки автоматической активности","新的自动活动控制","新しい自動アクティビティ設定"}},
         {"Presence",{"Presence","Présence","Presencia","Präsenz","Присутствие","状态","プレゼンス"}},
         {"Settings",{"Settings","Paramètres","Ajustes","Einstellungen","Настройки","设置","設定"}},
         {"Patch notes",{"Patch notes","Notes de version","Notas de versión","Versionshinweise","Примечания","更新日志","更新履歴"}},
@@ -93,6 +94,23 @@ QString translated(int language, const QString &source) {
         {"Game detected",{"Game detected","Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
         {"Session monitoring active",{"Session monitoring active","Surveillance de session active","Supervisión de sesión activa","Sitzungsüberwachung aktiv","Мониторинг активен","会话监控已启动","セッション監視中"}},
         {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
+        {"Automatic game activity",{"Automatic game activity","Activité de jeu automatique","Actividad automática del juego","Automatische Spielaktivität","Автоматическая игровая активность","自动游戏活动","ゲームの自動アクティビティ"}},
+        {"Enable automatic activity",{"Enable automatic activity","Activer l’activité automatique","Activar actividad automática","Automatische Aktivität aktivieren","Включить автоматическую активность","启用自动活动","自動アクティビティを有効化"}},
+        {"Show Map Area",{"Show Map Area","Afficher la zone de la carte","Mostrar zona del mapa","Kartenbereich anzeigen","Показывать область карты","显示地图区域","マップエリアを表示"}},
+        {"Show Vehicle Activity",{"Show Vehicle Activity","Afficher l’activité du véhicule","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать транспорт","显示载具活动","車両アクティビティを表示"}},
+        {"Show Mission Status",{"Show Mission Status","Afficher l’état de mission","Mostrar estado de misión","Missionsstatus anzeigen","Показывать статус задания","显示任务状态","ミッション状態を表示"}},
+        {"Telemetry connection",{"Telemetry connection","Connexion télémétrique","Conexión de telemetría","Telemetrieverbindung","Подключение телеметрии","遥测连接","テレメトリー接続"}},
+        {"Waiting for the game-side telemetry component",{"Waiting for the game-side telemetry component","En attente du composant de télémétrie du jeu","Esperando al componente de telemetría del juego","Warte auf die spielseitige Telemetriekomponente","Ожидание игрового компонента телеметрии","正在等待游戏端遥测组件","ゲーム側テレメトリーコンポーネントを待機中"}},
+        {"Game telemetry connected",{"Game telemetry connected","Télémétrie du jeu connectée","Telemetría del juego conectada","Spieltelemetrie verbunden","Игровая телеметрия подключена","游戏遥测已连接","ゲームテレメトリー接続済み"}},
+        {"Telemetry listener unavailable",{"Telemetry listener unavailable","Écoute télémétrique indisponible","Receptor de telemetría no disponible","Telemetrie-Listener nicht verfügbar","Служба телеметрии недоступна","遥测监听器不可用","テレメトリーリスナーを利用できません"}},
+        {"Automatic activity is disabled",{"Automatic activity is disabled","L’activité automatique est désactivée","La actividad automática está desactivada","Automatische Aktivität ist deaktiviert","Автоматическая активность отключена","自动活动已禁用","自動アクティビティは無効です"}},
+        {"Automatic activity uses live game telemetry when available. Custom Presence takes priority while it is enabled.",{"Automatic activity uses live game telemetry when available. Custom Presence takes priority while it is enabled.","L’activité automatique utilise la télémétrie du jeu lorsqu’elle est disponible. La présence personnalisée reste prioritaire lorsqu’elle est activée.","La actividad automática usa telemetría del juego cuando está disponible. La presencia personalizada tiene prioridad mientras esté activada.","Die automatische Aktivität nutzt verfügbare Spieltelemetrie. Solange Custom Presence aktiviert ist, hat sie Vorrang.","Автоматическая активность использует телеметрию игры, когда она доступна. При включённой пользовательской активности она имеет приоритет.","自动活动会在可用时使用游戏遥测。启用自定义状态时，自定义状态优先。","自動アクティビティは利用可能なゲームテレメトリーを使用します。カスタムプレゼンスが有効な間はそちらが優先されます。"}},
+        {"Automatic activity settings saved.",{"Automatic activity settings saved.","Paramètres d’activité automatique enregistrés.","Ajustes de actividad automática guardados.","Einstellungen für automatische Aktivität gespeichert.","Настройки автоматической активности сохранены.","自动活动设置已保存。","自動アクティビティ設定を保存しました。"}},
+        {"When disabled, saved custom text, images and profiles are preserved. Disable Custom Presence to let automatic activity take over.",{"When disabled, saved custom text, images and profiles are preserved. Disable Custom Presence to let automatic activity take over.","Lorsqu’elle est désactivée, vos textes, images et profils sont conservés. Désactivez la présence personnalisée pour laisser l’activité automatique prendre le relais.","Al desactivarla, se conservan los textos, imágenes y perfiles guardados. Desactiva la presencia personalizada para dar prioridad a la actividad automática.","Bei Deaktivierung bleiben gespeicherte Texte, Bilder und Profile erhalten. Deaktiviere Custom Presence, damit die automatische Aktivität übernimmt.","При отключении сохранённые тексты, изображения и профили остаются. Отключите пользовательскую активность, чтобы включить автоматическую.","禁用后会保留已保存的文本、图片和配置。关闭自定义状态后，自动活动即可接管。","無効にしても保存済みのテキスト、画像、プロファイルは保持されます。自動アクティビティを使うにはカスタムプレゼンスを無効にしてください。"}},
+        {"Alpha.2 · Automatic activity foundation",{"Alpha.2 · Automatic activity foundation","Alpha.2 · Base de l’activité automatique","Alpha.2 · Base de actividad automática","Alpha.2 · Grundlage für automatische Aktivität","Alpha.2 · Основа автоматической активности","Alpha.2 · 自动活动基础","Alpha.2 · 自動アクティビティの基盤"}},
+        {"Added a dedicated Automatic Activity workspace with independent settings for Map Area, Vehicle Activity and Mission Status. The Rust backend now exposes a versioned, loopback-only telemetry receiver and uses fresh, validated game snapshots to build Discord activity when Custom Presence is disabled. If telemetry is missing or stale, GTA RichP safely falls back to its original default activity. Custom Presence can now be fully disabled in the editor without deleting saved values or profiles. This is the companion-app and IPC foundation; a compatible game-side telemetry plugin is still required to provide live data.",{"Added a dedicated Automatic Activity workspace with independent settings for Map Area, Vehicle Activity and Mission Status. The Rust backend now exposes a versioned, loopback-only telemetry receiver and uses fresh, validated game snapshots to build Discord activity when Custom Presence is disabled. If telemetry is missing or stale, GTA RichP safely falls back to its original default activity. Custom Presence can now be fully disabled in the editor without deleting saved values or profiles. This is the companion-app and IPC foundation; a compatible game-side telemetry plugin is still required to provide live data.","Ajout d’un espace dédié à l’activité automatique avec des réglages indépendants pour la zone de carte, l’activité du véhicule et l’état de mission. Le backend Rust fournit désormais un récepteur de télémétrie local versionné et utilise des instantanés de jeu récents et validés pour créer l’activité Discord lorsque la présence personnalisée est désactivée. En l’absence de télémétrie ou si elle est périmée, GTA RichP revient à son activité par défaut. La présence personnalisée peut être entièrement désactivée dans l’éditeur sans supprimer les valeurs ni les profils enregistrés. Il s’agit de la base côté application et IPC ; un plugin de télémétrie compatible côté jeu reste nécessaire pour fournir les données en direct.","Se añadió un espacio de Actividad automática con ajustes independientes para la zona del mapa, la actividad del vehículo y el estado de misión. El backend Rust incorpora un receptor de telemetría local y versionado, y usa instantáneas recientes y validadas del juego para generar la actividad de Discord cuando la presencia personalizada está desactivada. Si la telemetría falta o está obsoleta, GTA RichP vuelve de forma segura a la actividad predeterminada. La presencia personalizada ahora puede desactivarse por completo en el editor sin borrar valores ni perfiles guardados. Esta es la base de la aplicación complementaria y la comunicación IPC; todavía se necesita un plugin compatible dentro del juego para proporcionar datos en directo.","Ein eigener Bereich für automatische Aktivität mit unabhängigen Einstellungen für Kartenbereich, Fahrzeugaktivität und Missionsstatus wurde hinzugefügt. Das Rust-Backend bietet nun einen versionierten, lokalen Telemetrie-Empfänger und verwendet frische, validierte Spieldaten für die Discord-Aktivität, wenn Custom Presence deaktiviert ist. Fehlen Telemetriedaten oder sind sie veraltet, kehrt GTA RichP sicher zur ursprünglichen Standardaktivität zurück. Custom Presence kann im Editor vollständig deaktiviert werden, ohne gespeicherte Werte oder Profile zu löschen. Dies ist die Grundlage für Companion-App und IPC; ein kompatibles spielseitiges Telemetrie-Plugin wird weiterhin benötigt, um Live-Daten bereitzustellen.","Добавлена отдельная панель автоматической активности с независимыми настройками области карты, активности транспорта и статуса задания. Rust-backend теперь предоставляет версионированный локальный приёмник телеметрии и использует свежие проверенные игровые снимки для Discord, когда пользовательская активность отключена. Если телеметрия отсутствует или устарела, GTA RichP безопасно возвращается к исходному статусу. Пользовательскую активность можно полностью отключить в редакторе без удаления сохранённых значений и профилей. Это основа приложения-компаньона и IPC; для передачи данных в реальном времени всё ещё требуется совместимый игровой плагин телеметрии.","新增了独立的自动活动工作区，可分别设置地图区域、载具活动和任务状态。Rust 后端现在提供带版本的本地遥测接收器；关闭自定义状态后，会使用新鲜且经过验证的游戏快照生成 Discord 活动。如果遥测缺失或过期，GTA RichP 会安全回退到原始默认活动。现在可以在编辑器中完全禁用自定义状态，而不会删除已保存的值或配置文件。这是伴侣应用和 IPC 的基础；仍需兼容的游戏端遥测插件才能提供实时数据。","マップエリア、車両アクティビティ、ミッション状態を個別に設定できる自動アクティビティ専用ワークスペースを追加しました。Rustバックエンドにバージョン管理されたローカルテレメトリー受信機を実装し、カスタムプレゼンスが無効な場合は、新しく検証されたゲームスナップショットからDiscordアクティビティを生成します。テレメトリーがない、または古い場合は、元の既定アクティビティへ安全にフォールバックします。保存済みの値やプロファイルを削除せずに、エディター全体でカスタムプレゼンスを無効化できます。これはコンパニオンアプリとIPCの基盤であり、ライブデータの提供には互換性のあるゲーム側テレメトリープラグインが引き続き必要です。"}},
+        {"Alpha.1hf1 · Alpha channel foundation",{"Alpha.1hf1 · Alpha channel foundation","Alpha.1hf1 · Base du canal Alpha","Alpha.1hf1 · Base del canal Alpha","Alpha.1hf1 · Alpha-Kanalgrundlage","Alpha.1hf1 · Основа канала Alpha","Alpha.1hf1 · Alpha 通道基础","Alpha.1hf1 · Alphaチャンネルの基盤"}},
+        {"Established the v0.5.5-based experimental Alpha line, deliberate Stable opt-in and Alpha-only update safeguards. Initial SDK and telemetry architecture research was added; no live game telemetry was included in this foundation build.",{"Established the v0.5.5-based experimental Alpha line, deliberate Stable opt-in and Alpha-only update safeguards. Initial SDK and telemetry architecture research was added; no live game telemetry was included in this foundation build.","Mise en place de la branche expérimentale Alpha basée sur v0.5.5, de l’adhésion volontaire depuis Stable et des protections de mise à jour réservées à Alpha. Les premières recherches sur le SDK et l’architecture de télémétrie ont été ajoutées ; aucune télémétrie de jeu en direct n’était incluse dans cette version fondatrice.","Se estableció la línea experimental Alpha basada en v0.5.5, la adhesión voluntaria desde Stable y las protecciones de actualización exclusivas de Alpha. Se añadió la investigación inicial del SDK y de la arquitectura de telemetría; esta versión fundacional no incluía telemetría del juego en directo.","Die experimentelle Alpha-Linie auf Basis von v0.5.5, der bewusste Wechsel von Stable zu Alpha und die Alpha-exklusiven Update-Sicherungen wurden eingerichtet. Erste SDK- und Telemetrie-Architekturrecherchen wurden ergänzt; Live-Spieltelemetrie war in diesem Grundlagenbuild nicht enthalten.","Создана экспериментальная линия Alpha на базе v0.5.5, добровольный переход со Stable и защита обновлений только внутри Alpha. Добавлено первоначальное исследование SDK и архитектуры телеметрии; в этой базовой сборке не было игровой телеметрии в реальном времени.","建立了基于 v0.5.5 的实验性 Alpha 分支、从 Stable 主动加入的机制以及仅限 Alpha 的更新保护。添加了初步 SDK 和遥测架构研究；此基础版本不包含实时游戏遥测。","v0.5.5を基盤とする実験的なAlpha系列、Stableからの明示的な参加、Alpha限定の更新保護を確立しました。SDKとテレメトリー構成の初期調査を追加しました。この基盤ビルドにはゲームのリアルタイムテレメトリーは含まれていません。"}},
         {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
  
         {"Enable Custom Presence customisation",{"Enable Custom Presence customisation","Activer la personnalisation de la présence","Activar la personalización de presencia","Custom Presence-Anpassung aktivieren","Включить настройку статуса","启用自定义状态","カスタムプレゼンスのカスタマイズを有効化"}},
@@ -286,8 +304,8 @@ class Window final : public QMainWindow {
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
-        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes()); pages->addWidget(makeLogs());
-        const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
+        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeAutomaticActivity()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes()); pages->addWidget(makeLogs());
+        const QStringList names={text("Home"),text("Presence"),text("New automatic activity controls"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
@@ -407,7 +425,7 @@ class Window final : public QMainWindow {
             nav[i]->setProperty("active",i==index);
             nav[i]->style()->unpolish(nav[i]); nav[i]->style()->polish(nav[i]);
         }
-        if (index == 5) refreshLogs();
+        if (index == 6) refreshLogs();
     }
     QWidget *makeHome() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
@@ -467,6 +485,77 @@ class Window final : public QMainWindow {
         });
         l->addWidget(controls); l->addStretch(); return page;
     }
+    QWidget *makeAutomaticActivity() {
+        auto *page=new QWidget;
+        auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28);
+        root->setSpacing(14);
+        root->addWidget(label("AUTOMATIC ACTIVITY  /  EXPERIMENTAL","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("Automatic game activity"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label(text("Automatic activity uses live game telemetry when available. Custom Presence takes priority while it is enabled."),"font-size:13px;color:#8FA4AD;"));
+        const auto initial=request("get_state").value("data").toObject();
+        auto *scroll=new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setStyleSheet("QScrollArea { background:transparent; border:0; } QScrollArea > QWidget > QWidget { background:transparent; }");
+        auto *content=new QWidget; auto *layout=new QVBoxLayout(content);
+        layout->setContentsMargins(0,4,8,4); layout->setSpacing(14);
+        auto *controls=card(); auto *controlLayout=new QVBoxLayout(controls);
+        controlLayout->setContentsMargins(20,18,20,18); controlLayout->setSpacing(12);
+        auto *enabled=new QCheckBox(text("Enable automatic activity"));
+        enabled->setStyleSheet("color:#F2F7F8;font-size:13px;font-weight:700;");
+        enabled->setChecked(initial.value("automatic_activity_enabled").toBool(false));
+        controlLayout->addWidget(enabled);
+        auto *mapArea=new QCheckBox(text("Show Map Area"));
+        auto *vehicleActivity=new QCheckBox(text("Show Vehicle Activity"));
+        auto *missionStatus=new QCheckBox(text("Show Mission Status"));
+        for(auto *option:{mapArea,vehicleActivity,missionStatus}) {
+            option->setStyleSheet("color:#D8E3E6;font-size:12px;");
+            controlLayout->addWidget(option);
+        }
+        mapArea->setChecked(initial.value("show_map_area").toBool(true));
+        vehicleActivity->setChecked(initial.value("show_vehicle_activity").toBool(true));
+        missionStatus->setChecked(initial.value("show_mission_status").toBool(true));
+        auto *statusCard=card(); auto *statusLayout=new QVBoxLayout(statusCard);
+        statusLayout->setContentsMargins(20,18,20,18); statusLayout->setSpacing(8);
+        statusLayout->addWidget(label(text("Telemetry connection"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        auto *connectionStatus=label(initial.value("telemetry_status").toString(text("Waiting for the game-side telemetry component")),"font-size:13px;font-weight:650;color:#DCE7EA;");
+        statusLayout->addWidget(connectionStatus);
+        auto *statusHelp=label("The local receiver accepts protocol v1 snapshots on 127.0.0.1:39143. Live activity requires a compatible game-side component.","font-size:11px;color:#8298A1;");
+        statusLayout->addWidget(statusHelp);
+        auto updateEnabled=[enabled,mapArea,vehicleActivity,missionStatus](bool active){
+            mapArea->setEnabled(active); vehicleActivity->setEnabled(active); missionStatus->setEnabled(active);
+        };
+        updateEnabled(enabled->isChecked());
+        auto saveSettings=[this,enabled,mapArea,vehicleActivity,missionStatus,connectionStatus]{
+            const QJsonObject values{{"enabled",enabled->isChecked()},{"show_map_area",mapArea->isChecked()},
+                {"show_vehicle_activity",vehicleActivity->isChecked()},{"show_mission_status",missionStatus->isChecked()}};
+            const auto response=request("set_automatic_activity",values);
+            if(!response.value("ok").toBool()) {
+                connectionStatus->setText(response.value("error").toString());
+                connectionStatus->setStyleSheet("font-size:11px;color:#FF8795;");
+            } else {
+                connectionStatus->setStyleSheet("font-size:13px;font-weight:650;color:#DCE7EA;");
+            }
+        };
+        connect(enabled,&QCheckBox::toggled,this,[updateEnabled,saveSettings](bool active){updateEnabled(active);saveSettings();});
+        connect(mapArea,&QCheckBox::toggled,this,[saveSettings](bool){saveSettings();});
+        connect(vehicleActivity,&QCheckBox::toggled,this,[saveSettings](bool){saveSettings();});
+        connect(missionStatus,&QCheckBox::toggled,this,[saveSettings](bool){saveSettings();});
+        auto *statusTimer=new QTimer(page);
+        connect(statusTimer,&QTimer::timeout,this,[this,connectionStatus]{
+            const auto response=request("get_state");
+            if(!response.value("ok").toBool()) return;
+            const auto state=response.value("data").toObject();
+            connectionStatus->setText(state.value("telemetry_status").toString(text("Waiting for the game-side telemetry component")));
+            connectionStatus->setStyleSheet(state.value("telemetry_connected").toBool()
+                ? "font-size:13px;font-weight:650;color:#35D6C5;"
+                : "font-size:13px;font-weight:650;color:#DCE7EA;");
+        });
+        statusTimer->start(2000);
+        layout->addWidget(controls); layout->addWidget(statusCard); layout->addStretch();
+        scroll->setWidget(content); root->addWidget(scroll,1);
+        return page;
+    }
     QWidget *makeCustomPresence() {
         auto *page=new QWidget;
         auto *root=new QVBoxLayout(page);
@@ -487,7 +576,7 @@ class Window final : public QMainWindow {
         customizationToggle->setStyleSheet("color:#F2F7F8;font-size:13px;font-weight:650;");
         customizationToggle->setChecked(initial.value("custom_presence_enabled").toBool(true));
         textLayout->addWidget(customizationToggle);
-        textLayout->addWidget(label(text("When disabled, GTA RichP uses its original default Discord activity and ignores all custom text and images."),"font-size:11px;color:#8298A1;"));
+        textLayout->addWidget(label(text("When disabled, saved custom text, images and profiles are preserved. Disable Custom Presence to let automatic activity take over."),"font-size:11px;color:#8298A1;"));
         textLayout->addWidget(label(text("TEXT CONTENT"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         textLayout->addWidget(label(text("Details"),"font-size:13px;font-weight:650;color:#F2F7F8;"));
         auto *details=new QLineEdit; details->setPlaceholderText(text("Enter your Discord activity details")); details->setMaxLength(128); textLayout->addWidget(details);
@@ -520,19 +609,6 @@ class Window final : public QMainWindow {
         auto *presenceStatus=label(text("Changes are applied to the live Discord activity while the game is detected."),"font-size:11px;color:#8298A1;");
         presenceActions->addWidget(applyPresence); presenceActions->addWidget(resetPresence); presenceActions->addStretch();
         imageLayout->addLayout(presenceActions); imageLayout->addWidget(presenceStatus);
-        connect(customizationToggle,&QCheckBox::toggled,this,[this,customizationToggle,presenceStatus](bool enabled){
-            const auto response=request("set_custom_presence_enabled",enabled);
-            if(!response.value("ok").toBool()) {
-                customizationToggle->blockSignals(true);
-                customizationToggle->setChecked(!enabled);
-                customizationToggle->blockSignals(false);
-                presenceStatus->setText(response.value("error").toString());
-                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
-                return;
-            }
-            presenceStatus->setText(text(enabled ? "Custom Presence customisation is enabled." : "Original default Discord activity restored."));
-            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
-        });
         connect(resetPresence,&QPushButton::clicked,this,[this,details,state,largeImageKey,smallImageKey,largeImageText,smallImageText,presenceStatus]{
             if(QMessageBox::question(this,text("Reset to defaults"),text("Reset custom presence to the application defaults?"))!=QMessageBox::Yes)return;
             const auto response=request("reset_custom_presence");
@@ -677,6 +753,29 @@ class Window final : public QMainWindow {
         connect(smallImageText,&QLineEdit::textChanged,this,[updatePreview](const QString &){updatePreview();});
         updatePreview();
         QTimer::singleShot(0,this,refreshDiscordAssets);
+        auto applyCustomEditorState=[customizationToggle,textCard,imageCard,profiles,preview](bool enabled){
+            const auto children=textCard->findChildren<QWidget*>();
+            for(QWidget *child:children) if(child!=customizationToggle) child->setEnabled(enabled);
+            imageCard->setEnabled(enabled);
+            profiles->setEnabled(enabled);
+            preview->setEnabled(enabled);
+        };
+        connect(customizationToggle,&QCheckBox::toggled,this,[this,customizationToggle,presenceStatus,applyCustomEditorState](bool enabled){
+            const auto response=request("set_custom_presence_enabled",enabled);
+            if(!response.value("ok").toBool()) {
+                customizationToggle->blockSignals(true);
+                customizationToggle->setChecked(!enabled);
+                customizationToggle->blockSignals(false);
+                applyCustomEditorState(!enabled);
+                presenceStatus->setText(response.value("error").toString());
+                presenceStatus->setStyleSheet("font-size:11px;color:#FF8795;");
+                return;
+            }
+            applyCustomEditorState(enabled);
+            presenceStatus->setText(text(enabled ? "Custom Presence customisation is enabled." : "Original default Discord activity restored."));
+            presenceStatus->setStyleSheet("font-size:11px;color:#35D6C5;");
+        });
+        applyCustomEditorState(customizationToggle->isChecked());
         layout->addWidget(preview);
         layout->addWidget(textCard);
         layout->addWidget(imageCard);
@@ -804,6 +903,12 @@ class Window final : public QMainWindow {
         scroll->setStyleSheet("QScrollArea { background:transparent; border:0; } QScrollArea > QWidget > QWidget { background:transparent; }");
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
+#ifdef GTA_RP_ALPHA
+        const QList<QPair<QString,QString>> notes={
+            {translated(language,"Alpha.2 · Automatic activity foundation"),translated(language,"Added a dedicated Automatic Activity workspace with independent settings for Map Area, Vehicle Activity and Mission Status. The Rust backend now exposes a versioned, loopback-only telemetry receiver and uses fresh, validated game snapshots to build Discord activity when Custom Presence is disabled. If telemetry is missing or stale, GTA RichP safely falls back to its original default activity. Custom Presence can now be fully disabled in the editor without deleting saved values or profiles. This is the companion-app and IPC foundation; a compatible game-side telemetry plugin is still required to provide live data.")},
+            {translated(language,"Alpha.1hf1 · Alpha channel foundation"),translated(language,"Established the v0.5.5-based experimental Alpha line, deliberate Stable opt-in and Alpha-only update safeguards. Initial SDK and telemetry architecture research was added; no live game telemetry was included in this foundation build.")}
+        };
+#else
         const QList<QPair<QString,QString>> notes={
             {translated(language,"v0.5.5 · Channel identity and updater reliability"),translated(language,"Release channel identity now follows the installed package, not a saved update preference. Installing or downgrading to a Stable release switches the update preference to Stable while preserving the rest of your settings. Legacy Stable hotfixes such as v0.5.3-hf1 remain Stable even if an older preference says Beta. The backend and updater use package metadata and version information to distinguish Stable, Beta and Alpha. The Windows build pipeline now embeds the resolved release channel in the Rust services. No live GTA VI telemetry is included.")},
             {translated(language,"v0.5.4 · Game Session and Alpha updater"),translated(language,"Refined the Game Session layout and status hierarchy. Added a deliberate Alpha opt-in for Stable users. Alpha releases are separate from Stable and Beta; once Alpha is installed, updates are restricted to newer Alpha builds. The backend and updater helper block Alpha-to-Stable/Beta switches and Alpha downgrades. Existing Stable/Beta update paths remain available. No live GTA VI telemetry is included.")},
@@ -833,6 +938,7 @@ class Window final : public QMainWindow {
             {"v0.2  ·  First graphical interface","Introduced the Windows desktop interface."},
             {"v0.1  ·  Initial release","First Discord Rich Presence implementation."}
         };
+#endif
         for(const auto &entry:notes) {
             auto *c=card(); c->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Minimum);
             auto *cl=new QVBoxLayout(c); cl->setContentsMargins(20,16,20,16); cl->setSpacing(8);
@@ -918,12 +1024,12 @@ public:
 #endif
         brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
-        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
+        pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("New automatic activity controls"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
         st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
-        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
+        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeAutomaticActivity());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
