@@ -202,3 +202,37 @@ The GitHub repository metadata reports no declared licence, and the `alpha` tree
 The available evidence establishes that a read-only process-memory reader is technically possible in principle on the user's exact build, because Tequila has implemented one. It does not independently validate the reader's offsets, data structures, or semantics for RichP. The Tequila source is GPL-3.0-or-later, and the RichP repository has no declared licence. Therefore, a new memory reader based on reverse-engineering the same implementation is not approved for implementation or release at this stage.
 
 The next acceptable path is to obtain a documented telemetry interface from Tequila or an explicit reuse/licensing agreement, or to complete an independent technical and legal review before implementing a separately derived reader. Until one of those gates is met, keep the Alpha.2 receiver isolated and do not claim live telemetry support.
+
+
+## Independent SDK survey — 2026-12-27
+
+A fresh survey found two more public GTA VI telemetry/modding examples. Neither is currently a drop-in solution for the user's Tequila 0.7.2 installation.
+
+### VISE telemetry HUD example
+
+The public `VISE-linux` repository includes a C++20 telemetry HUD example for GTA VI 1.0.2.1. It demonstrates player/entity/vehicle/world wrappers, heading conversion, player-character identification, and coordinate-to-region classification. Its plugin is explicitly built against the VISE SDK and its lifecycle callbacks; therefore it requires the VISE host/SDK and does not provide a host-neutral telemetry feed. It conflicts with the user's stated preference not to add a VISE dependency.
+
+Reference: https://github.com/MiguVT/VISE-linux/tree/main/examples/cpp-telemetry-hud
+
+### Standalone GTA VI Modding SDK
+
+The public `gta6-modding-sdk` project documents a C ABI, generated native bindings and an in-process runtime. Its README reports read-only in-game tests under the DexNom/VIctory host, including reading player handle, coordinates, heading and health. It also explicitly says several features remain untested in-game and its runtime host path is DexNom/VIctory. The inspected runtime documentation describes a GTA VI 1.0.2.1 executable image and build-specific identity checks, but does not establish compatibility with Tequila's `larp-image-b99f876b` runtime or expose a Tequila plugin contract.
+
+Reference: https://github.com/liam-mcelhaney122/gta6-modding-sdk
+
+### Updated decision matrix
+
+| Route | Tequila 0.7.2 compatible without extra host? | External telemetry to RichP? | Decision |
+|---|---:|---:|---|
+| Tequila internal reader | Yes, internal only | No documented export | Ask maintainers for an export/API |
+| VISE SDK HUD/plugin | Not established; requires VISE | Only through a VISE plugin we would have to build | Reject as default because it adds VISE |
+| DexNom/VIctory SDK runtime | Not established for Tequila | Plugin ABI exists under its own host | Research only; not a Tequila drop-in |
+| RichP independent process reader | Potentially, subject to binary/build verification | Yes, via existing Alpha.2 loopback receiver | Blocked pending independent RE and licence decision |
+
+### Build identity warning
+
+The string `1.0.2.1` alone is not a sufficient compatibility key. The user's Tequila source checks for the mapped `larp-image-b99f876b` image. Other public SDK projects describe their own executable dumps, image identities, host-patched images and loader environments. Do not equate these builds or reuse their offsets/ABI assumptions merely because the marketing version matches.
+
+### Immediate engineering gate
+
+The research has not yet established a supported Tequila telemetry export or a host-independent, validated SDK. RichP's repo currently has no declared licence. The implementation therefore remains blocked from adding a game-memory reader or third-party SDK-derived code. The next concrete step is to resolve RichP's intended licence and request a supported telemetry-export path from Tequila; in parallel, preserve the current receiver and add tests around protocol validation independently of the game reader. No VISE, Keywright, injector, or extra game-side runtime should be made a requirement by default.
