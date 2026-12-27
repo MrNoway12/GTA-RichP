@@ -247,3 +247,13 @@ The immediate work is to harden and test the existing protocol boundary while th
 The active runtime remains Tequila 0.7.2 on GTA VI 1.0.2.1 (b99f876b). Keywright/VISE/DexNom research is historical comparison only and is not an approved dependency for this setup. The next integration step remains obtaining a documented Tequila telemetry export or maintainer-approved interface. If no such interface exists, a separately designed reader requires its own independent build-specific validation and legal review before code is written.
 
 Do not ship a game-memory reader, bundle a loader, change Tequila settings, or claim live telemetry until the end-to-end sender has been demonstrated on the user's actual installation.
+
+## Alpha Tequila bridge prototype — 2026-12-27
+
+A local Tequila-side prototype patch has now been prepared against the user-supplied Tequila 0.7.2 source archive. It adds a best-effort loopback sender to Tequila's existing Discord RPC sampling loop. The sender reuses the already-created `GameSnapshot`; it does not add another process-memory reader, copy Tequila offsets into RichP, or write to the game process.
+
+The bridge sends protocol v1 JSON snapshots to `127.0.0.1:39143`, matching the Alpha receiver. It exports game-running/player-available state, the configured region, travel mode, mission flag, build identifier `b99f876b`, a monotonic sequence and a fresh Unix-millisecond timestamp. The current Tequila snapshot does not expose a verified vehicle model name or mission title, so those fields remain descriptive/empty rather than fabricated. A missing game snapshot sends an explicit not-running message. Connections and writes have short 100 ms timeouts and are best-effort so RichP being closed does not stop Tequila.
+
+**Prototype limitations:** the patch is a local source change to the user's Tequila 0.7.2 tree, not a change to the Tequila upstream repository or installed executable. It has not been compiled because the current environment has no Cargo toolchain. It must be built and tested on Windows against the user's Tequila install before it can be called working integration. The current sender runs inside Tequila's existing Discord RPC worker, so Tequila's Discord Rich Presence setting must remain enabled for this prototype; this also means Tequila and RichP can both publish to Discord. For testing, the user should temporarily disable one publisher manually and reversibly. Do not silently change Tequila settings.
+
+The Tequila-side patch remains under Tequila's GPL-3.0-or-later source tree. No Tequila implementation code is added to the MIT-licensed RichP repository. The RichP receiver remains on the `alpha` branch only. No Stable/Beta changes, release or tag are made.
