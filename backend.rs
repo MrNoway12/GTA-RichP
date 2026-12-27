@@ -7,7 +7,7 @@ use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
     path::PathBuf,
     process::Command,
