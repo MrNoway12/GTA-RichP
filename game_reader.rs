@@ -301,7 +301,7 @@ pub fn inspect_process(_pid: u32) -> BuildProbe {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_supported_image_name, validate_pe64_image_headers, BuildProbe, PE_HEADER_READ_SIZE};
+    use super::{is_supported_image_name, validate_pe64_image_headers, BuildProbe, PE_HEADER_READ_SIZE, SUPPORTED_PE_TIMESTAMP};
 
     #[test]
     fn rejects_a_different_pe_build_timestamp() {
