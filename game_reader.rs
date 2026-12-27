@@ -65,6 +65,20 @@ fn checked_image_range(image_size: u32, rva: u32, length: usize) -> Result<(), &
 }
 
 #[cfg(windows)]
+unsafe fn read_readable_image_range(
+    process: winapi::um::winnt::HANDLE,
+    image_base: winapi::shared::minwindef::HMODULE,
+    image_size: u32,
+    sections: &[ImageSection],
+    rva: u32,
+    output: &mut [u8],
+) -> Result<(), String> {
+    checked_readable_image_range(image_size, sections, rva, output.len())
+        .map_err(str::to_string)?;
+    read_image_range(process, image_base, image_size, rva, output)
+}
+
+#[cfg(windows)]
 unsafe fn read_image_range(
     process: winapi::um::winnt::HANDLE,
     image_base: winapi::shared::minwindef::HMODULE,
@@ -179,6 +193,16 @@ fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>), &'
         sections.push(ImageSection { virtual_address, mapped_size, characteristics });
     }
     Ok((image_size, sections))
+}
+
+fn checked_readable_image_range(
+    image_size: u32,
+    sections: &[ImageSection],
+    rva: u32,
+    length: usize,
+) -> Result<(), &'static str> {
+    checked_image_range(image_size, rva, length)?;
+    checked_readable_section_range(sections, rva, length)
 }
 
 fn validate_image_section_map(sections: &[ImageSection]) -> Result<(), &'static str> {
@@ -300,13 +324,17 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 ));
                 break;
             }
-            let image_size = match validate_pe64_image_headers(&header_buffer) {
-                Ok(size) => size,
+            let (image_size, sections) = match parse_pe64_image_headers(&header_buffer) {
+                Ok(parsed) => parsed,
                 Err(error) => {
                     validation_error = Some(format!("Mapped build image failed PE validation: {error}"));
                     break;
                 }
             };
+            if let Err(error) = validate_image_section_map(&sections) {
+                validation_error = Some(format!("Mapped build image section map is unsafe: {error}"));
+                break;
+            }
 
             // Compare the PE-declared image boundary with the Windows loader's
             // mapped-module metadata before trusting any image-relative range.
@@ -490,6 +518,27 @@ mod tests {
         headers[0x154..0x158].copy_from_slice(&u32::MAX.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section virtual range overflow"));
+    }
+
+    #[test]
+    fn bounds_readable_ranges_by_both_image_and_section_maps() {
+        let sections = [
+            super::ImageSection { virtual_address: 0x1000, mapped_size: 0x1000, characteristics: super::IMAGE_SCN_MEM_READ },
+            super::ImageSection { virtual_address: 0x3000, mapped_size: 0x1000, characteristics: 0x2000_0000 },
+        ];
+        assert!(super::checked_readable_image_range(0x5000, &sections, 0x1100, 0x100).is_ok());
+        assert_eq!(
+            super::checked_readable_image_range(0x5000, &sections, 0x4f00, 0x200),
+            Err("requested range is outside a single mapped section")
+        );
+        assert_eq!(
+            super::checked_readable_image_range(0x5000, &sections, 0x3100, 0x100),
+            Err("requested section is not marked readable")
+        );
+        assert_eq!(
+            super::checked_readable_image_range(0x2000, &sections, 0x1f00, 0x200),
+            Err("requested image range is outside the mapped image")
+        );
     }
 
     #[test]
