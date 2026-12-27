@@ -4,9 +4,15 @@
 
 GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.5
+## Current version: v0.5.5-hf1
 
-**v0.5.5 is the latest Stable release.** It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
+**v0.5.5-hf1 is the latest Stable release.** It is a minimal maintenance hotfix that corrects the Stable-to-Alpha update handoff. It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
+
+### What's new in v0.5.5 HF1
+
+- **Stable-to-Alpha handoff:** Fixed the installation step reverting to Stable after the app had successfully discovered an Alpha release. A deliberate Alpha opt-in is now respected throughout update installation.
+- **Minimum supported Stable version:** v0.5.5 HF1 is the minimum supported Stable version for the corrected in-app Alpha opt-in path. Users on v0.5.5 should install this hotfix before joining Alpha.
+- **Maintenance-only scope:** No new application features or unrelated UI changes are included.
 
 ### What's new in v0.5.5
 
@@ -27,7 +33,7 @@ The in-app updater may not work reliably when updating from an older release to 
 
 The v0.5.3 HF1-to-v0.5.4 in-app update path has now been tested successfully. Future updates continue to use verified packages, channel metadata and the staged updater installation process.
 
-**Minimum supported version:** v0.5.3 HF1. Older Stable and Beta releases are no longer offered in the in-app version selector. Older GitHub releases remain available for historical reference.
+**Minimum supported version:** v0.5.5 HF1. Older Stable and Beta releases are no longer offered in the in-app version selector. Older GitHub releases remain available for historical reference. Older Stable and Beta releases are no longer offered in the in-app version selector. Older GitHub releases remain available for historical reference.
 
 ### What's new in v0.5.4
 
@@ -123,7 +129,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.5 is the latest published Stable release and completes the v0.5.x maintenance phase.
+- **Stable:** main is the production release line. v0.5.5-hf1 is the latest published Stable release and provides the corrected Stable-to-Alpha handoff.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
 - **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Alpha builds use Cargo versions such as `0.5.5-alpha.1` and GitHub tags such as `v0.5.5-alpha.1`, while the user-facing build name remains `Alpha.1`. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
