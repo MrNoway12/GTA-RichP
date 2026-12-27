@@ -149,7 +149,7 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
         handleapi::CloseHandle,
         memoryapi::ReadProcessMemory,
         processthreadsapi::OpenProcess,
-        psapi::{EnumProcessModulesEx, GetModuleFileNameExW, LIST_MODULES_ALL},
+        psapi::{EnumProcessModulesEx, GetModuleFileNameExW, GetModuleInformation, MODULEINFO, LIST_MODULES_ALL},
         winnt::{PROCESS_QUERY_INFORMATION, PROCESS_VM_READ},
     };
 
@@ -234,14 +234,37 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 }
             };
 
+            // Compare the PE-declared image boundary with the Windows loader's
+            // mapped-module metadata before trusting any image-relative range.
+            let mut module_info: MODULEINFO = mem::zeroed();
+            if GetModuleInformation(
+                process,
+                *module,
+                &mut module_info,
+                mem::size_of::<MODULEINFO>() as DWORD,
+            ) == 0 {
+                validation_error = Some(format!(
+                    "Could not query mapped build image information (Windows error {})",
+                    GetLastError()
+                ));
+                break;
+            }
+            if module_info.lpBaseOfDll != *module || module_info.SizeOfImage != image_size {
+                validation_error = Some(format!(
+                    "Mapped image boundary mismatch (PE size {}, loader size {})",
+                    image_size,
+                    module_info.SizeOfImage
+                ));
+                break;
+            }
+
             // Re-read the validated header through the image-relative bounded
-            // reader. This ensures the same range checks used by future
-            // build-specific field reads are exercised against the live module.
+            // reader using the loader-confirmed mapped image size.
             let mut verified_headers = [0u8; PE_HEADER_READ_SIZE];
             if let Err(error) = read_image_range(
                 process,
                 *module,
-                image_size,
+                module_info.SizeOfImage,
                 0,
                 &mut verified_headers,
             ) {
