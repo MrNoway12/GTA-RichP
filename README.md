@@ -4,9 +4,9 @@
 
 GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.5
+## Latest Stable version: v0.5.5-hf1
 
-**v0.5.5 is the latest Stable release.** The `alpha` branch is now developing the public experimental **Alpha.2** build on the v0.5.5 foundation. Stable `main` and Beta `develop` remain separate and are not changed by Alpha work.
+**v0.5.5-hf1 is the latest public Stable release.** The `alpha` branch is now developing the public experimental **Alpha.2** build on the v0.5.5 foundation. Stable `main` and Beta `develop` remain separate and are not changed by Alpha work.
 
 ### What's new in v0.5.5
 
@@ -133,7 +133,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.5 is the latest published Stable release and completes the v0.5.x maintenance phase.
+- **Stable:** main is the production release line. v0.5.5-hf1 is the latest published Stable release; v0.5.5 remains the Alpha foundation.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
 - **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Current development is Cargo version `0.5.5-alpha.2` and user-facing build name `Alpha.2`. Alpha hotfixes retain the same sequence and use SemVer suffixes such as `0.5.5-alpha.2hotfix1` (displayed as `Alpha.2hf1`). Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater. The Alpha app displays Alpha Patch Notes only.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
