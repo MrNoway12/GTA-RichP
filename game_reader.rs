@@ -74,7 +74,7 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
         memoryapi::ReadProcessMemory,
         processthreadsapi::OpenProcess,
         psapi::{EnumProcessModulesEx, GetModuleFileNameExW, LIST_MODULES_ALL},
-        winnt::{LPCVOID, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ},
+        winnt::{PROCESS_QUERY_INFORMATION, PROCESS_VM_READ},
     };
 
     unsafe {
@@ -138,7 +138,7 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
             let mut bytes_read = 0usize;
             let read_ok = ReadProcessMemory(
                 process,
-                *module as LPCVOID,
+                *module as *const _,
                 header_buffer.as_mut_ptr() as *mut _,
                 header_buffer.len(),
                 &mut bytes_read,
