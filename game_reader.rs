@@ -20,6 +20,31 @@ struct ImageSection {
     characteristics: u32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct PeDebugDirectory {
+    rva: u32,
+    size: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CodeViewIdentity {
+    guid: [u8; 16],
+    age: u32,
+}
+
+impl CodeViewIdentity {
+    fn display_id(&self) -> String {
+        let g = &self.guid;
+        format!(
+            "{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}/{}",
+            u32::from_le_bytes(g[0..4].try_into().unwrap()),
+            u16::from_le_bytes(g[4..6].try_into().unwrap()),
+            u16::from_le_bytes(g[6..8].try_into().unwrap()),
+            g[8], g[9], g[10], g[11], g[12], g[13], g[14], g[15], self.age
+        )
+    }
+}
+
 /// Permit a future data read only when the complete range lies inside one
 /// PE section explicitly marked readable. This rejects gaps and cross-section
 /// reads even when they fall inside SizeOfImage.
@@ -124,7 +149,7 @@ pub fn is_supported_image_name(name: &str) -> bool {
 
 /// Validate the fixed PE metadata needed to establish a 64-bit image boundary.
 /// This intentionally does not interpret sections, relocations, or game data.
-fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>), &'static str> {
+fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>, Option<PeDebugDirectory>), &'static str> {
     if bytes.len() < PE_HEADER_READ_SIZE {
         return Err("PE header buffer is incomplete");
     }
@@ -171,6 +196,34 @@ fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>), &'
     if image_size == 0 || image_size > MAX_SUPPORTED_IMAGE_SIZE {
         return Err("image size is outside the accepted bounds");
     }
+    let number_of_directories = if optional_size >= 112 {
+        u32::from_le_bytes(bytes[optional_start + 108..optional_start + 112].try_into().unwrap())
+    } else {
+        0
+    };
+    let debug_directory = if number_of_directories > 6 {
+        let required_optional_size = 112 + 7 * 8;
+        if optional_size < required_optional_size {
+            return Err("PE debug directory entry is truncated");
+        }
+        let entry = optional_start + 112 + 6 * 8;
+        let rva = u32::from_le_bytes(bytes[entry..entry + 4].try_into().unwrap());
+        let size = u32::from_le_bytes(bytes[entry + 4..entry + 8].try_into().unwrap());
+        if rva == 0 && size == 0 {
+            None
+        } else {
+            if rva == 0 || size == 0 || size % 28 != 0 || size > 28 * 64 {
+                return Err("PE debug directory has invalid bounds");
+            }
+            let end = rva.checked_add(size).ok_or("PE debug directory range overflow")?;
+            if end > image_size {
+                return Err("PE debug directory is outside the mapped image");
+            }
+            Some(PeDebugDirectory { rva, size })
+        }
+    } else {
+        None
+    };
     let section_table_size = section_count.checked_mul(40)
         .ok_or("PE section table size overflow")?;
     let section_table_end = optional_end.checked_add(section_table_size)
@@ -192,7 +245,10 @@ fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>), &'
         let characteristics = u32::from_le_bytes(bytes[start + 36..start + 40].try_into().unwrap());
         sections.push(ImageSection { virtual_address, mapped_size, characteristics });
     }
-    Ok((image_size, sections))
+    if let Some(debug) = debug_directory {
+        checked_readable_section_range(&sections, debug.rva, debug.size as usize)?;
+    }
+    Ok((image_size, sections, debug_directory))
 }
 
 fn checked_readable_image_range(
@@ -203,6 +259,39 @@ fn checked_readable_image_range(
 ) -> Result<(), &'static str> {
     checked_image_range(image_size, rva, length)?;
     checked_readable_section_range(sections, rva, length)
+}
+
+fn parse_codeview_identity(debug_entries: &[u8]) -> Result<Option<CodeViewIdentity>, &'static str> {
+    if debug_entries.is_empty() || debug_entries.len() % 28 != 0 || debug_entries.len() > 28 * 64 {
+        return Err("PE debug directory buffer has invalid bounds");
+    }
+    for entry in debug_entries.chunks_exact(28) {
+        let kind = u32::from_le_bytes(entry[12..16].try_into().unwrap());
+        if kind != 2 {
+            continue;
+        }
+        let data_size = u32::from_le_bytes(entry[16..20].try_into().unwrap()) as usize;
+        if data_size < 24 {
+            return Err("CodeView record is truncated");
+        }
+        // The payload is read separately through the validated section map.
+        let data_rva = u32::from_le_bytes(entry[20..24].try_into().unwrap());
+        return Ok(Some(CodeViewIdentity { guid: [0; 16], age: data_rva }));
+    }
+    Ok(None)
+}
+
+fn parse_rsds_identity(record: &[u8]) -> Result<CodeViewIdentity, &'static str> {
+    if record.len() < 24 || &record[0..4] != b"RSDS" {
+        return Err("CodeView record is not a complete RSDS record");
+    }
+    let mut guid = [0u8; 16];
+    guid.copy_from_slice(&record[4..20]);
+    let age = u32::from_le_bytes(record[20..24].try_into().unwrap());
+    if age == 0 {
+        return Err("CodeView PDB age is invalid");
+    }
+    Ok(CodeViewIdentity { guid, age })
 }
 
 fn validate_image_section_map(sections: &[ImageSection]) -> Result<(), &'static str> {
@@ -324,7 +413,7 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 ));
                 break;
             }
-            let (image_size, sections) = match parse_pe64_image_headers(&header_buffer) {
+            let (image_size, sections, debug_directory) = match parse_pe64_image_headers(&header_buffer) {
                 Ok(parsed) => parsed,
                 Err(error) => {
                     validation_error = Some(format!("Mapped build image failed PE validation: {error}"));
@@ -581,12 +670,13 @@ mod tests {
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x16c..0x170].copy_from_slice(&0x60000020u32.to_le_bytes());
 
-        let (image_size, sections) = super::parse_pe64_image_headers(&headers).unwrap();
+        let (image_size, sections, debug_directory) = super::parse_pe64_image_headers(&headers).unwrap();
         assert_eq!(image_size, 0x120000);
         assert_eq!(sections.len(), 1);
         assert_eq!(sections[0].virtual_address, 0x1000);
         assert_eq!(sections[0].mapped_size, 0x1000);
         assert_eq!(sections[0].characteristics, 0x60000020);
+        assert_eq!(debug_directory, None);
         assert!(super::checked_readable_section_range(&sections, 0x1100, 0x100).is_ok());
     }
 
