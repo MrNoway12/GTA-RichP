@@ -104,6 +104,12 @@ Before choosing or integrating an SDK, test on the user's actual Windows PC and 
 
 Do not select a permanent SDK dependency or implement live telemetry in this release. Use the VODKA-compatible modsdk as the first candidate for a minimal read-only proof of concept in the later Alpha work. Keep Menyoo DX12 as an optional host-specific alternative and the standalone GTA 6 Mod SDK as a research reference. The final choice depends on verification against the exact local game build and installed VODKA version.
 
+## SDK candidate update: Keywright
+
+The VODKA-compatible `modsdk` candidate has since been renamed **Keywright** (the rename applies from Keywright 1.8; mods and CMake projects built against the earlier name are intended to remain compatible). Its current documentation lists VODKA as a supported layer and says its in-game tests run under VODKA. The documented target game build is GTA VI 1.0.2.1, executable build identifier `1794606036`. The loader uses a versioned C ABI with C++ helpers; native calls must remain on the game's script thread, and tick callbacks must be short. A mod must be built against the SDK and should pin its supported game build in `mod.toml`.
+
+For the first game-side component, use Keywright's read-only game-layer accessors for player/vehicle/mission state rather than copying Tequila's process-memory offsets. Tequila 0.7.2 remains a reference for the desired snapshot shape and its configurable rectangle/polygon region matching, not an implementation to transplant. Before building or packaging the plugin, confirm the user's installed GTA VI build and VODKA/Keywright versions; do not silently assume that the documented build matches the local installation.
+
 ## Alpha.2 local telemetry protocol
 
 The Alpha.2 Rust backend now opens a separate loopback-only TCP listener at `127.0.0.1:39143`. This is isolated from the existing Qt-to-backend command listener on port `39142`. The receiver accepts one UTF-8 JSON object terminated by a newline per connection, with a maximum message size of 16 KiB.
