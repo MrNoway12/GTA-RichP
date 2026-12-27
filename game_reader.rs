@@ -284,7 +284,7 @@ mod tests {
         let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
-        headers[0x40..0x44].copy_from_slice(b"PE\\0\\0");
+        headers[0x40..0x44].copy_from_slice(b"PE\0\0");
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
