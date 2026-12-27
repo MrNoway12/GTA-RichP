@@ -52,6 +52,20 @@ This roadmap describes the intended direction of the project. Stable, Beta and A
 - No major new application features or unrelated architectural rewrite.
 - No RC for this v0.5.x patch release.
 
+## Alpha.2 — Automatic activity companion foundation
+
+**Current public Alpha development target.** Deliver the first substantial companion-app implementation as one community-facing experimental release.
+
+- Add a dedicated **New automatic activity controls** sidebar tab, with independent master, Map Area, Vehicle Activity and Mission Status controls.
+- Persist the automatic activity settings independently from Custom Presence.
+- Allow the complete Custom Presence editor to be disabled and visibly greyed out without deleting saved text, images or profiles.
+- Add a versioned loopback telemetry receiver and validated snapshot-to-Discord activity composition.
+- Reject unsupported, malformed, oversized or stale telemetry and fall back to the existing default GTA RichP activity when no fresh snapshot is available.
+- Keep the existing Discord IPC, process/window detection, pause/resume, updater, logs and language support intact.
+- Show Alpha release notes only in Alpha builds.
+- A compatible VODKA/modsdk game-side sender is still required for live telemetry; the receiver foundation alone does not provide game data.
+- Publish Alpha.2 for external/community testing when the companion implementation and Windows CI are ready. Follow up with `Alpha.2hf1`, `Alpha.2hf2`, etc. as needed.
+
 ## v0.6 — Experimental live game integration
 
 **Focus:** begin the first controlled implementation of live game-state integration in the separate Alpha development path.
