@@ -236,3 +236,14 @@ The string `1.0.2.1` alone is not a sufficient compatibility key. The user's Teq
 ### Immediate engineering gate
 
 The research has not yet established a supported Tequila telemetry export or a host-independent, validated SDK. RichP's repo currently has no declared licence. The implementation therefore remains blocked from adding a game-memory reader or third-party SDK-derived code. The next concrete step is to resolve RichP's intended licence and request a supported telemetry-export path from Tequila; in parallel, preserve the current receiver and add tests around protocol validation independently of the game reader. No VISE, Keywright, injector, or extra game-side runtime should be made a requirement by default.
+
+
+## Current engineering gate after licensing — 2026-12-27
+
+The project licence is now MIT on the Alpha branch (root LICENSE file, Cargo package metadata and README). This resolves RichP's previously missing project-level licence declaration, but it does not grant permission to copy Tequila's GPL-3.0-or-later implementation. No Tequila code or offsets have been copied.
+
+The immediate work is to harden and test the existing protocol boundary while the external sender path remains unresolved. Additional Rust tests now cover future-clock-skew rejection, blank and oversized build identifiers, zero sequence numbers, and unavailable game/player states. These tests validate the receiver's current generic protocol checks; they do not prove compatibility with the user's retail executable or authenticate a sender.
+
+The active runtime remains Tequila 0.7.2 on GTA VI 1.0.2.1 (b99f876b). Keywright/VISE/DexNom research is historical comparison only and is not an approved dependency for this setup. The next integration step remains obtaining a documented Tequila telemetry export or maintainer-approved interface. If no such interface exists, a separately designed reader requires its own independent build-specific validation and legal review before code is written.
+
+Do not ship a game-memory reader, bundle a loader, change Tequila settings, or claim live telemetry until the end-to-end sender has been demonstrated on the user's actual installation.
