@@ -50,8 +50,10 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         return Err("image is not AMD64");
     }
     let optional_size = u16::from_le_bytes(bytes[pe_offset + 20..pe_offset + 22].try_into().unwrap()) as usize;
-    if optional_size < 60 || optional_start.checked_add(60).filter(|end| *end <= bytes.len()).is_none() {
-        return Err("PE32+ optional header is truncated");
+    let optional_end = optional_start.checked_add(optional_size)
+        .ok_or("PE optional header size overflow")?;
+    if optional_size < 60 || optional_end > bytes.len() {
+        return Err("PE32+ optional header is truncated or outside the header buffer");
     }
     let magic = u16::from_le_bytes(bytes[optional_start..optional_start + 2].try_into().unwrap());
     if magic != 0x20b {
