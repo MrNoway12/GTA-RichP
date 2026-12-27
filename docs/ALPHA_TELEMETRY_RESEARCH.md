@@ -1,6 +1,6 @@
 # Alpha Telemetry Research — v0.5.5
 
-**Status:** Preliminary research only. No game plugin or live telemetry is implemented in v0.5.5.
+**Status:** Alpha.2 companion-app receiver and activity composition are implemented on the `alpha` branch. A compatible game-side plugin is still required; no live GTA VI telemetry is available until that component is built and installed.
 
 ## Objective
 
@@ -103,3 +103,33 @@ Before choosing or integrating an SDK, test on the user's actual Windows PC and 
 ## Decision for v0.5.5
 
 Do not select a permanent SDK dependency or implement live telemetry in this release. Use the VODKA-compatible modsdk as the first candidate for a minimal read-only proof of concept in the later Alpha work. Keep Menyoo DX12 as an optional host-specific alternative and the standalone GTA 6 Mod SDK as a research reference. The final choice depends on verification against the exact local game build and installed VODKA version.
+
+## Alpha.2 local telemetry protocol
+
+The Alpha.2 Rust backend now opens a separate loopback-only TCP listener at `127.0.0.1:39143`. This is isolated from the existing Qt-to-backend command listener on port `39142`. The receiver accepts one UTF-8 JSON object terminated by a newline per connection, with a maximum message size of 16 KiB.
+
+Protocol v1 payload:
+
+```json
+{
+  "protocol_version": 1,
+  "game_build": "verified-game-build-id",
+  "sequence": 1,
+  "timestamp_unix_ms": 1800000000000,
+  "game_running": true,
+  "player_available": true,
+  "area": "Vice City",
+  "in_vehicle": true,
+  "vehicle": "Sports car",
+  "mission_active": false,
+  "mission": null
+}
+```
+
+Required fields are `protocol_version`, `game_build`, `sequence`, `timestamp_unix_ms`, `game_running` and `player_available`. The remaining fields are optional and should be `null` when unavailable. The sender must increment `sequence` for every snapshot and refresh the timestamp for each message.
+
+The receiver rejects unsupported protocol versions, missing/oversized build identifiers, zero sequence numbers, malformed JSON, incomplete/oversized messages and snapshots older than 15 seconds (with a five-second allowance for clock skew into the future). Only loopback connections are accepted. The receiver never makes native game calls and does not block the game's script thread; those responsibilities belong to the separate game-side component.
+
+Automatic activity is opt-in and Custom Presence retains priority while enabled. When Custom Presence is disabled and fresh telemetry is available, the backend composes Discord State from the enabled Map Area, Vehicle Activity and Mission Status options. If the receiver has no fresh snapshot, the existing default GTA RichP activity is used instead. The original Discord IPC worker, game detection, pause/resume and Custom Presence settings remain separate.
+
+**Current limitation:** Alpha.2 contains the companion-app UI, settings persistence, telemetry receiver and activity composition. It does not yet ship a VODKA/modsdk game plugin. The UI therefore reports that it is waiting for the game-side telemetry component until a compatible sender is installed and running. Do not describe this receiver foundation as completed live game integration.
