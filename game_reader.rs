@@ -291,7 +291,7 @@ mod tests {
         headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
         headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
         headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
-        headers[0x154..0x158].copy_from_slice(&0x11f000u32.to_le_bytes());
+        headers[0x154..0x158].copy_from_slice(&0x120000u32.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section virtual range is outside the mapped image"));
     }
