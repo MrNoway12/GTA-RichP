@@ -414,6 +414,7 @@ mod tests {
         headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x154..0x158].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x16c..0x170].copy_from_slice(&0x60000020u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Ok(0x120000));
     }
 
@@ -468,6 +469,7 @@ mod tests {
         headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x154..0x158].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x16c..0x170].copy_from_slice(&0x60000020u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Ok(0x120000));
     }
 
