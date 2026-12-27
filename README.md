@@ -6,7 +6,7 @@ GTA RichP detects Grand Theft Auto VI through native game-process and game-windo
 
 ## Current version: v0.5.5
 
-**v0.5.5 is the latest Stable release.** It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
+**v0.5.5 is the latest Stable release.** The `alpha` branch is now developing the public experimental **Alpha.2** build on the v0.5.5 foundation. Stable `main` and Beta `develop` remain separate and are not changed by Alpha work.
 
 ### What's new in v0.5.5
 
@@ -20,6 +20,14 @@ The v0.5.5 work closes the remaining release-channel and updater edge cases befo
 - **Regression coverage:** Added tests for package channel precedence, legacy hotfix classification, settings preservation, metadata refresh, channel alignment and partial-install rollback.
 - **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
 
+
+### Alpha.2 development snapshot
+
+Cargo version: `0.5.5-alpha.2` · User-facing version: **Alpha.2**
+
+Alpha.2 adds a dedicated **New automatic activity controls** sidebar workspace, independent saved settings for Map Area, Vehicle Activity and Mission Status, a versioned loopback telemetry receiver on `127.0.0.1:39143`, and safe fallback to the original activity when telemetry is absent or stale. Custom Presence can be fully disabled in its editor while preserving saved text, images and profiles. The Alpha Patch Notes page displays Alpha entries only.
+
+**Important limitation:** this is the companion-app and IPC foundation. A compatible VODKA/modsdk game-side telemetry plugin is not included yet, so live game-state updates require that separate component. See [the Alpha telemetry research and protocol](docs/ALPHA_TELEMETRY_RESEARCH.md). Alpha is experimental and intended for public community testing; hotfixes may follow.
 
 ### Important: install v0.5.3 HF1 manually
 
@@ -114,6 +122,8 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Named Custom Presence profiles and custom Discord images.
 - Live Rich Presence preview.
 - Master toggle to restore the original default activity.
+- Alpha-only **New automatic activity controls** workspace with independent Map Area, Vehicle Activity and Mission Status options.
+- Alpha local telemetry receiver with protocol validation, stale-data rejection and safe default-presence fallback.
 - Patch Notes and release history.
 - Stable and Beta update channels, with Stable selected by default.
 - Deliberate opt-in to the experimental Alpha update channel, with Alpha-only updates after installation.
@@ -125,7 +135,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 - **Stable:** main is the production release line. v0.5.5 is the latest published Stable release and completes the v0.5.x maintenance phase.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
-- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. The current Alpha hotfix being prepared is Cargo version `0.5.5-alpha.1hotfix1`, GitHub tag `v0.5.5-alpha.1hotfix1`, and user-facing build name `Alpha.1hf1`. Alpha hotfixes retain the same sequence and use the `hotfixN` SemVer suffix. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
+- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Current development is Cargo version `0.5.5-alpha.2` and user-facing build name `Alpha.2`. Alpha hotfixes retain the same sequence and use SemVer suffixes such as `0.5.5-alpha.2hotfix1` (displayed as `Alpha.2hf1`). Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater. The Alpha app displays Alpha Patch Notes only.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
 - Patch updates in the v0.5.x line do not require Release Candidates. RCs are reserved for major `0.*` updates when explicitly planned.
 
