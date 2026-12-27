@@ -249,7 +249,7 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 ));
                 break;
             }
-            if module_info.lpBaseOfDll != *module || module_info.SizeOfImage != image_size {
+            if module_info.lpBaseOfDll != (*module as *mut _) || module_info.SizeOfImage != image_size {
                 validation_error = Some(format!(
                     "Mapped image boundary mismatch (PE size {}, loader size {})",
                     image_size,
