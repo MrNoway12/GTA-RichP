@@ -1084,6 +1084,39 @@ mod telemetry_tests {
     }
 
     #[test]
+    fn rejects_future_timestamps_beyond_clock_skew_tolerance() {
+        let mut snapshot = sample();
+        snapshot.timestamp_unix_ms += 6_000;
+        assert!(!telemetry_is_fresh(&snapshot));
+    }
+
+    #[test]
+    fn rejects_invalid_build_identity_and_zero_sequence() {
+        let mut blank_build = sample();
+        blank_build.game_build = "   ".to_string();
+        assert!(!telemetry_is_fresh(&blank_build));
+
+        let mut oversized_build = sample();
+        oversized_build.game_build = "x".repeat(65);
+        assert!(!telemetry_is_fresh(&oversized_build));
+
+        let mut zero_sequence = sample();
+        zero_sequence.sequence = 0;
+        assert!(!telemetry_is_fresh(&zero_sequence));
+    }
+
+    #[test]
+    fn rejects_snapshots_when_game_or_player_is_unavailable() {
+        let mut game_stopped = sample();
+        game_stopped.game_running = false;
+        assert!(!telemetry_is_fresh(&game_stopped));
+
+        let mut player_unavailable = sample();
+        player_unavailable.player_available = false;
+        assert!(!telemetry_is_fresh(&player_unavailable));
+    }
+
+    #[test]
     fn automatic_presence_respects_independent_activity_options() {
         let snapshot = sample();
         let all = automatic_presence(&snapshot, true, true, true);
