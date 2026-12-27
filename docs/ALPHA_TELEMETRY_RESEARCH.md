@@ -108,6 +108,8 @@ Do not select a permanent SDK dependency or implement live telemetry in this rel
 
 The VODKA-compatible `modsdk` candidate has since been renamed **Keywright** (the rename applies from Keywright 1.8; mods and CMake projects built against the earlier name are intended to remain compatible). Its current documentation lists VODKA as a supported layer and says its in-game tests run under VODKA. The documented target game build is GTA VI 1.0.2.1, executable build identifier `1794606036`. The loader uses a versioned C ABI with C++ helpers; native calls must remain on the game's script thread, and tick callbacks must be short. A mod must be built against the SDK and should pin its supported game build in `mod.toml`.
 
+Tequila 0.7.2's `game_state.rs` explicitly documents its process-memory offsets for retail build 1.0.2.1 and validates the mapped image identity before reading. Its region matcher is a reusable idea (rectangles/polygons with optional altitude limits and smallest-enclosing-region selection), but its memory offsets are not a safe SDK contract and must not be copied into the Keywright plugin.
+
 For the first game-side component, use Keywright's read-only game-layer accessors for player/vehicle/mission state rather than copying Tequila's process-memory offsets. Tequila 0.7.2 remains a reference for the desired snapshot shape and its configurable rectangle/polygon region matching, not an implementation to transplant. Before building or packaging the plugin, confirm the user's installed GTA VI build and VODKA/Keywright versions; do not silently assume that the documented build matches the local installation.
 
 ## Alpha.2 local telemetry protocol
