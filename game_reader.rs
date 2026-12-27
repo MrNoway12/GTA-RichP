@@ -476,7 +476,7 @@ mod tests {
         headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x154..0x158].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
-        headers[0x174..0x178].copy_from_slice(&0x60000020u32.to_le_bytes());
+        headers[0x16c..0x170].copy_from_slice(&0x60000020u32.to_le_bytes());
 
         let (image_size, sections) = super::parse_pe64_image_headers(&headers).unwrap();
         assert_eq!(image_size, 0x120000);
