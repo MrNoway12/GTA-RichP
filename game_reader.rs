@@ -309,9 +309,10 @@ mod tests {
         let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
-        headers[0x40..0x44].copy_from_slice(b"PE\\0\\0");
+        headers[0x40..0x44].copy_from_slice(b"PE\0\0");
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x48..0x4c].copy_from_slice(&(SUPPORTED_PE_TIMESTAMP ^ 1).to_le_bytes());
         assert_eq!(
             validate_pe64_image_headers(&headers),
@@ -337,6 +338,7 @@ mod tests {
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
         headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
         headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
@@ -365,6 +367,7 @@ mod tests {
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
         headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
         headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
@@ -386,8 +389,10 @@ mod tests {
         headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section count is outside the accepted bounds"));
         headers[0x46..0x48].copy_from_slice(&97u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section count is outside the accepted bounds"));
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x154..0x158].copy_from_slice(&0x1000u32.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
@@ -402,6 +407,7 @@ mod tests {
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
         headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
         headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
