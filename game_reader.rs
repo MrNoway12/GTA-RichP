@@ -308,7 +308,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_invalid_section_counts_and_truncated_section_tables() {
+    fn rejects_invalid_section_counts_and_accepts_complete_tables() {
         let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
