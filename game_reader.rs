@@ -7,7 +7,7 @@
 const SUPPORTED_IMAGE_PREFIX: &str = "larp-image-b99f876b";
 const SUPPORTED_IMAGE_EXTENSION: &str = ".dll";
 const MAX_SUPPORTED_IMAGE_SIZE: u32 = 2 * 1024 * 1024 * 1024;
-const PE_HEADER_READ_SIZE: usize = 256;
+const PE_HEADER_READ_SIZE: usize = 512;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuildProbe {
