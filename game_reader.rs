@@ -102,7 +102,9 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         return Err("image is not AMD64");
     }
     let section_count = u16::from_le_bytes(bytes[pe_offset + 6..pe_offset + 8].try_into().unwrap()) as usize;
-    if section_count == 0 || section_count > 96 { return Err("PE section count is outside the accepted bounds"); }
+    if section_count == 0 || section_count > 96 {
+        return Err("PE section count is outside the accepted bounds");
+    }
     let optional_size = u16::from_le_bytes(bytes[pe_offset + 20..pe_offset + 22].try_into().unwrap()) as usize;
     let optional_end = optional_start.checked_add(optional_size)
         .ok_or("PE optional header size overflow")?;
@@ -114,9 +116,16 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         return Err("image does not use the PE32+ format");
     }
     let image_size = u32::from_le_bytes(bytes[optional_start + 56..optional_start + 60].try_into().unwrap());
-    if image_size == 0 || image_size > MAX_SUPPORTED_IMAGE_SIZE { return Err("image size is outside the accepted bounds"); }
-    let section_table_end = optional_end.checked_add(section_count.checked_mul(40).ok_or("PE section table size overflow")?).ok_or("PE section table offset overflow")?;
-    if section_table_end > bytes.len() { return Err("PE section table is truncated or outside the header buffer"); }
+    if image_size == 0 || image_size > MAX_SUPPORTED_IMAGE_SIZE {
+        return Err("image size is outside the accepted bounds");
+    }
+    let section_table_size = section_count.checked_mul(40)
+        .ok_or("PE section table size overflow")?;
+    let section_table_end = optional_end.checked_add(section_table_size)
+        .ok_or("PE section table offset overflow")?;
+    if section_table_end > bytes.len() {
+        return Err("PE section table is truncated or outside the header buffer");
+    }
     for index in 0..section_count {
         let start = optional_end + index * 40;
         let virtual_size = u32::from_le_bytes(bytes[start + 8..start + 12].try_into().unwrap());
@@ -124,7 +133,9 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
         let raw_size = u32::from_le_bytes(bytes[start + 16..start + 20].try_into().unwrap());
         let mapped_size = virtual_size.max(raw_size);
         let section_end = virtual_address.checked_add(mapped_size).ok_or("PE section virtual range overflow")?;
-        if mapped_size == 0 || section_end > image_size { return Err("PE section virtual range is outside the mapped image"); }
+        if mapped_size == 0 || section_end > image_size {
+            return Err("PE section virtual range is outside the mapped image");
+        }
     }
     Ok(image_size)
 }
@@ -294,6 +305,43 @@ mod tests {
         headers[0x154..0x158].copy_from_slice(&0x120000u32.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section virtual range is outside the mapped image"));
+    }
+
+    #[test]
+    fn rejects_invalid_section_counts_and_truncated_section_tables() {
+        let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
+        headers[0..2].copy_from_slice(b"MZ");
+        headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+        headers[0x40..0x44].copy_from_slice(b"PE\\0\\0");
+        headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
+        headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
+        headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
+        headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
+        assert_eq!(validate_pe64_image_headers(&headers), Err("PE section count is outside the accepted bounds"));
+        headers[0x46..0x48].copy_from_slice(&97u16.to_le_bytes());
+        assert_eq!(validate_pe64_image_headers(&headers), Err("PE section count is outside the accepted bounds"));
+        headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x154..0x158].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
+        assert_eq!(validate_pe64_image_headers(&headers), Ok(0x120000));
+    }
+
+    #[test]
+    fn rejects_section_range_arithmetic_overflow() {
+        let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
+        headers[0..2].copy_from_slice(b"MZ");
+        headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+        headers[0x40..0x44].copy_from_slice(b"PE\\0\\0");
+        headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
+        headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
+        headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
+        headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
+        headers[0x150..0x154].copy_from_slice(&0x1000u32.to_le_bytes());
+        headers[0x154..0x158].copy_from_slice(&u32::MAX.to_le_bytes());
+        headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
+        assert_eq!(validate_pe64_image_headers(&headers), Err("PE section virtual range overflow"));
     }
 
     #[test]
