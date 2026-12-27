@@ -1,7 +1,8 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod ota;
-mod game_detection;\nmod game_reader;
+mod game_detection;
+mod game_reader;
 
 use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
