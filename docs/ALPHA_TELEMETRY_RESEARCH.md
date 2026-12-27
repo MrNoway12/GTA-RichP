@@ -141,3 +141,47 @@ The receiver rejects unsupported protocol versions, missing/oversized build iden
 Automatic activity is opt-in and Custom Presence retains priority while enabled. When Custom Presence is disabled and fresh telemetry is available, the backend composes Discord State from the enabled Map Area, Vehicle Activity and Mission Status options. If the receiver has no fresh snapshot, the existing default GTA RichP activity is used instead. The original Discord IPC worker, game detection, pause/resume and Custom Presence settings remain separate.
 
 **Current limitation:** Alpha.2 contains the companion-app UI, settings persistence, telemetry receiver and activity composition. It does not yet ship a VODKA/modsdk game plugin. The UI therefore reports that it is waiting for the game-side telemetry component until a compatible sender is installed and running. Do not describe this receiver foundation as completed live game integration.
+
+
+## Tequila 0.7.2 investigation — user's confirmed runtime
+
+The user's installed environment is Tequila 0.7.2, running GTA VI retail build 1.0.2.1 with executable build identifier `b99f876b`. This supersedes the earlier assumption that the user's runtime was VODKA. The earlier Keywright/VODKA recommendation is not the active implementation path for this setup.
+
+### What the Tequila source actually provides
+
+Inspection of the supplied Tequila 0.7.2 source confirms that Tequila has its own internal read-only game-state reader in `launcher/src-tauri/src/game_state.rs` and an internal Discord RPC worker in `launcher/src-tauri/src/discord_rpc.rs`.
+
+The reader:
+- Identifies the running game process and checks for the mapped `larp-image-b99f876b*.dll` image before using build-specific offsets.
+- Uses Windows process-query and read-only memory access; the source does not write to game memory.
+- Derives screen state, pause/menu state, mission flag, travel mode and camera/world coordinates.
+- Optionally maps coordinates to user-configured regions using `discord-regions.json`.
+
+The RPC worker calls the reader internally and sends activity to Discord through Discord's local IPC named pipe. The inspected source and `docs/discord-rpc.md` do not define a telemetry export endpoint, named pipe, socket, file feed or public API for other applications. Tequila's Tauri status event is an internal launcher UI event, not an external telemetry contract. Therefore RichP cannot currently subscribe to Tequila's game-state snapshots through a supported external interface.
+
+Tequila's `discord.enabled` configuration defaults to `true`. Its RPC worker independently publishes to Discord, so Tequila and RichP can compete to update the same user's Discord activity if both are enabled. Do not silently disable Tequila RPC or modify the user's Tequila installation. During a future live test, make the ownership choice explicit and reversible.
+
+### Licensing and implementation boundary
+
+The supplied Tequila source identifies itself as GPL-3.0-or-later. The RichP repository currently has no declared GitHub licence. Do not copy or adapt Tequila's `game_state.rs`, its implementation structure, or its code into RichP unless the licensing position has first been resolved.
+
+The fact that Tequila documents build-specific offsets does not by itself establish that copying its code is permissible, nor does matching the user's build identifier prove that an independently written reader is correct. The offsets and their semantics need independent technical validation, and any implementation needs a deliberate licence review. No Tequila code has been copied into RichP.
+
+### Decision and next gate
+
+For this Tequila-based setup, the old Keywright/VODKA plugin recommendation is not a suitable default. The Alpha.2 loopback receiver remains the intended RichP-facing interface, but no live sender should be implemented from unverified assumptions.
+
+Proceed only after one of these paths is established:
+1. Tequila maintainers provide or approve a supported telemetry export interface; or
+2. RichP's licence and an independently validated, read-only build-specific reader design are reviewed before implementation.
+
+Until then, retain the Alpha.2 receiver as an inactive integration boundary, report telemetry as unavailable when no sender is connected, and preserve the existing default/Custom Presence behaviour. Do not claim live telemetry integration, ship a game-memory reader, or publish a new Alpha build on the basis of source inspection alone.
+
+### Verification notes
+
+- User-confirmed game build: GTA VI 1.0.2.1, executable identifier `b99f876b`.
+- User-provided Tequila source archive: `tequila-0.7.2.zip`.
+- User-provided Tequila distribution archive: `tequila-win64.zip`.
+- Tequila source file inspected: `launcher/src-tauri/src/game_state.rs`.
+- Tequila RPC source inspected: `launcher/src-tauri/src/discord_rpc.rs`.
+- Tequila maintainer documentation inspected: `docs/discord-rpc.md`.
