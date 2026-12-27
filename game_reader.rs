@@ -261,7 +261,7 @@ fn checked_readable_image_range(
     checked_readable_section_range(sections, rva, length)
 }
 
-fn parse_codeview_identity(debug_entries: &[u8]) -> Result<Option<CodeViewIdentity>, &'static str> {
+fn find_codeview_record(debug_entries: &[u8]) -> Result<Option<(u32, usize)>, &'static str> {
     if debug_entries.is_empty() || debug_entries.len() % 28 != 0 || debug_entries.len() > 28 * 64 {
         return Err("PE debug directory buffer has invalid bounds");
     }
@@ -271,12 +271,11 @@ fn parse_codeview_identity(debug_entries: &[u8]) -> Result<Option<CodeViewIdenti
             continue;
         }
         let data_size = u32::from_le_bytes(entry[16..20].try_into().unwrap()) as usize;
-        if data_size < 24 {
-            return Err("CodeView record is truncated");
-        }
-        // The payload is read separately through the validated section map.
         let data_rva = u32::from_le_bytes(entry[20..24].try_into().unwrap());
-        return Ok(Some(CodeViewIdentity { guid: [0; 16], age: data_rva }));
+        if data_rva == 0 || !(24..=4096).contains(&data_size) {
+            return Err("CodeView record location or size is invalid");
+        }
+        return Ok(Some((data_rva, data_size)));
     }
     Ok(None)
 }
@@ -467,6 +466,45 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 break;
             }
 
+            let mut codeview_identity = None;
+            if let Some(debug) = debug_directory {
+                let mut debug_entries = vec![0u8; debug.size as usize];
+                if let Err(error) = read_readable_image_range(
+                    process, *module, module_info.SizeOfImage, &sections,
+                    debug.rva, &mut debug_entries,
+                ) {
+                    validation_error = Some(format!("PE debug directory could not be read safely: {error}"));
+                    break;
+                }
+                let codeview_location = match find_codeview_record(&debug_entries) {
+                    Ok(location) => location,
+                    Err(error) => {
+                        validation_error = Some(format!("PE debug metadata is invalid: {error}"));
+                        break;
+                    }
+                };
+                if let Some((rva, size)) = codeview_location {
+                    let mut record = vec![0u8; size];
+                    if let Err(error) = read_readable_image_range(
+                        process, *module, module_info.SizeOfImage, &sections, rva, &mut record,
+                    ) {
+                        validation_error = Some(format!("CodeView record could not be read safely: {error}"));
+                        break;
+                    }
+                    match parse_rsds_identity(&record) {
+                        Ok(identity) => codeview_identity = Some(identity),
+                        Err(error) => {
+                            validation_error = Some(format!("CodeView symbol identity is invalid: {error}"));
+                            break;
+                        }
+                    }
+                }
+            }
+
+            matched_name = Some(match codeview_identity {
+                Some(identity) => format!("{name} (PDB {})", identity.display_id()),
+                None => format!("{name} (no CodeView PDB identity)"),
+            });
             validation_error = None;
             break;
         }
@@ -628,6 +666,26 @@ mod tests {
             super::checked_readable_image_range(0x2000, &sections, 0x1f00, 0x200),
             Err("requested image range is outside the mapped image")
         );
+    }
+
+    #[test]
+    fn discovers_codeview_rsds_identity_without_exposing_pdb_path() {
+        let mut entry = [0u8; 28];
+        entry[12..16].copy_from_slice(&2u32.to_le_bytes());
+        entry[16..20].copy_from_slice(&28u32.to_le_bytes());
+        entry[20..24].copy_from_slice(&0x5000u32.to_le_bytes());
+        assert_eq!(super::find_codeview_record(&entry), Ok(Some((0x5000, 28))));
+
+        let mut record = vec![0u8; 28];
+        record[0..4].copy_from_slice(b"RSDS");
+        for (index, byte) in record[4..20].iter_mut().enumerate() {
+            *byte = index as u8;
+        }
+        record[20..24].copy_from_slice(&1u32.to_le_bytes());
+        record[24..28].copy_from_slice(b"x.pd");
+        let identity = super::parse_rsds_identity(&record).unwrap();
+        assert_eq!(identity.age, 1);
+        assert!(identity.display_id().ends_with("/1"));
     }
 
     #[test]
