@@ -321,7 +321,7 @@ fn validate_image_section_map(sections: &[ImageSection]) -> Result<(), &'static 
 }
 
 fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
-    let (image_size, sections) = parse_pe64_image_headers(bytes)?;
+    let (image_size, sections, _) = parse_pe64_image_headers(bytes)?;
     validate_image_section_map(&sections)?;
     Ok(image_size)
 }
