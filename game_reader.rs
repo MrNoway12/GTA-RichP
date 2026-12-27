@@ -11,6 +11,38 @@ const SUPPORTED_PE_TIMESTAMP: u32 = 0x6AF783D4;
 const MAX_SUPPORTED_IMAGE_SIZE: u32 = 2 * 1024 * 1024 * 1024;
 const PE_HEADER_READ_SIZE: usize = 4096;
 
+const IMAGE_SCN_MEM_READ: u32 = 0x4000_0000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct ImageSection {
+    virtual_address: u32,
+    mapped_size: u32,
+    characteristics: u32,
+}
+
+/// Permit a future data read only when the complete range lies inside one
+/// PE section explicitly marked readable. This rejects gaps and cross-section
+/// reads even when they fall inside SizeOfImage.
+fn checked_readable_section_range(
+    sections: &[ImageSection],
+    rva: u32,
+    length: usize,
+) -> Result<(), &'static str> {
+    let length = u32::try_from(length).map_err(|_| "requested read is too large")?;
+    let end = rva.checked_add(length).ok_or("requested image range overflow")?;
+    if length == 0 {
+        return Err("zero-length section reads are not permitted");
+    }
+    let section = sections.iter().find(|section| {
+        let section_end = section.virtual_address.checked_add(section.mapped_size);
+        rva >= section.virtual_address && section_end.is_some_and(|limit| end <= limit)
+    }).ok_or("requested range is outside a single mapped section")?;
+    if section.characteristics & IMAGE_SCN_MEM_READ == 0 {
+        return Err("requested section is not marked readable");
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuildProbe {
     ProcessUnavailable,
@@ -420,6 +452,32 @@ mod tests {
         headers[0x154..0x158].copy_from_slice(&u32::MAX.to_le_bytes());
         headers[0x158..0x15c].copy_from_slice(&0x1000u32.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("PE section virtual range overflow"));
+    }
+
+    #[test]
+    fn permits_reads_only_inside_readable_pe_sections() {
+        let sections = [
+            super::ImageSection { virtual_address: 0x1000, mapped_size: 0x2000, characteristics: 0x6000_0000 },
+            super::ImageSection { virtual_address: 0x4000, mapped_size: 0x1000, characteristics: 0x8000_0000 },
+            super::ImageSection { virtual_address: 0x6000, mapped_size: 0x1000, characteristics: 0x4000_0000 },
+        ];
+        assert!(super::checked_readable_section_range(&sections, 0x1100, 0x100).is_ok());
+        assert_eq!(
+            super::checked_readable_section_range(&sections, 0x3f00, 0x200),
+            Err("requested range is outside a single mapped section")
+        );
+        assert_eq!(
+            super::checked_readable_section_range(&sections, 0x4100, 0x100),
+            Err("requested section is not marked readable")
+        );
+        assert_eq!(
+            super::checked_readable_section_range(&sections, 0x7000, 1),
+            Err("requested range is outside a single mapped section")
+        );
+        assert_eq!(
+            super::checked_readable_section_range(&sections, 0x6000, 0),
+            Err("zero-length section reads are not permitted")
+        );
     }
 
     #[test]
