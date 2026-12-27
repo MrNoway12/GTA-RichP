@@ -239,6 +239,12 @@ Alpha is a separate experimental channel entered deliberately from a Stable inst
 
 Developed with the assistance of AI.
 
+## Licence
+
+GTA RichP is licensed under the [MIT License](LICENSE). You may use, copy, modify, merge, publish, distribute, sublicense and/or sell copies of the software, subject to the licence conditions.
+
+Third-party dependencies and any separately identified assets remain subject to their own licences and notices. The MIT licence for GTA RichP does not relicense third-party software or grant rights to use code from other projects.
+
 ## Disclaimer
 
 GTA RichP is an independent fan-made project. It is not affiliated with, endorsed by, or sponsored by Rockstar Games, Take-Two Interactive or Discord. Grand Theft Auto and related trademarks belong to their respective owners.
