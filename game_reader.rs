@@ -17,9 +17,12 @@ pub enum BuildProbe {
 pub fn is_supported_image_name(name: &str) -> bool {
     let name = name.trim();
     let lower = name.to_ascii_lowercase();
-    lower.starts_with(SUPPORTED_IMAGE_PREFIX)
-        && lower.ends_with(SUPPORTED_IMAGE_EXTENSION)
-        && lower.len() > SUPPORTED_IMAGE_PREFIX.len() + SUPPORTED_IMAGE_EXTENSION.len()
+    let Some(suffix) = lower.strip_prefix(SUPPORTED_IMAGE_PREFIX) else {
+        return false;
+    };
+    suffix == SUPPORTED_IMAGE_EXTENSION
+        || (suffix.starts_with('-') && suffix.ends_with(SUPPORTED_IMAGE_EXTENSION)
+            && suffix.len() > SUPPORTED_IMAGE_EXTENSION.len())
 }
 
 #[cfg(windows)]
