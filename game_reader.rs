@@ -181,8 +181,37 @@ fn parse_pe64_image_headers(bytes: &[u8]) -> Result<(u32, Vec<ImageSection>), &'
     Ok((image_size, sections))
 }
 
+fn validate_image_section_map(sections: &[ImageSection]) -> Result<(), &'static str> {
+    if !sections.iter().any(|section| section.characteristics & IMAGE_SCN_MEM_READ != 0) {
+        return Err("mapped image has no readable PE sections");
+    }
+
+    for (index, section) in sections.iter().enumerate() {
+        checked_readable_section_range(sections, section.virtual_address, 1)
+            .or_else(|error| {
+                if section.characteristics & IMAGE_SCN_MEM_READ == 0 {
+                    Ok(())
+                } else {
+                    Err(error)
+                }
+            })?;
+        let section_end = section.virtual_address.checked_add(section.mapped_size)
+            .ok_or("PE section virtual range overflow")?;
+        for other in sections.iter().skip(index + 1) {
+            let other_end = other.virtual_address.checked_add(other.mapped_size)
+                .ok_or("PE section virtual range overflow")?;
+            if section.virtual_address < other_end && other.virtual_address < section_end {
+                return Err("PE sections overlap in the mapped image");
+            }
+        }
+    }
+    Ok(())
+}
+
 fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
-    parse_pe64_image_headers(bytes).map(|(image_size, _)| image_size)
+    let (image_size, sections) = parse_pe64_image_headers(bytes)?;
+    validate_image_section_map(&sections)?;
+    Ok(image_size)
 }
 
 #[cfg(windows)]
