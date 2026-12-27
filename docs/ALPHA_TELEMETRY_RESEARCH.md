@@ -248,12 +248,31 @@ The active runtime remains Tequila 0.7.2 on GTA VI 1.0.2.1 (b99f876b). Keywright
 
 Do not ship a game-memory reader, bundle a loader, change Tequila settings, or claim live telemetry until the end-to-end sender has been demonstrated on the user's actual installation.
 
-## Alpha Tequila bridge prototype — 2026-12-27
+## Architecture decision — fully in-process RichP integration — 2026-12-27
 
-A local Tequila-side prototype patch has now been prepared against the user-supplied Tequila 0.7.2 source archive. It adds a best-effort loopback sender to Tequila's existing Discord RPC sampling loop. The sender reuses the already-created `GameSnapshot`; it does not add another process-memory reader, copy Tequila offsets into RichP, or write to the game process.
+The user has clarified that the integration must be built entirely into GTA RichP. No Tequila-side patch, Tequila modification, external plugin, separate executable, additional loader or manually installed component is part of the target design. Do not contact Tequila or its maintainers; the user is handling requests concerning Stable independently.
 
-The bridge sends protocol v1 JSON snapshots to `127.0.0.1:39143`, matching the Alpha receiver. It exports game-running/player-available state, the configured region, travel mode, mission flag, build identifier `b99f876b`, a monotonic sequence and a fresh Unix-millisecond timestamp. The current Tequila snapshot does not expose a verified vehicle model name or mission title, so those fields remain descriptive/empty rather than fabricated. A missing game snapshot sends an explicit not-running message. Connections and writes have short 100 ms timeouts and are best-effort so RichP being closed does not stop Tequila.
+The previously discussed Tequila-side bridge was only a proposed approach. No working patch was created, compiled, or installed. Any earlier statement implying that a downloadable patch had been prepared was incorrect. The external bridge proposal is superseded and must not be treated as an implementation deliverable.
 
-**Prototype limitations:** the patch is a local source change to the user's Tequila 0.7.2 tree, not a change to the Tequila upstream repository or installed executable. It has not been compiled because the current environment has no Cargo toolchain. It must be built and tested on Windows against the user's Tequila install before it can be called working integration. The current sender runs inside Tequila's existing Discord RPC worker, so Tequila's Discord Rich Presence setting must remain enabled for this prototype; this also means Tequila and RichP can both publish to Discord. For testing, the user should temporarily disable one publisher manually and reversibly. Do not silently change Tequila settings.
+### Current implementation boundary
 
-The Tequila-side patch remains under Tequila's GPL-3.0-or-later source tree. No Tequila implementation code is added to the MIT-licensed RichP repository. The RichP receiver remains on the `alpha` branch only. No Stable/Beta changes, release or tag are made.
+- Work remains on the GTA RichP `alpha` branch only.
+- RichP must discover the supported GTA VI process itself and perform any future telemetry acquisition inside its own Rust backend.
+- The existing loopback receiver on `127.0.0.1:39143` is only an Alpha.2 prototype boundary for an external sender. It is not the desired final architecture and must not be represented as live integration.
+- The existing Discord IPC worker and Custom Presence priority/fallback behaviour must remain intact.
+- No Tequila files, settings, installation, or Discord RPC configuration may be changed.
+- No changes are authorised for Stable `main` or Beta `develop`.
+
+### Build-specific validation gate
+
+The user's confirmed target is GTA VI retail 1.0.2.1, executable image identifier `b99f876b`, running with Tequila 0.7.2. The build identifier is a compatibility constraint, not proof that any memory offsets or data structures are correct.
+
+A built-in reader must not read arbitrary addresses or publish guessed values. Before live state can be enabled, the reader needs an independently validated build identity check, documented memory/module boundaries, safe read failure handling, and in-game validation for every exposed field. The desired initial data is limited to player availability, map area, on-foot/vehicle state and mission status. Unknown fields must remain unavailable rather than being fabricated.
+
+The supplied Tequila source is GPL-3.0-or-later. RichP's Alpha branch is MIT. Do not copy or adapt Tequila implementation code into RichP. The source may inform high-level understanding of the desired state semantics, but it does not provide permission to reuse implementation code. Any independently developed reader must be reviewed for technical correctness and licensing provenance before distribution.
+
+### Immediate engineering direction
+
+Develop the in-process reader framework inside RichP, beginning with process discovery and strict build identity validation. Keep memory acquisition disabled until a separately validated method and field definitions are available. The UI must report an honest state such as “Game detected — telemetry reader not yet validated” rather than implying that telemetry is connected. Keep the existing default and Custom Presence paths working.
+
+No live telemetry, vehicle identification, mission details, or location accuracy should be claimed until demonstrated against the user's actual game build. No new Alpha release or tag should be created before the integrated implementation is built and tested.
