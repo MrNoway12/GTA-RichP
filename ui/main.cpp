@@ -1153,7 +1153,7 @@ public:
         if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{
             applyState();
-            if (pages && pages->currentIndex() == 5) refreshLogs();
+            if (pages && pages->currentIndex() == 6) refreshLogs();
         });
         pollTimer.start(1000);
         applyState();
