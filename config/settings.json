@@ -12,6 +12,11 @@
   "state": "Exploring Leonida",
   "large_image_key": "gta6",
   "large_image_text": "Grand Theft Auto VI",
+  "custom_presence_enabled": true,
+  "automatic_activity_enabled": false,
+  "show_map_area": true,
+  "show_vehicle_activity": true,
+  "show_mission_status": true,
   "language": 0,
   "update_channel": "stable"
 }
