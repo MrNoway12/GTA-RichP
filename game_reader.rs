@@ -1,10 +1,13 @@
 //! Read-only GTA VI process and executable-image identity checks.
 //!
-//! This module deliberately does not read game memory. It first establishes
-//! whether the configured game process exposes the expected build image.
+//! The reader validates the mapped build module's name and PE headers. It does
+//! not follow pointers or read gameplay structures; those remain disabled until
+//! their layouts and semantics have been independently verified.
 
 const SUPPORTED_IMAGE_PREFIX: &str = "larp-image-b99f876b";
 const SUPPORTED_IMAGE_EXTENSION: &str = ".dll";
+const MAX_SUPPORTED_IMAGE_SIZE: u32 = 2 * 1024 * 1024 * 1024;
+const PE_HEADER_READ_SIZE: usize = 256;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuildProbe {
@@ -15,14 +18,50 @@ pub enum BuildProbe {
 }
 
 pub fn is_supported_image_name(name: &str) -> bool {
-    let name = name.trim();
-    let lower = name.to_ascii_lowercase();
+    let lower = name.trim().to_ascii_lowercase();
     let Some(suffix) = lower.strip_prefix(SUPPORTED_IMAGE_PREFIX) else {
         return false;
     };
     suffix == SUPPORTED_IMAGE_EXTENSION
         || (suffix.starts_with('-') && suffix.ends_with(SUPPORTED_IMAGE_EXTENSION)
             && suffix.len() > SUPPORTED_IMAGE_EXTENSION.len())
+}
+
+/// Validate the fixed PE metadata needed to establish a 64-bit image boundary.
+/// This intentionally does not interpret sections, relocations, or game data.
+fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
+    if bytes.len() < PE_HEADER_READ_SIZE {
+        return Err("PE header buffer is incomplete");
+    }
+    if bytes.get(0..2) != Some(b"MZ") {
+        return Err("DOS signature is missing");
+    }
+    let pe_offset = u32::from_le_bytes(
+        bytes.get(0x3c..0x40).ok_or("DOS header is truncated")?
+            .try_into().map_err(|_| "DOS header offset is invalid")?
+    ) as usize;
+    let coff_end = pe_offset.checked_add(24).ok_or("PE header offset overflow")?;
+    let optional_start = pe_offset.checked_add(24).ok_or("PE header offset overflow")?;
+    if coff_end > bytes.len() || bytes.get(pe_offset..pe_offset + 4) != Some(b"PE\0\0") {
+        return Err("PE signature is missing or outside the header buffer");
+    }
+    let machine = u16::from_le_bytes(bytes[pe_offset + 4..pe_offset + 6].try_into().unwrap());
+    if machine != 0x8664 {
+        return Err("image is not AMD64");
+    }
+    let optional_size = u16::from_le_bytes(bytes[pe_offset + 20..pe_offset + 22].try_into().unwrap()) as usize;
+    if optional_size < 60 || optional_start.checked_add(60).filter(|end| *end <= bytes.len()).is_none() {
+        return Err("PE32+ optional header is truncated");
+    }
+    let magic = u16::from_le_bytes(bytes[optional_start..optional_start + 2].try_into().unwrap());
+    if magic != 0x20b {
+        return Err("image does not use the PE32+ format");
+    }
+    let image_size = u32::from_le_bytes(bytes[optional_start + 56..optional_start + 60].try_into().unwrap());
+    if image_size == 0 || image_size > MAX_SUPPORTED_IMAGE_SIZE {
+        return Err("image size is outside the accepted bounds");
+    }
+    Ok(image_size)
 }
 
 #[cfg(windows)]
@@ -32,9 +71,10 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
     use winapi::um::{
         errhandlingapi::GetLastError,
         handleapi::CloseHandle,
+        memoryapi::ReadProcessMemory,
         processthreadsapi::OpenProcess,
         psapi::{EnumProcessModulesEx, GetModuleFileNameExW, LIST_MODULES_ALL},
-        winnt::{PROCESS_QUERY_INFORMATION, PROCESS_VM_READ},
+        winnt::{LPCVOID, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ},
     };
 
     unsafe {
@@ -62,35 +102,67 @@ pub fn inspect_process(pid: u32) -> BuildProbe {
                 format!("Module enumeration failed with Windows error {error}")
             );
         }
+        let buffer_bytes = modules.len() * mem::size_of::<HMODULE>();
+        if needed as usize > buffer_bytes {
+            CloseHandle(process);
+            return BuildProbe::AccessDeniedOrProbeFailed(
+                "Module list exceeded the bounded inspection buffer".into()
+            );
+        }
 
         let available = (needed as usize / mem::size_of::<HMODULE>()).min(modules.len());
-        let mut matched = None;
+        let mut matched_name: Option<String> = None;
+        let mut validation_error: Option<String> = None;
         for module in modules.iter().take(available) {
-            let mut buffer = vec![0u16; 32768];
+            let mut path_buffer = vec![0u16; 32768];
             let length = GetModuleFileNameExW(
                 process,
                 *module,
-                buffer.as_mut_ptr(),
-                buffer.len() as DWORD,
+                path_buffer.as_mut_ptr(),
+                path_buffer.len() as DWORD,
             );
-            if length == 0 || length as usize >= buffer.len() {
+            if length == 0 || length as usize >= path_buffer.len() {
                 continue;
             }
-            let path = std::ffi::OsString::from_wide(&buffer[..length as usize]);
+            let path = std::ffi::OsString::from_wide(&path_buffer[..length as usize]);
             let name = std::path::Path::new(&path)
                 .file_name()
                 .and_then(|value| value.to_str())
                 .unwrap_or_default();
-            if is_supported_image_name(name) {
-                matched = Some(name.to_string());
+            if !is_supported_image_name(name) {
+                continue;
+            }
+
+            matched_name = Some(name.to_string());
+            let mut header_buffer = [0u8; PE_HEADER_READ_SIZE];
+            let mut bytes_read = 0usize;
+            let read_ok = ReadProcessMemory(
+                process,
+                *module as LPCVOID,
+                header_buffer.as_mut_ptr() as *mut _,
+                header_buffer.len(),
+                &mut bytes_read,
+            );
+            if read_ok == 0 || bytes_read != header_buffer.len() {
+                validation_error = Some(format!(
+                    "Could not read the mapped build image headers (Windows error {})",
+                    GetLastError()
+                ));
                 break;
             }
+            if let Err(error) = validate_pe64_image_headers(&header_buffer) {
+                validation_error = Some(format!("Mapped build image failed PE validation: {error}"));
+                break;
+            }
+            validation_error = None;
+            break;
         }
 
         CloseHandle(process);
-        match matched {
-            Some(name) => BuildProbe::SupportedImage(name),
-            None => BuildProbe::UnsupportedImage,
+        match (matched_name, validation_error) {
+            (Some(name), None) => BuildProbe::SupportedImage(name),
+            (Some(_), Some(error)) => BuildProbe::AccessDeniedOrProbeFailed(error),
+            (None, _) => BuildProbe::UnsupportedImage,
         }
     }
 }
@@ -102,7 +174,7 @@ pub fn inspect_process(_pid: u32) -> BuildProbe {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_supported_image_name, BuildProbe};
+    use super::{is_supported_image_name, validate_pe64_image_headers, BuildProbe, PE_HEADER_READ_SIZE};
 
     #[test]
     fn accepts_only_the_expected_build_image_family() {
@@ -112,6 +184,30 @@ mod tests {
         assert!(!is_supported_image_name("larp-image-b99f876b.exe"));
         assert!(!is_supported_image_name("larp-image-b99f876b"));
         assert!(!is_supported_image_name("not-the-game.dll"));
+    }
+
+    #[test]
+    fn validates_bounded_amd64_pe32_plus_headers() {
+        let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
+        headers[0..2].copy_from_slice(b"MZ");
+        headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+        headers[0x40..0x44].copy_from_slice(b"PE\0\0");
+        headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
+        headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
+        headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
+        headers[0x90..0x94].copy_from_slice(&0x120000u32.to_le_bytes());
+        assert_eq!(validate_pe64_image_headers(&headers), Ok(0x120000));
+    }
+
+    #[test]
+    fn rejects_invalid_or_unsafe_pe_headers() {
+        let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
+        assert!(validate_pe64_image_headers(&headers).is_err());
+        headers[0..2].copy_from_slice(b"MZ");
+        headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+        headers[0x40..0x44].copy_from_slice(b"PE\0\0");
+        headers[0x44..0x46].copy_from_slice(&0x14cu16.to_le_bytes());
+        assert_eq!(validate_pe64_image_headers(&headers), Err("image is not AMD64"));
     }
 
     #[test]
