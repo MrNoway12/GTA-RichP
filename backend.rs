@@ -80,6 +80,7 @@ struct BackendState {
     show_vehicle_activity: bool,
     show_mission_status: bool,
     telemetry_connected: bool,
+    telemetry_listener_available: bool,
     telemetry_status: String,
     language: usize,
     start_with_windows: bool,
@@ -416,6 +417,7 @@ fn telemetry_receiver(state: Arc<Mutex<BackendState>>, telemetry: Arc<Mutex<Opti
             }
         };
         log_event(&format!("Game telemetry listener ready on {TELEMETRY_ADDRESS} (protocol v{TELEMETRY_PROTOCOL_VERSION})."));
+        if let Ok(mut current) = state.lock() { current.telemetry_listener_available = true; }
         for incoming in listener.incoming() {
             let mut stream = match incoming {
                 Ok(stream) => stream,
@@ -503,10 +505,10 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 log_event("Game no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
-            let (custom_presence_enabled, automatic_activity_enabled, show_map_area, show_vehicle_activity, show_mission_status) =
+            let (custom_presence_enabled, automatic_activity_enabled, show_map_area, show_vehicle_activity, show_mission_status, telemetry_listener_available) =
                 state.lock().map(|current| (current.custom_presence_enabled, current.automatic_activity_enabled,
-                    current.show_map_area, current.show_vehicle_activity, current.show_mission_status))
-                    .unwrap_or((cfg.custom_presence_enabled, cfg.automatic_activity_enabled, cfg.show_map_area, cfg.show_vehicle_activity, cfg.show_mission_status));
+                    current.show_map_area, current.show_vehicle_activity, current.show_mission_status, current.telemetry_listener_available))
+                    .unwrap_or((cfg.custom_presence_enabled, cfg.automatic_activity_enabled, cfg.show_map_area, cfg.show_vehicle_activity, cfg.show_mission_status, false));
             let telemetry_snapshot = telemetry.lock().ok().and_then(|current| current.clone())
                 .filter(telemetry_is_fresh);
             let current_presence = if custom_presence_enabled {
@@ -605,8 +607,10 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 current.telemetry_connected = telemetry_snapshot.is_some();
                 current.telemetry_status = if telemetry_snapshot.is_some() {
                     "Game telemetry connected".to_string()
-                } else if automatic_activity_enabled {
+                } else if automatic_activity_enabled && telemetry_listener_available {
                     "Waiting for the game-side telemetry component".to_string()
+                } else if automatic_activity_enabled {
+                    "Telemetry listener unavailable".to_string()
                 } else {
                     "Automatic activity is disabled".to_string()
                 };
