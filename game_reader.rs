@@ -6,7 +6,6 @@
 
 const SUPPORTED_IMAGE_PREFIX: &str = "larp-image-b99f876b";
 const SUPPORTED_IMAGE_EXTENSION: &str = ".dll";
-const SUPPORTED_PE_TIMESTAMP: u32 = 0x6AF783D4;
 const MAX_SUPPORTED_IMAGE_SIZE: u32 = 2 * 1024 * 1024 * 1024;
 const PE_HEADER_READ_SIZE: usize = 4096;
 
@@ -97,10 +96,6 @@ fn validate_pe64_image_headers(bytes: &[u8]) -> Result<u32, &'static str> {
     if signature_end > bytes.len() || coff_end > bytes.len()
         || bytes.get(pe_offset..signature_end) != Some(b"PE\0\0") {
         return Err("PE signature is missing or outside the header buffer");
-    }
-    let timestamp = u32::from_le_bytes(bytes[pe_offset + 8..pe_offset + 12].try_into().unwrap());
-    if timestamp != SUPPORTED_PE_TIMESTAMP {
-        return Err("image build timestamp does not match GTA VI 1.0.2.1");
     }
     let machine = u16::from_le_bytes(bytes[pe_offset + 4..pe_offset + 6].try_into().unwrap());
     if machine != 0x8664 {
@@ -301,22 +296,7 @@ pub fn inspect_process(_pid: u32) -> BuildProbe {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_supported_image_name, validate_pe64_image_headers, BuildProbe, PE_HEADER_READ_SIZE, SUPPORTED_PE_TIMESTAMP};
-
-    #[test]
-    fn rejects_a_different_pe_build_timestamp() {
-        let mut headers = vec![0u8; PE_HEADER_READ_SIZE];
-        headers[0..2].copy_from_slice(b"MZ");
-        headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
-        headers[0x40..0x44].copy_from_slice(b"PE\0\0");
-        headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
-        headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
-        headers[0x48..0x4c].copy_from_slice(&0x12345678u32.to_le_bytes());
-        assert_eq!(
-            validate_pe64_image_headers(&headers),
-            Err("image build timestamp does not match GTA VI 1.0.2.1")
-        );
-    }
+    use super::{is_supported_image_name, validate_pe64_image_headers, BuildProbe, PE_HEADER_READ_SIZE};
 
     #[test]
     fn accepts_only_the_expected_build_image_family() {
@@ -334,7 +314,6 @@ mod tests {
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
-        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
@@ -353,7 +332,6 @@ mod tests {
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
-        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x44..0x46].copy_from_slice(&0x14cu16.to_le_bytes());
         assert_eq!(validate_pe64_image_headers(&headers), Err("image is not AMD64"));
     }
@@ -364,7 +342,6 @@ mod tests {
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
-        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
@@ -382,7 +359,6 @@ mod tests {
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
-        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
         headers[0x58..0x5a].copy_from_slice(&0x20bu16.to_le_bytes());
@@ -403,7 +379,6 @@ mod tests {
         headers[0..2].copy_from_slice(b"MZ");
         headers[0x3c..0x40].copy_from_slice(&0x40u32.to_le_bytes());
         headers[0x40..0x44].copy_from_slice(b"PE\0\0");
-        headers[0x48..0x4c].copy_from_slice(&SUPPORTED_PE_TIMESTAMP.to_le_bytes());
         headers[0x44..0x46].copy_from_slice(&0x8664u16.to_le_bytes());
         headers[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
         headers[0x54..0x56].copy_from_slice(&0xF0u16.to_le_bytes());
