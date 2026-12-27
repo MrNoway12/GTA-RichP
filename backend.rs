@@ -23,6 +23,8 @@ const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
 static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
 static CUSTOM_PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+const TELEMETRY_ADDRESS: &str = "127.0.0.1:39143";
+const TELEMETRY_PROTOCOL_VERSION: u32 = 1;
 const DEFAULT_DETAILS: &str = "Playing Grand Theft Auto VI";
 const DEFAULT_STATE: &str = "Exploring Leonida";
 const DEFAULT_IMAGE_KEY: &str = "gta6";
@@ -39,6 +41,14 @@ struct Settings {
     large_image_text: String,
     #[serde(default = "default_true")]
     custom_presence_enabled: bool,
+    #[serde(default)]
+    automatic_activity_enabled: bool,
+    #[serde(default = "default_true")]
+    show_map_area: bool,
+    #[serde(default = "default_true")]
+    show_vehicle_activity: bool,
+    #[serde(default = "default_true")]
+    show_mission_status: bool,
     #[serde(default)]
     custom_large_image_key: String,
     #[serde(default)]
@@ -65,6 +75,12 @@ struct BackendState {
     message: String,
     presence_enabled: bool,
     custom_presence_enabled: bool,
+    automatic_activity_enabled: bool,
+    show_map_area: bool,
+    show_vehicle_activity: bool,
+    show_mission_status: bool,
+    telemetry_connected: bool,
+    telemetry_status: String,
     language: usize,
     start_with_windows: bool,
     version: String,
@@ -76,6 +92,20 @@ struct BackendState {
     small_image_key: String,
     large_image_text: String,
     small_image_text: String,
+}
+#[derive(Clone, Deserialize)]
+struct GameTelemetry {
+    protocol_version: u32,
+    game_build: String,
+    sequence: u64,
+    timestamp_unix_ms: u64,
+    game_running: bool,
+    player_available: bool,
+    area: Option<String>,
+    in_vehicle: Option<bool>,
+    vehicle: Option<String>,
+    mission_active: Option<bool>,
+    mission: Option<String>,
 }
 #[derive(Deserialize)]
 struct Request {
@@ -358,7 +388,93 @@ fn set_startup(enabled: bool) -> Result<(), String> {
     }
     Ok(())
 }
-fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
+fn telemetry_text(value: &Option<String>, limit: usize) -> Option<String> {
+    value.as_ref().map(|text| text.trim().chars().take(limit).collect::<String>())
+        .filter(|text| !text.is_empty())
+}
+fn telemetry_is_fresh(snapshot: &GameTelemetry) -> bool {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+    snapshot.protocol_version == TELEMETRY_PROTOCOL_VERSION
+        && !snapshot.game_build.trim().is_empty()
+        && snapshot.game_build.len() <= 64
+        && snapshot.sequence > 0
+        && snapshot.timestamp_unix_ms <= now.saturating_add(5_000)
+        && now.saturating_sub(snapshot.timestamp_unix_ms) <= 15_000
+        && snapshot.game_running
+        && snapshot.player_available
+}
+fn telemetry_receiver(state: Arc<Mutex<BackendState>>, telemetry: Arc<Mutex<Option<GameTelemetry>>>) {
+    thread::spawn(move || {
+        let listener = match TcpListener::bind(TELEMETRY_ADDRESS) {
+            Ok(listener) => listener,
+            Err(error) => {
+                log_warning(&format!("Game telemetry listener could not start on {TELEMETRY_ADDRESS}: {error}"));
+                if let Ok(mut current) = state.lock() {
+                    current.telemetry_status = "Telemetry listener unavailable".to_string();
+                }
+                return;
+            }
+        };
+        log_event(&format!("Game telemetry listener ready on {TELEMETRY_ADDRESS} (protocol v{TELEMETRY_PROTOCOL_VERSION})."));
+        for incoming in listener.incoming() {
+            let mut stream = match incoming {
+                Ok(stream) => stream,
+                Err(error) => { log_warning(&format!("Telemetry connection failed: {error}")); continue; }
+            };
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+            let mut line = Vec::new();
+            let read = BufReader::new(&mut stream).take(16 * 1024).read_until(b'\n', &mut line);
+            if read.is_err() || line.len() >= 16 * 1024 || !line.ends_with(b"\n") {
+                log_warning("Rejected incomplete or oversized game telemetry message.");
+                continue;
+            }
+            let snapshot: GameTelemetry = match serde_json::from_slice(&line) {
+                Ok(snapshot) => snapshot,
+                Err(error) => { log_warning(&format!("Rejected malformed game telemetry: {error}")); continue; }
+            };
+            if snapshot.protocol_version != TELEMETRY_PROTOCOL_VERSION
+                || snapshot.game_build.trim().is_empty()
+                || snapshot.game_build.len() > 64
+                || snapshot.sequence == 0
+            {
+                log_warning("Rejected game telemetry with an unsupported protocol or invalid identity.");
+                continue;
+            }
+            if let Ok(mut current) = telemetry.lock() {
+                let newer = current.as_ref().map(|old| snapshot.sequence > old.sequence).unwrap_or(true);
+                if newer { *current = Some(snapshot); }
+            }
+        }
+    });
+}
+fn automatic_presence(snapshot: &GameTelemetry, show_map_area: bool, show_vehicle_activity: bool, show_mission_status: bool) -> PresenceConfig {
+    let mut parts: Vec<String> = Vec::new();
+    if show_map_area {
+        if let Some(area) = telemetry_text(&snapshot.area, 48) { parts.push(area); }
+    }
+    if show_vehicle_activity {
+        if snapshot.in_vehicle == Some(true) {
+            parts.push(telemetry_text(&snapshot.vehicle, 40).unwrap_or_else(|| "In a vehicle".to_string()));
+        } else if snapshot.in_vehicle == Some(false) {
+            parts.push("On foot".to_string());
+        }
+    }
+    if show_mission_status && snapshot.mission_active == Some(true) {
+        parts.push(telemetry_text(&snapshot.mission, 48).unwrap_or_else(|| "On a mission".to_string()));
+    }
+    let mut state = parts.join(" • ");
+    if state.chars().count() > 128 { state = state.chars().take(128).collect(); }
+    if state.is_empty() { state = DEFAULT_STATE.to_string(); }
+    PresenceConfig {
+        details: DEFAULT_DETAILS.to_string(),
+        state,
+        large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+        small_image_key: String::new(),
+        large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+        small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+    }
+}
+fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>, telemetry: Arc<Mutex<Option<GameTelemetry>>>) {
     thread::spawn(move || {
         let mut sys = System::new();
         let mut rpc: Option<DiscordIpcClient> = None;
@@ -387,7 +503,12 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 log_event("Game no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
-            let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let (custom_presence_enabled, automatic_activity_enabled, show_map_area, show_vehicle_activity, show_mission_status) =
+                state.lock().map(|current| (current.custom_presence_enabled, current.automatic_activity_enabled,
+                    current.show_map_area, current.show_vehicle_activity, current.show_mission_status))
+                    .unwrap_or((cfg.custom_presence_enabled, cfg.automatic_activity_enabled, cfg.show_map_area, cfg.show_vehicle_activity, cfg.show_mission_status));
+            let telemetry_snapshot = telemetry.lock().ok().and_then(|current| current.clone())
+                .filter(telemetry_is_fresh);
             let current_presence = if custom_presence_enabled {
                 presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
                     details: cfg.details.clone(),
@@ -397,6 +518,17 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                     large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
                     small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
                 })
+            } else if automatic_activity_enabled {
+                telemetry_snapshot.as_ref()
+                    .map(|snapshot| automatic_presence(snapshot, show_map_area, show_vehicle_activity, show_mission_status))
+                    .unwrap_or_else(|| PresenceConfig {
+                        details: DEFAULT_DETAILS.to_string(),
+                        state: DEFAULT_STATE.to_string(),
+                        large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+                        small_image_key: String::new(),
+                        large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                        small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                    })
             } else {
                 PresenceConfig {
                     details: DEFAULT_DETAILS.to_string(),
@@ -470,6 +602,14 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 current.started_at = started_at;
                 current.message = message;
                 current.presence_enabled = enabled;
+                current.telemetry_connected = telemetry_snapshot.is_some();
+                current.telemetry_status = if telemetry_snapshot.is_some() {
+                    "Game telemetry connected".to_string()
+                } else if automatic_activity_enabled {
+                    "Waiting for the game-side telemetry component".to_string()
+                } else {
+                    "Automatic activity is disabled".to_string()
+                };
             }
             was_running = running;
             // Keep Discord IPC owned by this worker while reacting promptly to pause/resume.
@@ -574,6 +714,36 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             if let Ok(mut current) = state.lock() { current.presence_enabled = enabled; }
             log_event(if enabled { "Discord presence resumed by user." } else { "Discord presence pause requested; clearing activity." });
             Ok(serde_json::json!({"presence_enabled":enabled}))
+        }
+        "set_automatic_activity" => {
+            let values = request.value.as_ref().and_then(|value| value.as_object())
+                .ok_or_else(|| "Automatic activity settings are missing.".to_string());
+            values.and_then(|values| {
+                let enabled = values.get("enabled").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Automatic activity enabled value is missing.".to_string())?;
+                let show_map_area = values.get("show_map_area").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Map Area setting is missing.".to_string())?;
+                let show_vehicle_activity = values.get("show_vehicle_activity").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Vehicle Activity setting is missing.".to_string())?;
+                let show_mission_status = values.get("show_mission_status").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Mission Status setting is missing.".to_string())?;
+                write_settings(|settings| {
+                    settings["automatic_activity_enabled"] = serde_json::Value::from(enabled);
+                    settings["show_map_area"] = serde_json::Value::from(show_map_area);
+                    settings["show_vehicle_activity"] = serde_json::Value::from(show_vehicle_activity);
+                    settings["show_mission_status"] = serde_json::Value::from(show_mission_status);
+                    Ok(())
+                })?;
+                if let Ok(mut current) = state.lock() {
+                    current.automatic_activity_enabled = enabled;
+                    current.show_map_area = show_map_area;
+                    current.show_vehicle_activity = show_vehicle_activity;
+                    current.show_mission_status = show_mission_status;
+                }
+                log_event(if enabled { "Automatic game activity enabled." } else { "Automatic game activity disabled." });
+                Ok(serde_json::json!({"automatic_activity_enabled":enabled,"show_map_area":show_map_area,
+                    "show_vehicle_activity":show_vehicle_activity,"show_mission_status":show_mission_status}))
+            })
         }
         "set_custom_presence_enabled" => {
             let enabled = request.value.as_ref().and_then(|value| value.as_bool())
@@ -830,6 +1000,7 @@ fn main() {
     log_event("Backend settings loaded successfully.");
     let (language, startup, channel) = read_preferences();
     CUSTOM_PRESENCE_ENABLED.store(cfg.custom_presence_enabled, Ordering::Relaxed);
+    let telemetry = Arc::new(Mutex::new(None::<GameTelemetry>));
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
         state: cfg.state.clone(),
@@ -840,6 +1011,10 @@ fn main() {
     }));
     let state = Arc::new(Mutex::new(BackendState {
         presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
+        automatic_activity_enabled: cfg.automatic_activity_enabled,
+        show_map_area: cfg.show_map_area, show_vehicle_activity: cfg.show_vehicle_activity,
+        show_mission_status: cfg.show_mission_status,
+        telemetry_status: "Waiting for the game-side telemetry component".to_string(),
         language, start_with_windows: startup,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(), installed_channel: installed_channel(),
         details: cfg.details.clone(), state: cfg.state.clone(),
@@ -850,7 +1025,8 @@ fn main() {
         ..Default::default()
     }));
     log_event(&format!("Backend service started (version {}, installed channel {}, update channel {}).", env!("CARGO_PKG_VERSION"), installed_channel(), channel));
-    start_worker(cfg, state.clone(), presence.clone());
+    telemetry_receiver(state.clone(), telemetry.clone());
+    start_worker(cfg, state.clone(), presence.clone(), telemetry);
     let listener = match TcpListener::bind(ADDRESS) {
         Ok(v) => v,
         Err(error) => { log_error(&format!("Could not bind local backend listener: {error}")); return; }
