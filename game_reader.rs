@@ -528,7 +528,7 @@ mod tests {
         ];
         assert!(super::checked_readable_image_range(0x5000, &sections, 0x1100, 0x100).is_ok());
         assert_eq!(
-            super::checked_readable_image_range(0x5000, &sections, 0x4f00, 0x200),
+            super::checked_readable_image_range(0x5000, &sections, 0x2500, 0x200),
             Err("requested range is outside a single mapped section")
         );
         assert_eq!(
