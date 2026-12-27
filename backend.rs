@@ -441,7 +441,7 @@ fn telemetry_receiver(state: Arc<Mutex<BackendState>>, telemetry: Arc<Mutex<Opti
                 continue;
             }
             if let Ok(mut current) = telemetry.lock() {
-                let newer = current.as_ref().map(|old| snapshot.sequence > old.sequence).unwrap_or(true);
+                let newer = current.as_ref().map(|old| !telemetry_is_fresh(old) || snapshot.sequence > old.sequence).unwrap_or(true);
                 if newer { *current = Some(snapshot); }
             }
         }
@@ -1040,6 +1040,56 @@ fn main() {
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));
+    }
+}
+
+#[cfg(test)]
+mod telemetry_tests {
+    use super::{automatic_presence, telemetry_is_fresh, GameTelemetry};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn sample() -> GameTelemetry {
+        GameTelemetry {
+            protocol_version: 1,
+            game_build: "test-build".to_string(),
+            sequence: 1,
+            timestamp_unix_ms: SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64,
+            game_running: true,
+            player_available: true,
+            area: Some("Vice City".to_string()),
+            in_vehicle: Some(true),
+            vehicle: Some("Sports car".to_string()),
+            mission_active: Some(true),
+            mission: Some("Story mission".to_string()),
+        }
+    }
+
+    #[test]
+    fn accepts_only_fresh_supported_game_snapshots() {
+        let snapshot = sample();
+        assert!(telemetry_is_fresh(&snapshot));
+        let mut stale = sample();
+        stale.timestamp_unix_ms = 1;
+        assert!(!telemetry_is_fresh(&stale));
+        let mut unsupported = sample();
+        unsupported.protocol_version = 2;
+        assert!(!telemetry_is_fresh(&unsupported));
+        let mut unavailable = sample();
+        unavailable.player_available = false;
+        assert!(!telemetry_is_fresh(&unavailable));
+    }
+
+    #[test]
+    fn automatic_presence_respects_independent_activity_options() {
+        let snapshot = sample();
+        let all = automatic_presence(&snapshot, true, true, true);
+        assert!(all.state.contains("Vice City"));
+        assert!(all.state.contains("Sports car"));
+        assert!(all.state.contains("Story mission"));
+        let map_only = automatic_presence(&snapshot, true, false, false);
+        assert_eq!(map_only.state, "Vice City");
+        let none = automatic_presence(&snapshot, false, false, false);
+        assert_eq!(none.state, super::DEFAULT_STATE);
     }
 }
 
