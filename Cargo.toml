@@ -2,6 +2,7 @@
 name = "gta-richp"
 version = "0.5.5-alpha.2"
 edition = "2021"
+license = "MIT"
 
 [[bin]]
 name = "gta-richp"
