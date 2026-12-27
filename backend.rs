@@ -614,7 +614,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 } else if automatic_activity_enabled {
                     match build_probe.as_ref() {
                         Some(game_reader::BuildProbe::SupportedImage(image)) =>
-                            format!("GTA VI build image recognised ({image}); in-process telemetry fields are not implemented yet"),
+                            format!("GTA VI build image and PE64 headers validated ({image}); gameplay fields are not implemented yet"),
                         Some(game_reader::BuildProbe::AccessDeniedOrProbeFailed(reason)) =>
                             format!("GTA VI detected; build identity probe unavailable: {reason}"),
                         Some(game_reader::BuildProbe::UnsupportedImage) =>
