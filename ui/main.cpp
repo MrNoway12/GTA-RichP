@@ -22,7 +22,6 @@
 #include <QTimer>
 #include <QTcpSocket>
 #include <QProcess>
-#include <QSystemTrayIcon>
 #include <QMenu>
 #include <QCloseEvent>
 #include <QMessageBox>
@@ -295,12 +294,10 @@ class Window final : public QMainWindow {
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
     QPlainTextEdit *logView{};
-    QSystemTrayIcon *tray{};
     QTimer pollTimer;
     int language = 0;
     bool backendStarted = false;
     bool exiting = false;
-    bool minimizeToTray = true;
     qint64 startedAt = 0;
 
     QString text(const QString &source) const { return translated(language, source); }
@@ -316,8 +313,32 @@ class Window final : public QMainWindow {
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
-        socket.connectToHost(QHostAddress::LocalHost, 39142);
-        if (!socket.waitForConnected(250)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
+        QString connectionError;
+        bool connected = false;
+
+        // Always connect to the IPv4 loopback address used by the Rust listener.
+        // QHostAddress::LocalHost can resolve differently across Windows
+        // configurations; an explicit address avoids an IPv6/IPv4 mismatch.
+        const QHostAddress backendAddress(QStringLiteral("127.0.0.1"));
+
+        // A transient Windows loopback connect timeout must not immediately
+        // surface as a failed setting change. Retry with a fresh socket state
+        // and a short backoff, while keeping the total wait bounded.
+        constexpr int connectAttempts = 5;
+        for (int attempt = 0; attempt < connectAttempts; ++attempt) {
+            socket.abort();
+            socket.connectToHost(backendAddress, 39142);
+            if (socket.waitForConnected(2000)) {
+                connected = true;
+                break;
+            }
+            connectionError = socket.errorString();
+            socket.abort();
+            if (attempt + 1 < connectAttempts) QThread::msleep(150);
+        }
+        if (!connected) {
+            return QJsonObject{{"ok",false},{ "error",QString("The GTA RichP background service could not be reached after %1 attempts: %2. Please close and reopen the application.").arg(connectAttempts).arg(connectionError)}};
+        }
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
@@ -351,7 +372,20 @@ class Window final : public QMainWindow {
         return document.object();
     }
     bool startBackend() {
-        if (request("get_state").value("ok").toBool()) return true;
+        const auto existing = request("get_state");
+        if (existing.value("ok").toBool()) {
+            const auto state = existing.value("data").toObject();
+            // The GUI can be updated while an older background service remains
+            // alive. Do not silently keep talking to a backend with an older
+            // command surface: its "Unknown backend command" errors make
+            // settings and updater controls appear broken.
+            if (state.value("backend_protocol").toInt(0) == 2) return true;
+            request("shutdown");
+            for (int attempt = 0; attempt < 30; ++attempt) {
+                QThread::msleep(100);
+                if (!request("get_state").value("ok").toBool()) break;
+            }
+        }
         const QString backend = QDir(QCoreApplication::applicationDirPath()).filePath("gta-rp-backend.exe");
         if (!QFileInfo::exists(backend)) {
             QMessageBox::critical(this,"GTA RichP",text("The backend file gta-rp-backend.exe is missing."));
@@ -796,23 +830,6 @@ class Window final : public QMainWindow {
         ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
         lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
-        auto *trayRow=new QHBoxLayout; auto *trayText=new QVBoxLayout;
-        trayText->addWidget(label(text("Minimize to system tray"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
-        trayText->addWidget(label(text("Keep GTA RichP running when you close the window."),"font-size:11px;color:#8298A1;"));
-        trayRow->addLayout(trayText); trayRow->addStretch();
-        auto *trayToggle=new QCheckBox; trayToggle->setCursor(Qt::PointingHandCursor);
-        trayToggle->setChecked(request("get_state").value("data").toObject().value("minimize_to_tray").toBool(true));
-        trayToggle->setStyleSheet("QCheckBox{spacing:0;} QCheckBox::indicator{width:42px;height:24px;border-radius:12px;background:#344650;border:1px solid #536A74;} QCheckBox::indicator:checked{background:#35D6C5;border:1px solid #35D6C5;} QCheckBox::indicator:unchecked{background:#344650;border:1px solid #536A74;}");
-        trayRow->addWidget(trayToggle); cl->addLayout(trayRow);
-        minimizeToTray=trayToggle->isChecked();
-        connect(trayToggle,&QCheckBox::toggled,this,[this,trayToggle](bool enabled){
-            const auto response=request("set_minimize_to_tray",enabled);
-            if(!response.value("ok").toBool()){
-                trayToggle->blockSignals(true);trayToggle->setChecked(!enabled);trayToggle->blockSignals(false);
-                QMessageBox::warning(this,text("System tray setting"),response.value("error").toString());return;
-            }
-            minimizeToTray=enabled;
-        });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
             else {language=index; rebuildLanguage();}
@@ -843,7 +860,7 @@ class Window final : public QMainWindow {
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
 #ifdef GTA_RP_ALPHA
         const QList<QPair<QString,QString>> notes={
-            {translated(language,"Alpha.2.1 · Updater and tray controls"),translated(language,"Introduced a redesigned update workflow with automatic update checks at application startup and exit only. Added channel release browsing and the ability to return from Alpha to Stable using a transactional factory reset that installs the Stable package defaults. The original Alpha settings and files are retained for rollback until the new application restarts successfully. Added the Minimize to system tray setting; the tray Exit command always closes the application. Alpha.2.1 uses the 0.5.5-alpha.2.1 package version and displays Alpha.2.1.")},
+            {translated(language,"Alpha.3 · Updater reliability and settings cleanup"),translated(language,"Improved update safety with an eight-second startup health check. The previous installation is retained until the updated application successfully starts; if startup verification fails, the updater restores the previous files. Added backend protocol compatibility checks so the GUI can detect and restart an outdated background service. Consolidated updater controls into the System Status panel and refined update checks and release-history handling. Removed the experimental Minimize to system tray setting and tray icon after testing exposed an unresolved frontend/backend communication issue. Closing the application now exits normally. This release is GTA RichP Alpha.3, based on the v0.5.5 foundation. Alpha remains experimental and is intended for public community testing.")},
             {translated(language,"Alpha.2 · Automatic activity foundation"),translated(language,"Added the Alpha.2 Automatic Activity workspace and versioned loopback telemetry pipeline. The Alpha package now bundles the official ViceHook 0.36.0 runtime and a GTA RichP telemetry plugin; RichP automatically deploys the managed files to Tequila's mods folder. The plugin currently reports player availability and on-foot/in-vehicle state through read-only natives on the game script thread. Map Area and Mission Status remain unavailable until their sources are verified. Live values still require testing in a GTA VI 1.0.2.1 session. Custom Presence retains priority; when telemetry is absent or stale, RichP falls back to its default activity.")},
             {translated(language,"Alpha.1hf1 · Alpha channel foundation"),translated(language,"Established the v0.5.5-based experimental Alpha line, deliberate Stable opt-in and Alpha-only update safeguards. Initial SDK and telemetry architecture research was added; no live game telemetry was included in this foundation build.")},
             {translated(language,"Alpha.1 · First public Alpha release"),translated(language,"Introduced the experimental Alpha release channel on the v0.5.5 Stable foundation, including the red Alpha sidebar identity, deliberate Join Alpha opt-in and Alpha-specific update handling. Established the foundation for future telemetry development. No live game telemetry was included.")}
@@ -913,21 +930,8 @@ class Window final : public QMainWindow {
         root->addWidget(logView,1);
         return page;
     }
-    void setupTray() {
-        tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
-        auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RichP"); auto *quit=menu->addAction("Exit");
-        connect(open,&QAction::triggered,this,[this]{show();raise();activateWindow();});
-        connect(quit,&QAction::triggered,this,[this]{minimizeToTray=false;close();});
-        tray->setContextMenu(menu);tray->setToolTip("GTA RichP");tray->show();
-        connect(tray,&QSystemTrayIcon::activated,this,[this](QSystemTrayIcon::ActivationReason reason){if(reason==QSystemTrayIcon::Trigger){show();raise();activateWindow();}});
-    }
 protected:
     void closeEvent(QCloseEvent *event) override {
-        if(!exiting && minimizeToTray && tray && tray->isVisible()){
-            hide();event->ignore();
-            tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);
-            return;
-        }
         if(!exiting){
             const auto checked=request("check_update");
             if(checked.value("ok").toBool()){
@@ -959,7 +963,7 @@ public:
         resize(1120,760);setMinimumSize(900,650);
         if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
         const auto initialState=request("get_state");
-        if(initialState.value("ok").toBool()) { const auto data=initialState.value("data").toObject(); language=data.value("language").toInt(); minimizeToTray=data.value("minimize_to_tray").toBool(true); }
+        if(initialState.value("ok").toBool()) { const auto data=initialState.value("data").toObject(); language=data.value("language").toInt(); }
         auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
         auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
@@ -988,14 +992,17 @@ public:
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         auto *updatePanel=new QFrame; updatePanel->setObjectName("sidebarStatus");
         auto *updateLayout=new QVBoxLayout(updatePanel); updateLayout->setContentsMargins(12,11,12,11); updateLayout->setSpacing(7);
+        updateLayout->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        updateLayout->addWidget(label("Application ready","font-size:11px;color:#AFC1C6;"));
+        updateLayout->addSpacing(5);
         updateLayout->addWidget(label("UPDATER","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
         auto *updateRow=new QHBoxLayout;
         auto *updateText=new QVBoxLayout; updateText->setSpacing(2);
         updateText->addWidget(label("Automatic updates","font-size:11px;font-weight:700;color:#DCE8EB;"));
         updateText->addWidget(label("Checks at startup and exit","font-size:9px;color:#8298A1;"));
         updateRow->addLayout(updateText,1);
-        auto *updateMenuButton=new QPushButton("↑"); updateMenuButton->setFixedSize(30,28); updateMenuButton->setCursor(Qt::PointingHandCursor);
-        updateMenuButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:17px;font-weight:800;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
+        auto *updateMenuButton=new QPushButton("Manage"); updateMenuButton->setFixedSize(72,28); updateMenuButton->setCursor(Qt::PointingHandCursor);
+        updateMenuButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:10px;font-weight:700;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
         auto *updateMenu=new QMenu(updateMenuButton);
         const auto updaterState=request("get_state").value("data").toObject();
         const QString installedChannel=updaterState.value("installed_channel").toString("stable");
@@ -1041,8 +1048,7 @@ public:
         });
         updateMenuButton->setMenu(updateMenu); updateRow->addWidget(updateMenuButton); updateLayout->addLayout(updateRow);
         sl->addWidget(updatePanel);
-        sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
-        st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
+        sl->addStretch();
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeAutomaticActivity());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
@@ -1163,7 +1169,6 @@ public:
             #sidebarStatus { background:#351820; border:1px solid #6B2B3B; }
         )");
 #endif
-        setupTray();
         const auto channelState=request("get_state").value("data").toObject();
         if(channelCombo){channelCombo->blockSignals(true);const QString selected=channelState.value("update_channel").toString();channelCombo->setCurrentIndex((selected=="beta" || selected=="alpha") ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{

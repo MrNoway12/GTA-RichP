@@ -1,6 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{env, fs, io::Read, path::{Component, Path, PathBuf}, process::Command};
+use std::{env, fs, io::Read, path::{Component, Path, PathBuf}, process::Command, time::Duration};
 use zip::ZipArchive;
 
 #[cfg(windows)]
@@ -397,13 +397,41 @@ fn run() -> Result<(), String> {
     log_event(&install_dir, "INFO", "Update files installed successfully.");
 
     let app = install_dir.join("GTA-RichP.exe");
-    if let Err(error) = Command::new(app).current_dir(&install_dir).spawn() {
-        rollback(&install_dir, &backup);
-        let message = format!("Could not restart GTA RP; previous files were restored: {error}");
-        log_event(&install_dir, "ERROR", &message);
-        return Err(message);
+    let mut child = match Command::new(&app).current_dir(&install_dir).spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            rollback(&install_dir, &backup);
+            let message = format!("Could not launch the updated GTA RichP application; previous files were restored: {error}");
+            log_event(&install_dir, "ERROR", &message);
+            return Err(message);
+        }
+    };
+    // A successful CreateProcess call does not prove that the new application
+    // can initialise. Keep the rollback snapshot until the GUI survives its
+    // startup window; an immediate crash must restore the previous package.
+    log_event(&install_dir, "INFO", "Updated application launched; checking startup health.");
+    let startup_deadline = std::time::Instant::now() + Duration::from_secs(8);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                rollback(&install_dir, &backup);
+                let message = format!("The updated application exited during startup ({status}); previous files were restored.");
+                log_event(&install_dir, "ERROR", &message);
+                return Err(message);
+            }
+            Ok(None) if std::time::Instant::now() < startup_deadline => {
+                std::thread::sleep(Duration::from_millis(200));
+            }
+            Ok(None) => break,
+            Err(error) => {
+                rollback(&install_dir, &backup);
+                let message = format!("Could not verify updated application startup; previous files were restored: {error}");
+                log_event(&install_dir, "ERROR", &message);
+                return Err(message);
+            }
+        }
     }
-    log_event(&install_dir, "INFO", "GTA RichP restarted successfully.");
+    log_event(&install_dir, "INFO", "Updated application remained running through the startup health window.");
     let _ = fs::remove_dir_all(&backup);
     let _ = fs::remove_file(&archive);
     log_event(&install_dir, "INFO", "Update completed; temporary files cleaned up.");

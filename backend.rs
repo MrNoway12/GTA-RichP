@@ -75,6 +75,7 @@ struct PresenceConfig {
 }
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
+    backend_protocol: u32,
     game_running: bool,
     discord_connected: bool,
     started_at: Option<i64>,
@@ -926,13 +927,33 @@ fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
         Ok(value) => serde_json::json!({"ok":true,"data":value}),
         Err(error) => serde_json::json!({"ok":false,"error":error}),
     };
-    let _ = writeln!(stream, "{}", payload);
-    let _ = stream.flush();
+    if let Err(error) = writeln!(stream, "{}", payload).and_then(|_| stream.flush()) {
+        log_warning(&format!("Could not send backend command response: {error}"));
+    }
 }
 fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
-    let cloned = match stream.try_clone() { Ok(v) => v, Err(_) => return };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let peer = stream.peer_addr().map(|value| value.to_string()).unwrap_or_else(|_| "unknown client".into());
+    let cloned = match stream.try_clone() {
+        Ok(v) => v,
+        Err(error) => {
+            log_warning(&format!("Could not prepare backend request from {peer}: {error}"));
+            return;
+        }
+    };
     let mut line = String::new();
-    if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
+    match BufReader::new(cloned).read_line(&mut line) {
+        Ok(0) => {
+            log_warning(&format!("Backend client {peer} disconnected before sending a command."));
+            return;
+        }
+        Ok(_) => {}
+        Err(error) => {
+            log_warning(&format!("Could not read backend request from {peer}: {error}"));
+            return;
+        }
+    }
     let request: Request = match serde_json::from_str(&line) {
         Ok(v) => v, Err(e) => { log_warning(&format!("Rejected malformed client request: {e}")); respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
     };
@@ -1249,6 +1270,7 @@ fn main() {
         small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
+        backend_protocol: 2,
         presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
         automatic_activity_enabled: cfg.automatic_activity_enabled,
         show_map_area: cfg.show_map_area, show_vehicle_activity: cfg.show_vehicle_activity,
@@ -1277,6 +1299,8 @@ fn main() {
             Ok(stream) => stream,
             Err(error) => { log_warning(&format!("Incoming local client connection failed: {error}")); continue; }
         };
+        let peer = stream.peer_addr().map(|value| value.to_string()).unwrap_or_else(|_| "unknown client".into());
+        log_event(&format!("Accepted backend TCP connection from {peer}."));
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));
