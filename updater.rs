@@ -446,6 +446,63 @@ mod tests {
     }
 
     #[test]
+    fn alpha_to_stable_installs_clean_defaults_and_preserves_rollback() {
+        let root = std::env::temp_dir().join(format!("gta-rp-alpha-reset-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let install_dir = root.join("install");
+        fs::create_dir_all(install_dir.join("config")).unwrap();
+        fs::write(install_dir.join("config/settings.json"),
+            r#"{"language":6,"update_channel":"alpha","alpha_opt_in":true,"custom_presence_profiles":[{"name":"tester"}],"automatic_activity_enabled":true}"#).unwrap();
+        fs::write(install_dir.join("release-channel.txt"), "alpha").unwrap();
+        fs::write(install_dir.join("release-version.txt"), "0.5.5-alpha.2.1").unwrap();
+        fs::write(install_dir.join("GTA-RichP.exe"), b"alpha-exe").unwrap();
+        fs::write(install_dir.join("icon.ico"), b"alpha-icon").unwrap();
+
+        let archive_path = root.join("stable.zip");
+        let file = fs::File::create(&archive_path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let options = FileOptions::default();
+        for (name, bytes) in [
+            ("GTA-RichP-v0.5.5-hf1/GTA-RichP.exe", b"stable-exe".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/icon.ico", b"stable-icon".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/release-channel.txt", b"stable".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/release-version.txt", b"0.5.5-hf1".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/config/settings.json", br#"{"language":0,"update_channel":"stable","minimize_to_tray":true}"#.as_slice()),
+        ] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let backup = super::install(&install_dir, &archive_path).unwrap();
+        let reset: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(install_dir.join("config/settings.json")).unwrap()
+        ).unwrap();
+        assert_eq!(reset["language"], 0);
+        assert_eq!(reset["update_channel"], "stable");
+        assert!(reset.get("alpha_opt_in").is_none());
+        assert!(reset.get("custom_presence_profiles").is_none());
+        assert_eq!(reset["automatic_activity_enabled"], false);
+        assert_eq!(fs::read_to_string(install_dir.join("release-channel.txt")).unwrap(), "stable");
+        assert_eq!(fs::read_to_string(install_dir.join("release-version.txt")).unwrap(), "0.5.5-hf1");
+        assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"stable-exe");
+
+        super::rollback(&install_dir, &backup);
+        let restored: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(install_dir.join("config/settings.json")).unwrap()
+        ).unwrap();
+        assert_eq!(restored["language"], 6);
+        assert_eq!(restored["update_channel"], "alpha");
+        assert_eq!(restored["alpha_opt_in"], true);
+        assert_eq!(restored["custom_presence_profiles"][0]["name"], "tester");
+        assert_eq!(fs::read_to_string(install_dir.join("release-channel.txt")).unwrap(), "alpha");
+        assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"alpha-exe");
+
+        let _ = fs::remove_dir_all(&backup);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn legacy_stable_hotfixes_override_a_saved_beta_preference() {
         assert_eq!(legacy_channel_from_version("0.5.3-hf1", Some("beta")), "stable");
         assert_eq!(legacy_channel_from_version("0.4.8-hotfix2", Some("beta")), "stable");
