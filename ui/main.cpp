@@ -318,21 +318,29 @@ class Window final : public QMainWindow {
         QTcpSocket socket;
         QString connectionError;
         bool connected = false;
-        // The backend can briefly be busy starting or shutting down while the
-        // GUI refreshes state. A 250 ms one-shot connect caused false
-        // "service is not responding" errors even when the backend was alive.
-        for (int attempt = 0; attempt < 3; ++attempt) {
+
+        // Always connect to the IPv4 loopback address used by the Rust listener.
+        // QHostAddress::LocalHost can resolve differently across Windows
+        // configurations; an explicit address avoids an IPv6/IPv4 mismatch.
+        const QHostAddress backendAddress(QStringLiteral("127.0.0.1"));
+
+        // A transient Windows loopback connect timeout must not immediately
+        // surface as a failed setting change. Retry with a fresh socket state
+        // and a short backoff, while keeping the total wait bounded.
+        constexpr int connectAttempts = 5;
+        for (int attempt = 0; attempt < connectAttempts; ++attempt) {
             socket.abort();
-            socket.connectToHost(QHostAddress::LocalHost, 39142);
-            if (socket.waitForConnected(1000)) {
+            socket.connectToHost(backendAddress, 39142);
+            if (socket.waitForConnected(2000)) {
                 connected = true;
                 break;
             }
             connectionError = socket.errorString();
-            if (attempt < 2) QThread::msleep(100);
+            socket.abort();
+            if (attempt + 1 < connectAttempts) QThread::msleep(150);
         }
         if (!connected) {
-            return QJsonObject{{"ok",false},{"error",QString("The GTA RichP background service could not be reached after 3 attempts: %1. Please close and reopen the application.").arg(connectionError)}};
+            return QJsonObject{{"ok",false},{ "error",QString("The GTA RichP background service could not be reached after %1 attempts: %2. Please close and reopen the application.").arg(connectAttempts).arg(connectionError)}};
         }
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
