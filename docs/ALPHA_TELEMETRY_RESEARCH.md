@@ -459,3 +459,28 @@ This establishes that the player-ped result and coordinate input share the same 
 It still does not establish that the index-zero player record selected by `0x1404B0330` is the correct local player for every runtime mode, nor does it provide a safe external-memory traversal from the module global to a live player handle. The next task is to trace the global player-record selection and candidate-object lifetime/ownership, then establish a bounded read path for one field (preferably coordinates) without invoking game code or trusting stale handles. Do not treat the handle as a raw pointer.
 
 No gameplay read has yet been implemented in RichP and no live telemetry has been demonstrated.
+
+
+## Follow-up trace — current-player slot selector and record validation — 2026-12-28
+
+The current-player-ID helper chain was rechecked directly in the supplied 1.0.2.1 executable. This clarifies what the table walk validates and what it returns.
+
+### Wrapper and selector
+
+- `PLAYER::_GET_CURRENT_PLAYER_ID` wrapper at `0x1444FEFD0` calls `0x140BF0840`, then reads a 32-bit value at `returned_pointer + 4`; if the helper returns null, the wrapper returns zero.
+- `0x140BF0840` loads global `0x14AB56E38` and tail-calls `0x1451CCAF0` with that pointer as its argument.
+- `0x1451CCAF0` separately loads manager global `0x14A94B7A8`, reads a record count at `manager + 0x148` and a table pointer at `manager + 0x150`. It walks the table using 16-slot groups (`0x1710` group stride and `0x170` sub-record stride).
+
+### Validation before returning a record field
+
+For each candidate, the routine reads a 32-bit value at `candidate_record + 0x8`. The sentinel `0x1FFFF` is rejected. Otherwise it masks the lower 17 bits and consults a global slot/generation table; it checks the upper packed bits against the table's generation/descriptor bits and verifies that the resolved object pointer equals the original argument passed to `0x1451CCAF0`. Only when these checks pass does it return the address of `candidate_record + 0x8`.
+
+This means the `+4` value read by the native wrapper is not a direct array index extracted from the manager. It is the second 32-bit half of a validated packed 64-bit record field. The selector routine finds a record whose resolved slot object matches the supplied global object pointer, then exposes that record field to the wrapper.
+
+### Interpretation and remaining uncertainty
+
+This is evidence of a live slot/handle validation mechanism and explains why the returned field is read at `+4`. It does **not** by itself prove the semantic name of that field (e.g. local player index), nor prove that `0x14AB56E38` always denotes the local player's record in every game mode. The table manager and packed slot field are still game-owned mutable structures; an external reader would need a stable snapshot strategy and validation against concurrent mutation before using them.
+
+The index-zero `GET_PLAYER_PED` branch and this current-player selector are distinct paths. They must not be conflated. The next static target is the producer/owner of global `0x14AB56E38` and the manager at `0x14A94B7A8`, plus cross-references that establish their lifecycle and local-player semantics. Until that is established, no coordinate read should be wired into RichP.
+
+No gameplay field is implemented or live-tested as a result of this trace.
