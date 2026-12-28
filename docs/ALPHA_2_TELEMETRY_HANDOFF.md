@@ -371,3 +371,41 @@ Do not ask the user to repeat the target game version, Tequila version, architec
 Continue from the exact next tasks in Section 9. Do not restart the research from scratch, do not claim the player-coordinate chain is already proven, and do not implement guessed offsets. First verify the current branch head and CI status, then continue the native trace with the actual supplied binary if it is available in the new conversation; if not, use the repository notes as research context but do not pretend to have the binary locally.
 
 **Current bottom line:** Alpha.2 has a robust process/build identity probe and a prototype telemetry receiver, plus meaningful static research into player handles, coordinates and vehicle occupancy. It does not yet have a validated in-process gameplay telemetry reader or a demonstrated live field. The next engineering milestone is to prove local player identity and connect it safely to coordinates.
+
+
+## 12. New native-trace update — 2026-12-28
+
+After the initial handoff was created, further static disassembly was completed against the supplied executable (whose code sections match the supplied Tequila-loaded DLL).
+
+### `PLAYER::_GET_CURRENT_PLAYER_ID`
+
+- Wrapper at `0x1444FEFD0` calls `0x140BF0840`.
+- It reads a 32-bit value at offset `+0x4` from the returned pointer, or returns zero if null.
+- `0x140BF0840` loads global pointer `0x14AB56E38` and tail-calls `0x1451CCAF0`.
+- `0x1451CCAF0` walks a player/slot-like table using manager offsets `+0x148` (count) and `+0x150` (table pointer), record stride `0x1710), sub-record stride `0x170`, and per-slot checks.
+- It returns a pointer into a selected record or null.
+
+This traces the data source but does not yet prove the dword at returned pointer `+0x4` is the local player index. Treat it as a candidate identifier only.
+
+### `PLAYER::PLAYER_ID` correction
+
+The wrapper at `0x1422D3120` calls `0x1418343E0`, which performs a complex lookup/object/metadata path. It is not supported to describe this as a simple numeric player-ID getter. Keep it separate from `_GET_CURRENT_PLAYER_ID`.
+
+### Handle boundary comparison
+
+- `GET_PLAYER_PED` copies 16 bytes from the result of `0x1404B02E0` into its output buffer.
+- `GET_ENTITY_COORDS` copies 16 bytes from its entity argument into a local handle structure before calling `0x140350100`.
+
+Both script/native boundaries use 16-byte handle-like structures. This is encouraging but does not prove equal semantics, encoding, generation checks or lifetime. Trace `0x1402A6520` output layout and compare it with the coordinate resolver's input path before connecting them.
+
+### Updated next task
+
+Trace the 16-byte output layout of `0x1402A6520` and the input validation/handle resolution in `0x140350100` / `0x140350170`. Separately prove the semantic meaning of the candidate current-player ID before using it as a player index. Do not implement speculative reads.
+
+### Latest commits
+
+- `50d138f` — exact-build player and vehicle native trace documentation.
+- `11a2796` — comprehensive Alpha.2 telemetry handoff.
+- `e8b304d` — current-player ID and native handle boundary trace documentation.
+
+CI run #474 succeeded for `50d138f`. CI run #475 was in progress for `11a2796` when last checked; check current Actions status. The latest commit `e8b304d` has not yet been checked for CI.
