@@ -1006,8 +1006,28 @@ class Window final : public QMainWindow {
     }
 protected:
     void closeEvent(QCloseEvent *event) override {
-        if(!exiting && minimizeToTray && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
-        else { if(!exiting){exiting=true;request("shutdown");} event->accept(); }
+        if(!exiting && minimizeToTray && tray && tray->isVisible()){
+            hide();event->ignore();
+            tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);
+            return;
+        }
+        if(!exiting){
+            const auto checked=request("check_update");
+            if(checked.value("ok").toBool()){
+                const auto data=checked.value("data").toObject();
+                if(data.value("available").toBool() &&
+                   QMessageBox::question(this,text("Update available"),text("Version ")+data.value("tag").toString()+text(" is available. Install it before exiting?"))==QMessageBox::Yes){
+                    const auto installed=request("install_update",QCoreApplication::applicationPid());
+                    if(installed.value("ok").toBool()){
+                        QMessageBox::information(this,text("Updater"),installed.value("data").toObject().value("message").toString());
+                    } else {
+                        QMessageBox::warning(this,text("Update failed"),installed.value("error").toString());
+                    }
+                }
+            }
+            exiting=true;request("shutdown");
+        }
+        event->accept();
     }
 public:
     Window() {
@@ -1179,6 +1199,20 @@ public:
             if (pages && pages->currentIndex() == 6) refreshLogs();
         });
         pollTimer.start(1000);
+        QTimer::singleShot(2200,this,[this]{
+            if(exiting || !isVisible()) return;
+            const auto checked=request("check_update");
+            if(!checked.value("ok").toBool()) return;
+            const auto data=checked.value("data").toObject();
+            if(!data.value("available").toBool()) return;
+            if(QMessageBox::question(this,text("Update available"),text("Version ")+data.value("tag").toString()+text(" is available. Download and install it now?"))==QMessageBox::Yes){
+                const auto installed=request("install_update",QCoreApplication::applicationPid());
+                if(installed.value("ok").toBool()){
+                    QMessageBox::information(this,text("Updater"),installed.value("data").toObject().value("message").toString());
+                    exiting=true;request("shutdown");qApp->quit();
+                } else QMessageBox::warning(this,text("Update failed"),installed.value("error").toString());
+            }
+        });
         applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
