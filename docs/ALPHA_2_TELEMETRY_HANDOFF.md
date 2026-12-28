@@ -444,3 +444,18 @@ Further disassembly of `0x14026ADF0` shows that the mode-2 player-ped path selec
 The coordinate resolver's two-qword lookup (`0x1455AA800` / `0x14555B390`) applies a nontrivial transform to both qwords before indexing a global slot table. The player-ped producer and coordinate resolver therefore have the same 16-byte shape, but no matching key encoding has been demonstrated. Do not assume the qwords are pointers or slot/generation values.
 
 Next task: trace the candidate object's `+0x8` field and the fallback output from `0x142222EA0`, then compare the resulting values with the coordinate-side key transform. No code read is approved until the contracts match and local-player identity is proven.
+
+
+## 16. Shared player-ped and entity handle registry confirmed (2026-12-28)
+
+The deeper trace resolves the earlier ABI uncertainty. Both `GET_PLAYER_PED` and `GET_ENTITY_COORDS` use the same 16-byte, two-qword entity-handle registry contract.
+
+- `0x1455AA800` hashes/looks up both qwords and returns `0xFFFFFFFF` when no registry entry exists.
+- `0x14555B390` applies the matching two-word hash and produces the registry bucket/slot descriptor.
+- The player-ped producer selects the candidate object's 16-byte field beginning at `candidate + 0x8`; `0x14512AEA0` copies those two qwords to the native output.
+- If that field has not yet been registered, `0x142222EA0` uses the same lookup and descriptor routines to register the candidate object pointer in the global handle table.
+- The coordinate resolver `0x1404372D0` uses those exact same functions to resolve the supplied handle back to the registered object, then validates the object before continuing.
+
+This is stronger than matching structure size: the two paths share the same hash/registry functions and table contract. The handle is an opaque registry key, not a raw pointer.
+
+Remaining gap: prove that the index-zero record selection corresponds to the active local player in the target runtime, and trace the global record/candidate lifetime well enough to build a bounded external read path. No gameplay read has been implemented or live-tested yet. Next priority is to use this confirmed handle contract to trace a safe route to the player's transform/coordinates, with explicit stale-handle and process-state checks. Alpha.2 versioning remains unchanged.
