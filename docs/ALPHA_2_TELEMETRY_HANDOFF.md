@@ -471,3 +471,16 @@ Rechecked `PLAYER::_GET_CURRENT_PLAYER_ID` in the supplied GTA VI 1.0.2.1 execut
 - Therefore the wrapper's `+4` read is the upper 32-bit half of a validated packed 64-bit field. It is not safe to label it a local-player index based on this trace alone.
 
 This current-player selector is distinct from the index-zero `GET_PLAYER_PED` path. The remaining static blocker is to identify the producer/owner and runtime semantics of `0x14AB56E38` and the manager at `0x14A94B7A8`. Both are mutable game-owned structures; any future external read needs concurrency/lifetime checks. No gameplay field is implemented or live-tested yet. Alpha.2 versioning remains unchanged.
+
+
+## 18. Player-state consumer and slot-manager lifecycle trace (2026-12-28)
+
+Static cross-references add context to the two global structures:
+
+- `0x140BA2230` loads `0x14AB56E38` as a player-like object, reads its packed entity field at `+0x9C`, and routes that handle through game entity/component lookup helpers. It also consumes fields at `+0xA0`, `+0xA4` and `+0x30` in player-state logic.
+- The manager at `0x14A94B7A8` has count `+0x148` and table pointer `+0x150`. Its 16-slot group stride is `0x1710` and per-slot stride is `0x170`.
+- `0x1428511C0` searches/updates manager records via `0x142851410`; manager record validation uses the global slot/generation descriptor at `0x14ABB6918`. `0x142851000` is a cleanup path that releases per-record metadata and resets manager count/table fields.
+
+Interpretation: `0x14AB56E38` is demonstrably consumed as a structured player-like object, and its `+0x9C` field is used as an entity handle in player-state queries. This is a stronger candidate than the index-zero `GET_PLAYER_PED` branch. The slot manager is mutable and actively updated/cleaned, so its records are not safe to sample without a consistency strategy.
+
+Next blocker: identify the producer/initializer and lifetime of `0x14AB56E38`, then determine whether the player object's `+0x9C` handle can be read with a bounded consistency/retry protocol. No telemetry field is implemented or live-tested yet; Alpha.2 versioning remains unchanged.
