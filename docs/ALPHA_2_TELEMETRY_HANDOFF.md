@@ -459,3 +459,15 @@ The deeper trace resolves the earlier ABI uncertainty. Both `GET_PLAYER_PED` and
 This is stronger than matching structure size: the two paths share the same hash/registry functions and table contract. The handle is an opaque registry key, not a raw pointer.
 
 Remaining gap: prove that the index-zero record selection corresponds to the active local player in the target runtime, and trace the global record/candidate lifetime well enough to build a bounded external read path. No gameplay read has been implemented or live-tested yet. Next priority is to use this confirmed handle contract to trace a safe route to the player's transform/coordinates, with explicit stale-handle and process-state checks. Alpha.2 versioning remains unchanged.
+
+
+## 17. Current-player slot selector trace (2026-12-28)
+
+Rechecked `PLAYER::_GET_CURRENT_PLAYER_ID` in the supplied GTA VI 1.0.2.1 executable:
+
+- Wrapper `0x1444FEFD0` calls `0x140BF0840` and reads a 32-bit value at `returned_pointer + 4` (zero if the helper returns null).
+- `0x140BF0840` passes global `0x14AB56E38` to `0x1451CCAF0`.
+- `0x1451CCAF0` walks the manager at `0x14A94B7A8` (count `+0x148`, records `+0x150`). It validates each candidate's packed 32-bit slot field at record `+0x8` against the global slot/generation table and returns the address of that field only when its resolved object pointer matches the supplied global object pointer.
+- Therefore the wrapper's `+4` read is the upper 32-bit half of a validated packed 64-bit field. It is not safe to label it a local-player index based on this trace alone.
+
+This current-player selector is distinct from the index-zero `GET_PLAYER_PED` path. The remaining static blocker is to identify the producer/owner and runtime semantics of `0x14AB56E38` and the manager at `0x14A94B7A8`. Both are mutable game-owned structures; any future external read needs concurrency/lifetime checks. No gameplay field is implemented or live-tested yet. Alpha.2 versioning remains unchanged.
