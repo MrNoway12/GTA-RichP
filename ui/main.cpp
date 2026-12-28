@@ -1000,7 +1000,7 @@ class Window final : public QMainWindow {
         tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
         auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RichP"); auto *quit=menu->addAction("Exit");
         connect(open,&QAction::triggered,this,[this]{show();raise();activateWindow();});
-        connect(quit,&QAction::triggered,this,[this]{exiting=true;request("shutdown");qApp->quit();});
+        connect(quit,&QAction::triggered,this,[this]{minimizeToTray=false;close();});
         tray->setContextMenu(menu);tray->setToolTip("GTA RichP");tray->show();
         connect(tray,&QSystemTrayIcon::activated,this,[this](QSystemTrayIcon::ActivationReason reason){if(reason==QSystemTrayIcon::Trigger){show();raise();activateWindow();}});
     }
