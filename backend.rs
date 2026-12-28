@@ -185,7 +185,7 @@ fn read_preferences() -> (usize, bool, String, bool) {
     let language = value.get("language").and_then(|x| x.as_u64()).unwrap_or(0).min(6) as usize;
     let installed = installed_channel();
     let configured = value.get("update_channel").and_then(|x| x.as_str()).unwrap_or("");
-    let channel = if installed == "alpha" { "alpha" }
+    let channel = if installed == "alpha" && configured != "stable" { "alpha" }
         else if configured == "alpha" && alpha_opt_in_enabled() { "alpha" }
         else if configured == "stable" || configured == "beta" { configured }
         else if installed == "beta" { "beta" } else { "stable" }.to_string();
