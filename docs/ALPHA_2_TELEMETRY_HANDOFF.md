@@ -618,3 +618,14 @@ GitHub Actions Windows build run **#491** for commit `0106ec6e7b5d6867f043a54830
 ### Next step
 
 The static chain is now close enough to justify designing a native-contract-aware reader, but not yet enough to read the global pointer or `+0x70` field directly. Continue by tracing the service/handle pair's second-qword validation and the object resolver's lifetime behavior, then decide whether a stable read can be implemented without bypassing the game's synchronization. In parallel, trace the `GameArea` descriptor path for a first low-risk telemetry field. No gameplay field is implemented or live-tested yet; remain on `0.5.5-alpha.2` and do not publish a release.
+
+
+## 22. Entity-key registry and GameArea investigation decision (2026-12-28)
+
+The latest pass completed the three requested investigations and tightened the release decision.
+
+- The player-ped output and coordinate input share the same opaque 128-bit registry key. `0x1455AA800` hashes both qwords and compares the full 16-byte key; `0x14555B390` computes the matching registry descriptor. The fallback path at `0x142222EA0` registers the candidate object in this registry. The second qword is required. Registry entries are mutable and game-owned; RichP has no demonstrated way to acquire the registry lock or pin an entry. A double-read can detect some transitions but cannot prevent free/reuse immediately afterward. Do not implement an external coordinate read on this evidence alone.
+- `0x14AB56E38` is selected by the `GET_PLAYER_PED` path for index zero and the special `0xFF` selector, and it is lifecycle-managed as a player-related object. However, the separate current-player-ID path returns a validated packed-record subfield whose semantic meaning is not proven. The object-transition routine compares two player-like objects and invokes the setter gate, but does not establish local-human-player identity in every mode. Keep local-player semantics marked unverified.
+- `GameArea` resolves to a generic field/record formatter path (`0x143DAD580` / `0x143DAD5AF` into `0x1404E39D0`). Nearby string-pool entries include `InvArea` and `hitArea`; the referenced value is a record field, not a proven world region. Do not use it as map-area telemetry.
+
+**Implementation decision:** no coordinate or map-area offset is safe to add yet. Preserve the existing build-identity-only reader, loopback prototype boundaries, and fallback behavior. The next viable route is to find a supported, in-process-free game API/telemetry surface or a stable game-owned snapshot protocol. This remains Alpha.2 research; no version bump or release.
