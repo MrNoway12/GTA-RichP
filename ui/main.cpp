@@ -300,6 +300,7 @@ class Window final : public QMainWindow {
     int language = 0;
     bool backendStarted = false;
     bool exiting = false;
+    bool minimizeToTray = true;
     qint64 startedAt = 0;
 
     QString text(const QString &source) const { return translated(language, source); }
@@ -795,6 +796,23 @@ class Window final : public QMainWindow {
         ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
         lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
+        auto *trayRow=new QHBoxLayout; auto *trayText=new QVBoxLayout;
+        trayText->addWidget(label(text("Minimize to system tray"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
+        trayText->addWidget(label(text("Keep GTA RichP running when you close the window."),"font-size:11px;color:#8298A1;"));
+        trayRow->addLayout(trayText); trayRow->addStretch();
+        auto *trayToggle=new QCheckBox; trayToggle->setCursor(Qt::PointingHandCursor);
+        trayToggle->setChecked(request("get_state").value("data").toObject().value("minimize_to_tray").toBool(true));
+        trayToggle->setStyleSheet("QCheckBox{spacing:0;} QCheckBox::indicator{width:42px;height:24px;border-radius:12px;background:#344650;border:1px solid #536A74;} QCheckBox::indicator:checked{background:#35D6C5;border:1px solid #35D6C5;} QCheckBox::indicator:unchecked{background:#344650;border:1px solid #536A74;}");
+        trayRow->addWidget(trayToggle); cl->addLayout(trayRow);
+        minimizeToTray=trayToggle->isChecked();
+        connect(trayToggle,&QCheckBox::toggled,this,[this,trayToggle](bool enabled){
+            const auto response=request("set_minimize_to_tray",enabled);
+            if(!response.value("ok").toBool()){
+                trayToggle->blockSignals(true);trayToggle->setChecked(!enabled);trayToggle->blockSignals(false);
+                QMessageBox::warning(this,text("System tray setting"),response.value("error").toString());return;
+            }
+            minimizeToTray=enabled;
+        });
         auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
         auto *versionRow=new QHBoxLayout;
         auto *olderVersions=new ArrowComboBox; olderVersions->setMinimumWidth(280);
@@ -806,7 +824,7 @@ class Window final : public QMainWindow {
         auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
-        channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
+        channelRow->addStretch(); channelCombo=new ArrowComboBox; if(installedChannel=="alpha") channelCombo->addItems({"Stable","Alpha"}); else channelCombo->addItems({"Stable","Beta"});
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         auto *alphaRow=new QHBoxLayout;
         auto *alphaDescription=label(text("Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha."),"font-size:11px;color:#8298A1;");
@@ -818,8 +836,8 @@ class Window final : public QMainWindow {
         const QString selectedChannel=channelState.value("update_channel").toString("stable");
         alphaButton->setVisible(installedChannel=="stable");
         alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
-        channelCombo->setEnabled(installedChannel!="alpha");
-        if(installedChannel=="alpha") alphaStatus->setText(text("Alpha channel locked. This installation can only receive newer Alpha builds."));
+        channelCombo->setEnabled(true);
+        if(installedChannel=="alpha") { alphaButton->setVisible(false); alphaStatus->setText(text("Choose Stable to leave Alpha. This resets all app settings and Alpha integration state.")); }
         else if(selectedChannel=="alpha") alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
         connect(alphaButton,&QPushButton::clicked,this,[this,alphaButton,alphaStatus]{
             if(QMessageBox::question(this,text("Alpha opt-in"),text("Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?"))!=QMessageBox::Yes)return;
@@ -828,13 +846,15 @@ class Window final : public QMainWindow {
             alphaButton->setEnabled(false);
             alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
         });
-        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,alphaStatus,alphaButton](int index){
-            auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
+        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,alphaStatus,alphaButton,installedChannel](int index){
+            const QString target=(installedChannel=="alpha" && index==1) ? "alpha" : (index==1 ? "beta" : "stable");
+            auto r=request("set_channel",target);
             if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
             else {
-                alphaButton->setEnabled(true);
-                alphaStatus->setText(text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
-                QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+                alphaButton->setEnabled(installedChannel=="stable");
+                alphaStatus->setText(text(target=="alpha" ? "Alpha selected. Check for updates to install the experimental build." : target=="beta" ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
+                if(installedChannel=="alpha" && target=="stable") QMessageBox::information(this,text("Return to Stable"),text("Stable selected. The next update will perform a factory reset and remove Alpha-specific settings."));
+                else QMessageBox::information(this,text("Update channel"),text(target=="beta" ? "Beta channel selected. Preview releases will be offered." : target=="alpha" ? "Alpha channel selected." : "Stable channel selected."));
             }
         });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
@@ -986,8 +1006,8 @@ class Window final : public QMainWindow {
     }
 protected:
     void closeEvent(QCloseEvent *event) override {
-        if(!exiting && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
-        else event->accept();
+        if(!exiting && minimizeToTray && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
+        else { if(!exiting){exiting=true;request("shutdown");} event->accept(); }
     }
 public:
     Window() {
@@ -1002,7 +1022,7 @@ public:
         resize(1120,760);setMinimumSize(900,650);
         if(!startBackend())QTimer::singleShot(0,qApp,&QCoreApplication::quit);
         const auto initialState=request("get_state");
-        if(initialState.value("ok").toBool()) language=initialState.value("data").toObject().value("language").toInt();
+        if(initialState.value("ok").toBool()) { const auto data=initialState.value("data").toObject(); language=data.value("language").toInt(); minimizeToTray=data.value("minimize_to_tray").toBool(true); }
         auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
         auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
@@ -1153,7 +1173,7 @@ public:
 #endif
         setupTray();
         const auto channelState=request("get_state").value("data").toObject();
-        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
+        if(channelCombo){channelCombo->blockSignals(true);const QString selected=channelState.value("update_channel").toString();channelCombo->setCurrentIndex((selected=="beta" || selected=="alpha") ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{
             applyState();
             if (pages && pages->currentIndex() == 6) refreshLogs();
