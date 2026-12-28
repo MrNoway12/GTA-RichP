@@ -406,3 +406,27 @@ After resolution, `0x140350170` validates the resolved object through its vtable
 **Decision:** do not wire this into `ReadProcessMemory` or implement coordinate sampling yet. The next static step is to resolve the two output words from `0x14026ADF0` back to the coordinate resolver's packed slot/generation fields and prove the same entity domain. In parallel, establish the semantic identity of the selected player record. If static evidence cannot establish this safely, defer the first field to an explicitly supported game API rather than guessing.
 
 No gameplay read, code change to the reader, or live telemetry claim is made by this trace.
+
+
+## Follow-up native trace — internal player-ped handle construction — 2026-12-28
+
+The mode-2 player-ped path was traced one level deeper. This identifies how the 16-byte result is selected, but it still does not establish that it is accepted by the coordinate resolver.
+
+### `0x14026ADF0` path called by `0x14512AEA0`
+
+For the `GET_PLAYER_PED` mode-2 call, `0x14512AEA0` passes the player-record pointer to `0x14026ADF0` with `EDX = 1`. The helper:
+
+1. Calls `0x144E3BFA0`, which simply returns the input object pointer plus `0x10`.
+2. Passes that address to `0x144E8F430` with a build-global selector value. The latter checks a bitset and walks a linked list of candidate objects, calling each candidate's vtable method at `+0x8` until its returned identifier matches the selector. It returns the matching candidate object or null.
+3. If a candidate exists, examines its qword at `+0x8`. Depending on whether that field is populated, the helper returns either the pointer stored there or the address of that field. If the field is absent, it invokes `0x142222EA0` to attempt the fallback/initialization path before choosing the return address.
+4. If no candidate object is found, it returns null.
+
+The caller `0x14512AEA0` copies 16 bytes from the returned address into its output buffer. A null result produces a zeroed 16-byte output. `0x1402A6520` then copies the two qwords to the native output.
+
+### Coordinate-side handle lookup comparison
+
+The coordinate resolver `0x1404372D0` passes the supplied two-qword structure to `0x1455AA800` and `0x14555B390`. Both routines apply a nontrivial transform to the two qwords before indexing a global slot table. The resolver then reads a descriptor from that table and validates the resulting object.
+
+This confirms the coordinate side interprets both qwords as an opaque lookup key rather than as a raw process pointer. It does **not** show that the player-ped producer's two qwords are the same key: the producer selects/copies a 16-byte record from a candidate object, while the coordinate side hashes/transforms the pair to resolve a slot. No matching encode/decode transform has yet been identified between those paths.
+
+**Current conclusion:** the 16-byte shape match is not sufficient. The next task is to determine the semantic contents of the candidate object's `+0x8` field / fallback output and compare those exact values with the coordinate resolver's key-generation path. Do not treat either qword as a pointer, player index, slot or generation value without proof. No gameplay reader change is justified yet.
