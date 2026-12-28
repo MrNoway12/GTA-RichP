@@ -621,7 +621,7 @@ mod tests {
         zip.finish().unwrap();
         let staging = root.join("staging");
         fs::create_dir_all(&staging).unwrap();
-        let error = safe_extract(&archive_path, &staging).unwrap_err();
+        let error = safe_extract(&archive_path, &staging, false).unwrap_err();
         assert!(error.contains("does not contain icon.ico"));
         let _ = fs::remove_dir_all(&root);
     }
