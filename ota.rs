@@ -126,7 +126,7 @@ pub fn extract_updater(archive_path: &std::path::Path, destination: &std::path::
 /// Supports the project's public tags, including v0.3.5-hotfix1.
 /// Returns true only when the remote version is newer.
 pub fn is_newer(remote: &str, installed: &str) -> bool {
-    fn parse(value: &str) -> Option<(u64,u64,u64,u8,u64,u64)> {
+    fn parse(value: &str) -> Option<(u64,u64,u64,u8,u64,u64,u64)> {
         let value=value.trim().strip_prefix("v").unwrap_or(value.trim());
         let (base, suffix)=value.split_once("-").map(|(a,b)|(a,Some(b))).unwrap_or((value,None));
         let mut parts=base.split(".");
@@ -136,20 +136,25 @@ pub fn is_newer(remote: &str, installed: &str) -> bool {
         if parts.next().is_some(){return None;}
         match suffix {
             Some(s) if s.starts_with("alpha.") || s.starts_with("beta.") || s.starts_with("rc.") => {
-                // Prerelease precedence: alpha < beta < release candidate < final.
+                // Prerelease ordering: channel, sequence, revision, then hotfix.
                 let (prefix, stage) = if s.starts_with("alpha.") { (6, 0) }
                     else if s.starts_with("beta.") { (5, 1) }
                     else { (3, 2) };
                 let sequence = &s[prefix..];
-                if let Some((number, hotfix)) = sequence.split_once("hotfix") {
-                    Some((major, minor, patch, stage, number.parse().ok()?, hotfix.parse().ok()?))
-                } else {
-                    Some((major, minor, patch, stage, sequence.parse().ok()?, 0))
-                }
+                let (release, fix) = if let Some((v, h)) = sequence.split_once("hotfix") {
+                    (v, h)
+                } else if let Some((v, h)) = sequence.split_once("hf") {
+                    (v, h)
+                } else { (sequence, "0") };
+                let mut revisions = release.split('.');
+                let number = revisions.next()?.parse().ok()?;
+                let revision = match revisions.next() { Some(v) => v.parse().ok()?, None => 0 };
+                if revisions.next().is_some() { return None; }
+                Some((major, minor, patch, stage, number, revision, fix.parse().ok()?))
             },
-            Some(s) if s.starts_with("hotfix") => Some((major, minor, patch, 4, s[6..].parse().ok()?, 0)),
-            Some(s) if s.starts_with("hf") => Some((major, minor, patch, 4, s[2..].parse().ok()?, 0)),
-            None => Some((major, minor, patch, 3, 0, 0)),
+            Some(s) if s.starts_with("hotfix") => Some((major, minor, patch, 4, s[6..].parse().ok()?, 0, 0)),
+            Some(s) if s.starts_with("hf") => Some((major, minor, patch, 4, s[2..].parse().ok()?, 0, 0)),
+            None => Some((major, minor, patch, 3, 0, 0, 0)),
             _ => None,
         }
     }
@@ -246,6 +251,8 @@ mod tests {
         assert!(!is_newer("not-a-version", "v0.3.5"));
         assert!(is_newer("v0.4.5-beta.1", "v0.4.4"));
         assert!(is_newer("v0.5.5-alpha.2", "v0.5.5-alpha.1"));
+        assert!(is_newer("v0.5.5-alpha.2.1hf1", "v0.5.5-alpha.2"));
+        assert!(is_newer("v0.5.5-alpha.2.1hf2", "v0.5.5-alpha.2.1hf1"));
         assert!(is_newer("v0.5.5-alpha.1hotfix1", "v0.5.5-alpha.1"));
         assert!(is_newer("v0.5.5-alpha.1hotfix2", "v0.5.5-alpha.1hotfix1"));
         assert!(!is_newer("v0.5.5-alpha.1hotfix1", "v0.5.5-alpha.1hotfix1"));
