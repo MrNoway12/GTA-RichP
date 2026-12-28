@@ -2,7 +2,7 @@
 
 **Purpose:** This document is the handoff/source-of-truth for continuing the Alpha.2 telemetry work in another ChatGPT conversation. Read this before making changes. It records the current implementation, research, verified findings, limitations, and next tasks.
 
-**Last updated:** 2026-12-28  
+**Last updated:** 2026-12-28 (bundled ViceHook integration and CI test package)  
 **Repository:** `MrNoway12/GTA-RichP`  
 **Active branch:** `alpha`  
 **Cargo version:** `0.5.5-alpha.2`  
@@ -37,7 +37,7 @@ User-confirmed environment:
 | Executable/build identifier | `b99f876b` |
 | Game-side runtime | Tequila 0.7.2 |
 | Tequila installation shown | `G:\GTA VI\tequila` |
-| RichP target | Built-in Rust backend reader |
+| RichP target | Bundled ViceHook in-process plugin, managed by the Rust backend |
 
 Files supplied in this conversation and used for static research:
 
@@ -437,7 +437,7 @@ This update does not add a gameplay reader, does not claim live telemetry, and d
 
 The root README now includes a concise Alpha.2 telemetry status section linking to this handoff and the research log. It explicitly states that no in-process gameplay field is implemented or verified in-game yet, and that the telemetry test-release gate remains closed.
 
-The handle ABI trace is documented in Section 13 and in `docs/ALPHA_TELEMETRY_RESEARCH.md`. It remains a structural match only: two qwords on each side, without proven common encoding or local-player identity. No gameplay reader has been added.
+The handle ABI trace is documented in Section 13 and in `docs/ALPHA_TELEMETRY_RESEARCH.md`. It remains a structural match only: two qwords on each side, without proven common encoding or local-player identity. At the time of this historical static-analysis note, no gameplay reader had been added; the current Alpha.2 implementation is documented in Section 23.
 
 CI status at the time of this update:
 - Run #478, commit `a73b2bb0`: in progress.
@@ -479,7 +479,7 @@ Rechecked `PLAYER::_GET_CURRENT_PLAYER_ID` in the supplied GTA VI 1.0.2.1 execut
 - `0x1451CCAF0` walks the manager at `0x14A94B7A8` (count `+0x148`, records `+0x150`). It validates each candidate's packed 32-bit slot field at record `+0x8` against the global slot/generation table and returns the address of that field only when its resolved object pointer matches the supplied global object pointer.
 - Therefore the wrapper's `+4` read is the upper 32-bit half of a validated packed 64-bit field. It is not safe to label it a local-player index based on this trace alone.
 
-This current-player selector is distinct from the index-zero `GET_PLAYER_PED` path. The remaining static blocker is to identify the producer/owner and runtime semantics of `0x14AB56E38` and the manager at `0x14A94B7A8`. Both are mutable game-owned structures; any future external read needs concurrency/lifetime checks. No gameplay field is implemented or live-tested yet. Alpha.2 versioning remains unchanged.
+This current-player selector is distinct from the index-zero `GET_PLAYER_PED` path. The remaining static blocker is to identify the producer/owner and runtime semantics of `0x14AB56E38` and the manager at `0x14A94B7A8`. Both are mutable game-owned structures; any future external read needs concurrency/lifetime checks. At the time of this historical static-analysis note, no gameplay field was implemented or live-tested. The current Alpha.2 implementation and test gates are documented in Section 23.
 
 
 ## 18. Player-state consumer and slot-manager lifecycle trace (2026-12-28)
@@ -595,7 +595,7 @@ This is strong evidence that the global tracks a particular active player-relate
 3. Identify whether a stable game-owned snapshot/sequence mechanism exists around this object. If not, use bounded double-read consistency checks and reject changing pointers/handles; do not assume these checks are equivalent to the game's lock.
 4. Only after these points are established, implement a minimal read-only player-availability/position probe and validate it live in-game.
 
-No gameplay reader has been implemented or live-tested. No game or Tequila files were modified. Cargo version remains `0.5.5-alpha.2`; no release was created.
+At the time of this historical static-analysis note, no gameplay reader had been implemented or live-tested. The later bundled ViceHook implementation is documented in Section 23. Cargo version remains `0.5.5-alpha.2`.
 
 
 ## 21. Player-ped handle to entity-coordinate input traced (2026-12-28)
@@ -626,7 +626,7 @@ GitHub Actions Windows build run **#491** for commit `0106ec6e7b5d6867f043a54830
 
 ### Next step
 
-The static chain is now close enough to justify designing a native-contract-aware reader, but not yet enough to read the global pointer or `+0x70` field directly. Continue by tracing the service/handle pair's second-qword validation and the object resolver's lifetime behavior, then decide whether a stable read can be implemented without bypassing the game's synchronization. In parallel, trace the `GameArea` descriptor path for a first low-risk telemetry field. No gameplay field is implemented or live-tested yet; remain on `0.5.5-alpha.2` and do not publish a release.
+Historical research direction only: this static chain did not justify direct external memory reads. The later decision was to use the bundled ViceHook in-process native bridge described in Section 23. Keep the handle and GameArea findings as evidence for future field research; do not treat these old next steps as the current implementation plan.
 
 
 ## 22. Entity-key registry and GameArea investigation decision (2026-12-28)
@@ -637,7 +637,7 @@ The latest pass completed the three requested investigations and tightened the r
 - `0x14AB56E38` is selected by the `GET_PLAYER_PED` path for index zero and the special `0xFF` selector, and it is lifecycle-managed as a player-related object. However, the separate current-player-ID path returns a validated packed-record subfield whose semantic meaning is not proven. The object-transition routine compares two player-like objects and invokes the setter gate, but does not establish local-human-player identity in every mode. Keep local-player semantics marked unverified.
 - `GameArea` resolves to a generic field/record formatter path (`0x143DAD580` / `0x143DAD5AF` into `0x1404E39D0`). Nearby string-pool entries include `InvArea` and `hitArea`; the referenced value is a record field, not a proven world region. Do not use it as map-area telemetry.
 
-**Implementation decision:** no coordinate or map-area offset is safe to add yet. Preserve the existing build-identity-only reader, loopback prototype boundaries, and fallback behavior. The next viable route is to find a supported, in-process-free game API/telemetry surface or a stable game-owned snapshot protocol. This remains Alpha.2 research; no version bump or release.
+**Historical implementation decision (superseded by Section 23):** no coordinate or map-area offset was safe to add for an external memory reader. The selected solution is now the bundled ViceHook in-process native bridge. Keep this finding as the reason RichP does not read the mutable entity registry directly.
 
 
 ## 23. Option A selected — bundled ViceHook bridge implementation (2026-12-28)
