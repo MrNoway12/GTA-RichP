@@ -21,6 +21,12 @@ The v0.5.5 work closes the remaining release-channel and updater edge cases befo
 - **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
 
 
+### Alpha.2.1 development snapshot
+
+Cargo version: `0.5.5-alpha.2.1` · User-facing version: **Alpha.2.1**
+
+Alpha.2.1 redesigns the update experience, adds startup/exit-only automatic update checks, supports browsing channel releases, adds a Minimize to system tray setting, and provides a transactional Alpha-to-Stable factory reset. Returning to Stable installs the selected Stable package's default settings and removes Alpha-only configuration; the previous settings and files remain backed up for rollback until restart succeeds.
+
 ### Alpha.2 development snapshot
 
 Cargo version: `0.5.5-alpha.2` · User-facing version: **Alpha.2**
@@ -135,7 +141,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 - **Stable:** main is the production release line. v0.5.5-hf1 is the latest published Stable release; v0.5.5 remains the Alpha foundation.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
-- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Current development is Cargo version `0.5.5-alpha.2` and user-facing build name `Alpha.2`. Alpha hotfixes retain the same sequence and use SemVer suffixes such as `0.5.5-alpha.2hotfix1` (displayed as `Alpha.2hf1`). Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater. The Alpha app displays Alpha Patch Notes only.
+- **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Current development is Cargo version `0.5.5-alpha.2.1` and user-facing build name `Alpha.2.1`. Alpha hotfixes retain the same sequence and use SemVer suffixes such as `0.5.5-alpha.2hotfix1` (displayed as `Alpha.2hf1`). Once installed, Alpha can update only to newer Alpha builds or deliberately return to Stable through the factory-reset path. Direct Alpha-to-Beta switching remains blocked. The Alpha app displays Alpha Patch Notes only.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
 - Patch updates in the v0.5.x line do not require Release Candidates. RCs are reserved for major `0.*` updates when explicitly planned.
 
@@ -232,13 +238,14 @@ Alpha is a separate experimental channel entered deliberately from a Stable inst
 |---|---|
 | **Alpha.1** | Established the experimental Alpha channel, deliberate Stable opt-in, Alpha-only update safeguards and the initial telemetry/SDK research foundation. |
 | **Alpha.2** | First public gameplay telemetry experiment. Bundles ViceHook 0.36.0 and the RichP in-process plugin; RichP automatically manages deployment through Tequila. Reports player availability and on-foot/in-vehicle state. Includes protocol/build/freshness validation, safe installation guards, pinned dependency hashes and automated Windows packaging. Map Area, mission details and specific vehicle names remain unavailable pending verified sources. |
+| **Alpha.2.1** | Modern updater and release browsing, automatic update checks only at startup and exit, a Minimize to system tray preference, and a transactional Alpha-to-Stable factory reset that installs Stable defaults and rolls back safely if restart fails. |
 
 - User-facing sequence: `Alpha.1`, `Alpha.2`, `Alpha.3`, and so on.
 - Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
 - Alpha hotfixes use labels such as `Alpha.1hf1` and version suffixes such as `0.5.5-alpha.1hotfix1`.
 - Alpha builds are pre-releases for external/community testing. Once installed, the updater accepts only newer Alpha builds and blocks channel changes and downgrades.
 
-### Alpha.2 — public experimental testing notes
+### Alpha.2.1 — updater and tray changes\n\n- Replaced the previous update-check interaction with automatic checks at application startup and exit; no periodic update polling is used.\n- Added Stable return from Alpha through a staged factory reset. Stable package defaults replace Alpha settings, and rollback retains the original Alpha settings and files until the new app restarts successfully.\n- Added a persisted Minimize to system tray preference; the tray Exit action still exits the application.\n- Added support for the `Alpha.2.1` SemVer revision format while preserving Alpha sequence and hotfix ordering.\n\n### Alpha.2 — public experimental testing notes
 
 **New gameplay telemetry integration**
 - Bundles the official ViceHook 0.36.0 runtime and a GTA RichP-owned in-process telemetry plugin in the portable package.

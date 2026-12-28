@@ -60,7 +60,7 @@ fn safe_relative(name: &str) -> Result<PathBuf, String> {
     Ok(relative)
 }
 
-fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, String> {
+fn safe_extract(archive_path: &Path, staging: &Path, include_default_settings: bool) -> Result<Vec<PathBuf>, String> {
     let file = fs::File::open(archive_path).map_err(|e| format!("Cannot open update archive: {e}"))?;
     let mut archive = ZipArchive::new(file).map_err(|e| format!("Invalid update ZIP: {e}"))?;
     let mut files = Vec::new();
@@ -70,7 +70,7 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, Str
         let mut entry = archive.by_index(index).map_err(|e| format!("Cannot read ZIP entry: {e}"))?;
         if entry.is_dir() { continue; }
         let relative = safe_relative(entry.name())?;
-        if relative == Path::new("config/settings.json") { continue; }
+        if relative == Path::new("config/settings.json") && !include_default_settings { continue; }
         if relative == Path::new("GTA-RichP.exe") { found_exe = true; }
         if relative == Path::new("icon.ico") { found_icon = true; }
         let target = staging.join(&relative);
@@ -173,7 +173,7 @@ fn read_archive_metadata(archive_path: &Path) -> Result<(String, String), String
     Ok((channel, version))
 }
 
-fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64)> {
+fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64, u64)> {
     let value = value.trim().strip_prefix('v').unwrap_or(value.trim());
     let (base, suffix) = value.split_once("-alpha.")?;
     let mut parts = base.split('.');
@@ -181,11 +181,18 @@ fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64)> {
     let minor = parts.next()?.parse().ok()?;
     let patch = parts.next()?.parse().ok()?;
     if parts.next().is_some() { return None; }
-    let (sequence, hotfix) = match suffix.split_once("hotfix") {
+    let (release, hotfix) = match suffix.split_once("hotfix") {
         Some((number, fix)) => (number, fix.parse().ok()?),
         None => (suffix, 0),
     };
-    Some((major, minor, patch, sequence.parse().ok()?, hotfix))
+    let mut release_parts = release.split('.');
+    let sequence = release_parts.next()?.parse().ok()?;
+    let revision = match release_parts.next() {
+        Some(value) => value.parse().ok()?,
+        None => 0,
+    };
+    if release_parts.next().is_some() { return None; }
+    Some((major, minor, patch, sequence, revision, hotfix))
 }
 
 fn validate_channel_transition(
@@ -198,10 +205,11 @@ fn validate_channel_transition(
                 _ => Err("Alpha installations can only update to a newer Alpha build. Downgrades and channel changes are disabled.".into()),
             }
         }
-        ("alpha", _) => Err("Alpha installations cannot switch to Stable or Beta.".into()),
+        ("alpha", "stable") => Ok(()),
+        ("alpha", "beta") => Err("Alpha installations can return to Stable, but cannot switch directly to Beta.".into()),
         ("stable", "alpha") if alpha_opt_in => {
             match alpha_version_key(target_version) {
-                Some(target) if target >= (0, 5, 5, 1, 0) => Ok(()),
+                Some(target) if target >= (0, 5, 5, 1, 0, 0) => Ok(()),
                 _ => Err("The first supported Alpha build is v0.5.5-alpha.1.".into()),
             }
         }
@@ -243,10 +251,16 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&backup);
     fs::create_dir_all(&staging).map_err(|e| format!("Cannot create staging folder: {e}"))?;
     fs::create_dir_all(backup.join("files")).map_err(|e| format!("Cannot create backup folder: {e}"))?;
-    let files = match safe_extract(archive, &staging) {
+    let reset_to_stable = current_channel == "alpha" && target_channel == "stable";
+    let files = match safe_extract(archive, &staging, reset_to_stable) {
         Ok(v) => v,
         Err(e) => { let _=fs::remove_dir_all(&staging);let _=fs::remove_dir_all(&backup);return Err(e); }
     };
+    if reset_to_stable && !files.iter().any(|path| path == Path::new("config/settings.json")) {
+        let _ = fs::remove_dir_all(&staging);
+        let _ = fs::remove_dir_all(&backup);
+        return Err("The selected Stable package is missing its default settings; Alpha reset was stopped.".into());
+    }
     // Include the legacy GUI executable in rollback so RC.1 installs migrate safely.
     let legacy_exe = PathBuf::from("gta-rp-by-sam.exe");
     let remove_legacy_exe = install_dir.join(&legacy_exe).is_file()
@@ -259,8 +273,9 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
             .map_err(|e| format!("Cannot back up legacy executable: {e}"))?;
         manifest_files.push(legacy_exe.clone());
     }
-    // User settings are not replaced from the archive, but are included in
-    // rollback so the selected channel can follow the installed package safely.
+    // Preserve user settings for ordinary updates. Alpha -> Stable deliberately
+    // installs the Stable package defaults, while retaining the Alpha settings
+    // backup until the new application has successfully restarted.
     let settings_relative = PathBuf::from("config/settings.json");
     let settings_backup = backup.join("files").join(&settings_relative);
     if let Some(parent) = settings_backup.parent() {
@@ -325,9 +340,11 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     // Keep the selected update channel aligned with the package that was
     // actually installed. This prevents a preserved Beta preference from
     // relabelling a Stable hotfix after a downgrade.
-    if let Err(error) = set_settings_channel(&install_dir.join(&settings_relative), &target_channel) {
-        rollback(install_dir, &backup);
-        return Err(error);
+    if !reset_to_stable {
+        if let Err(error) = set_settings_channel(&install_dir.join(&settings_relative), &target_channel) {
+            rollback(install_dir, &backup);
+            return Err(error);
+        }
     }
     for (relative, value) in [
         (&channel_relative, target_channel.as_str()),
@@ -424,13 +441,70 @@ mod tests {
         assert!(validate_channel_transition("stable", "alpha", false, "0.5.4", "0.5.5-alpha.1").is_err());
         assert!(validate_channel_transition("stable", "alpha", true, "0.5.4", "0.5.4-alpha.99").is_err());
         assert!(validate_channel_transition("beta", "alpha", true, "0.5.4-beta.1", "0.5.5-alpha.1").is_err());
-        assert!(validate_channel_transition("alpha", "stable", true, "0.5.5-alpha.1", "0.5.5").is_err());
+        assert!(validate_channel_transition("alpha", "stable", true, "0.5.5-alpha.1", "0.5.5").is_ok());
         assert!(validate_channel_transition("alpha", "beta", true, "0.5.5-alpha.1", "0.5.6-beta.1").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.2").is_ok());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.2", "0.5.5-alpha.1").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "invalid-version", "0.5.5-alpha.2").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.1hotfix1").is_ok());
         assert!(validate_channel_transition("beta", "stable", false, "0.5.4-beta.1", "0.5.4").is_ok());
+    }
+
+    #[test]
+    fn alpha_to_stable_installs_clean_defaults_and_preserves_rollback() {
+        let root = std::env::temp_dir().join(format!("gta-rp-alpha-reset-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let install_dir = root.join("install");
+        fs::create_dir_all(install_dir.join("config")).unwrap();
+        fs::write(install_dir.join("config/settings.json"),
+            r#"{"language":6,"update_channel":"alpha","alpha_opt_in":true,"custom_presence_profiles":[{"name":"tester"}],"automatic_activity_enabled":true}"#).unwrap();
+        fs::write(install_dir.join("release-channel.txt"), "alpha").unwrap();
+        fs::write(install_dir.join("release-version.txt"), "0.5.5-alpha.2.1").unwrap();
+        fs::write(install_dir.join("GTA-RichP.exe"), b"alpha-exe").unwrap();
+        fs::write(install_dir.join("icon.ico"), b"alpha-icon").unwrap();
+
+        let archive_path = root.join("stable.zip");
+        let file = fs::File::create(&archive_path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let options = FileOptions::default();
+        for (name, bytes) in [
+            ("GTA-RichP-v0.5.5-hf1/GTA-RichP.exe", b"stable-exe".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/icon.ico", b"stable-icon".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/release-channel.txt", b"stable".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/release-version.txt", b"0.5.5-hf1".as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/config/settings.json", br#"{"language":0,"update_channel":"stable","minimize_to_tray":true,"automatic_activity_enabled":false}"#.as_slice()),
+        ] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let backup = super::install(&install_dir, &archive_path).unwrap();
+        let reset: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(install_dir.join("config/settings.json")).unwrap()
+        ).unwrap();
+        assert_eq!(reset["language"], 0);
+        assert_eq!(reset["update_channel"], "stable");
+        assert!(reset.get("alpha_opt_in").is_none());
+        assert!(reset.get("custom_presence_profiles").is_none());
+        assert_eq!(reset["automatic_activity_enabled"], false);
+        assert_eq!(fs::read_to_string(install_dir.join("release-channel.txt")).unwrap(), "stable");
+        assert_eq!(fs::read_to_string(install_dir.join("release-version.txt")).unwrap(), "0.5.5-hf1");
+        assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"stable-exe");
+
+        super::rollback(&install_dir, &backup);
+        let restored: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(install_dir.join("config/settings.json")).unwrap()
+        ).unwrap();
+        assert_eq!(restored["language"], 6);
+        assert_eq!(restored["update_channel"], "alpha");
+        assert_eq!(restored["alpha_opt_in"], true);
+        assert_eq!(restored["custom_presence_profiles"][0]["name"], "tester");
+        assert_eq!(fs::read_to_string(install_dir.join("release-channel.txt")).unwrap(), "alpha");
+        assert_eq!(fs::read(install_dir.join("GTA-RichP.exe")).unwrap(), b"alpha-exe");
+
+        let _ = fs::remove_dir_all(&backup);
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -448,7 +522,10 @@ mod tests {
         assert!(alpha_version_key("0.5.5-alpha.2") > alpha_version_key("0.5.5-alpha.1"));
         assert!(alpha_version_key("0.5.5-alpha.1hotfix2") > alpha_version_key("0.5.5-alpha.1hotfix1"));
         assert!(alpha_version_key("0.5.5-alpha.1hotfix1") > alpha_version_key("0.5.5-alpha.1"));
-        assert!(alpha_version_key("0.5.5-alpha.1") < alpha_version_key("0.5.6-alpha.1"));
+        assert!(alpha_version_key("0.5.5-alpha.1") < alpha_version_key("0.5.5-alpha.2"));
+        assert!(alpha_version_key("0.5.5-alpha.2") < alpha_version_key("0.5.5-alpha.2.1"));
+        assert!(alpha_version_key("0.5.5-alpha.2.1") < alpha_version_key("0.5.5-alpha.3"));
+        assert!(alpha_version_key("0.5.5-alpha.1hotfix1") < alpha_version_key("0.5.5-alpha.2"));
     }
 
     #[test]
@@ -472,7 +549,7 @@ mod tests {
 
         let staging = root.join("staging");
         fs::create_dir_all(&staging).unwrap();
-        let extracted = safe_extract(&archive_path, &staging).unwrap();
+        let extracted = safe_extract(&archive_path, &staging, false).unwrap();
         assert!(extracted.iter().any(|p| p == Path::new("icon.ico")));
         assert!(staging.join("icon.ico").is_file());
         assert!(!extracted.iter().any(|p| p == Path::new("config/settings.json")));
@@ -606,7 +683,7 @@ mod tests {
         zip.finish().unwrap();
         let staging = root.join("staging");
         fs::create_dir_all(&staging).unwrap();
-        let error = safe_extract(&archive_path, &staging).unwrap_err();
+        let error = safe_extract(&archive_path, &staging, false).unwrap_err();
         assert!(error.contains("does not contain icon.ico"));
         let _ = fs::remove_dir_all(&root);
     }
