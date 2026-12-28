@@ -138,12 +138,30 @@ jobs:
           name: ${{ env.APP_RELEASE_NAME }}
           draft: false
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
-          generate_release_notes: true
+          generate_release_notes: false
           body: |
-            ${{ env.APP_RELEASE_NAME }}
+            # GTA RichP Alpha.2 — Public Experimental Test
 
-            This release was built and tested by the Windows release pipeline.
+            Alpha.2 is the first public gameplay telemetry test build. It is an experimental pre-release intended for community testing.
 
-            Download the portable ZIP, extract it, and run GTA-RichP.exe.
-            User settings are stored separately and preserved by the updater.
+            ## New in Alpha.2
+            - Bundled official ViceHook 0.36.0 runtime and the GTA RichP in-process telemetry plugin.
+            - RichP detects Tequila and automatically deploys its managed integration files; no separate companion app or manual plugin installation is required.
+            - Read-only in-game telemetry currently reports player availability and on-foot/in-vehicle state through a loopback-only UDP bridge.
+            - Added the Automatic Activity workspace and independent settings for Map Area, Vehicle Activity and Mission Status.
+            - Custom Presence retains priority. Missing or stale telemetry falls back to the original default activity.
+            - Added protocol, build-identity, sequence and snapshot-freshness validation.
+            - Added safe deployment checks for unknown/newer ViceHook files, conflicting or disabled plugins, Tequila all-off settings, reparse-point paths and the GTA VI game directory.
+            - Windows CI verifies pinned ViceHook archive and DLL SHA-256 hashes, builds the plugin against the matching SDK and bundles the runtime.
+
+            ## Experimental limitations
+            - Currently available telemetry: player availability and on-foot/in-vehicle state.
+            - Map Area, mission details and specific vehicle names are not yet available; their sources require further verification.
+            - Tested by the developer in GTA VI 1.0.2.1 Story Mode with Tequila 0.7.2. Public testing is requested to validate compatibility across other configurations.
+            - Use offline Story Mode only. ViceHook is an in-process native mod runtime.
+
+            ## Installation
+            Download the portable ZIP, extract it and run GTA-RichP.exe. Launch RichP before starting GTA VI through Tequila. RichP manages its bundled integration automatically. Do not manually copy or replace mod files.
+
+            User settings are stored separately and preserved by the updater. This release is experimental; report logs and any issues encountered during testing.
           files: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip
