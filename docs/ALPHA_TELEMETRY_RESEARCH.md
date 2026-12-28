@@ -430,3 +430,32 @@ The coordinate resolver `0x1404372D0` passes the supplied two-qword structure to
 This confirms the coordinate side interprets both qwords as an opaque lookup key rather than as a raw process pointer. It does **not** show that the player-ped producer's two qwords are the same key: the producer selects/copies a 16-byte record from a candidate object, while the coordinate side hashes/transforms the pair to resolve a slot. No matching encode/decode transform has yet been identified between those paths.
 
 **Current conclusion:** the 16-byte shape match is not sufficient. The next task is to determine the semantic contents of the candidate object's `+0x8` field / fallback output and compare those exact values with the coordinate resolver's key-generation path. Do not treat either qword as a pointer, player index, slot or generation value without proof. No gameplay reader change is justified yet.
+
+
+## Follow-up native trace — shared entity-handle registry contract — 2026-12-28
+
+A key part of the player-ped/coordinate handle comparison is now established: both paths use the same global entity-handle registry and the same two-qword key hashing/lookup functions.
+
+### Shared lookup and registration functions
+
+The 16-byte key lookup function `0x1455AA800` reads both qwords from its input (`[rcx]` and `[rcx+8]`) and mixes them to select a registry bucket. It returns `0xFFFFFFFF` when the registry has no matching entry; otherwise it returns a registry lookup result.
+
+The companion function `0x14555B390` accepts the same 16-byte pair, applies the corresponding two-word hash, and produces the bucket/slot descriptor used by the registry table. The coordinate resolver subsequently uses that descriptor to find the stored object pointer.
+
+### Player-ped path
+
+When `0x14026ADF0` finds the candidate object associated with the player record, it selects the candidate's 16-byte field beginning at `candidate + 0x8` (or its stored value, depending on whether the field has already been populated). The result is copied as two qwords by `0x14512AEA0` into the `GET_PLAYER_PED` output.
+
+If the field has not yet been registered, the fallback `0x142222EA0` calls the same `0x1455AA800` lookup on the candidate field. When the registry reports no entry, it calls `0x14555B390` to obtain the registry descriptor and registers the candidate object pointer in the same global table. This is the game's handle-registration path, not an arbitrary pair of values.
+
+### Coordinate path
+
+The entity resolver `0x1404372D0` calls `0x1455AA800` on the supplied 16-byte entity handle. If the registry reports no entry, resolution fails. Otherwise it calls `0x14555B390` with the same pair, uses the returned descriptor to select the corresponding table entry, and retrieves the registered object pointer. It then validates the object's type through the vtable method already documented above.
+
+### Conclusion
+
+This establishes that the player-ped result and coordinate input share the same 16-byte key format and global registry contract: both are registered/looked up using the same two-qword hash and slot-descriptor routines. The previous uncertainty about whether they merely had the same size is resolved at the static-code level.
+
+It still does not establish that the index-zero player record selected by `0x1404B0330` is the correct local player for every runtime mode, nor does it provide a safe external-memory traversal from the module global to a live player handle. The next task is to trace the global player-record selection and candidate-object lifetime/ownership, then establish a bounded read path for one field (preferably coordinates) without invoking game code or trusting stale handles. Do not treat the handle as a raw pointer.
+
+No gameplay read has yet been implemented in RichP and no live telemetry has been demonstrated.
