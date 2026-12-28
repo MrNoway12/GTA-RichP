@@ -60,7 +60,7 @@ fn safe_relative(name: &str) -> Result<PathBuf, String> {
     Ok(relative)
 }
 
-fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, String> {
+fn safe_extract(archive_path: &Path, staging: &Path, include_default_settings: bool) -> Result<Vec<PathBuf>, String> {
     let file = fs::File::open(archive_path).map_err(|e| format!("Cannot open update archive: {e}"))?;
     let mut archive = ZipArchive::new(file).map_err(|e| format!("Invalid update ZIP: {e}"))?;
     let mut files = Vec::new();
@@ -70,7 +70,7 @@ fn safe_extract(archive_path: &Path, staging: &Path) -> Result<Vec<PathBuf>, Str
         let mut entry = archive.by_index(index).map_err(|e| format!("Cannot read ZIP entry: {e}"))?;
         if entry.is_dir() { continue; }
         let relative = safe_relative(entry.name())?;
-        if relative == Path::new("config/settings.json") { continue; }
+        if relative == Path::new("config/settings.json") && !include_default_settings { continue; }
         if relative == Path::new("GTA-RichP.exe") { found_exe = true; }
         if relative == Path::new("icon.ico") { found_icon = true; }
         let target = staging.join(&relative);
@@ -173,7 +173,7 @@ fn read_archive_metadata(archive_path: &Path) -> Result<(String, String), String
     Ok((channel, version))
 }
 
-fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64)> {
+fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64, u64)> {
     let value = value.trim().strip_prefix('v').unwrap_or(value.trim());
     let (base, suffix) = value.split_once("-alpha.")?;
     let mut parts = base.split('.');
@@ -181,11 +181,18 @@ fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64)> {
     let minor = parts.next()?.parse().ok()?;
     let patch = parts.next()?.parse().ok()?;
     if parts.next().is_some() { return None; }
-    let (sequence, hotfix) = match suffix.split_once("hotfix") {
+    let (release, hotfix) = match suffix.split_once("hotfix") {
         Some((number, fix)) => (number, fix.parse().ok()?),
         None => (suffix, 0),
     };
-    Some((major, minor, patch, sequence.parse().ok()?, hotfix))
+    let mut release_parts = release.split('.');
+    let sequence = release_parts.next()?.parse().ok()?;
+    let revision = match release_parts.next() {
+        Some(value) => value.parse().ok()?,
+        None => 0,
+    };
+    if release_parts.next().is_some() { return None; }
+    Some((major, minor, patch, sequence, revision, hotfix))
 }
 
 fn validate_channel_transition(
@@ -198,10 +205,11 @@ fn validate_channel_transition(
                 _ => Err("Alpha installations can only update to a newer Alpha build. Downgrades and channel changes are disabled.".into()),
             }
         }
-        ("alpha", _) => Err("Alpha installations cannot switch to Stable or Beta.".into()),
+        ("alpha", "stable") => Ok(()),
+        ("alpha", "beta") => Err("Alpha installations can return to Stable, but cannot switch directly to Beta.".into()),
         ("stable", "alpha") if alpha_opt_in => {
             match alpha_version_key(target_version) {
-                Some(target) if target >= (0, 5, 5, 1, 0) => Ok(()),
+                Some(target) if target >= (0, 5, 5, 1, 0, 0) => Ok(()),
                 _ => Err("The first supported Alpha build is v0.5.5-alpha.1.".into()),
             }
         }
@@ -243,7 +251,8 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&backup);
     fs::create_dir_all(&staging).map_err(|e| format!("Cannot create staging folder: {e}"))?;
     fs::create_dir_all(backup.join("files")).map_err(|e| format!("Cannot create backup folder: {e}"))?;
-    let files = match safe_extract(archive, &staging) {
+    let reset_to_stable = current_channel == "alpha" && target_channel == "stable";
+    let files = match safe_extract(archive, &staging, reset_to_stable) {
         Ok(v) => v,
         Err(e) => { let _=fs::remove_dir_all(&staging);let _=fs::remove_dir_all(&backup);return Err(e); }
     };
@@ -259,8 +268,9 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
             .map_err(|e| format!("Cannot back up legacy executable: {e}"))?;
         manifest_files.push(legacy_exe.clone());
     }
-    // User settings are not replaced from the archive, but are included in
-    // rollback so the selected channel can follow the installed package safely.
+    // Preserve user settings for ordinary updates. Alpha -> Stable deliberately
+    // installs the Stable package defaults, while retaining the Alpha settings
+    // backup until the new application has successfully restarted.
     let settings_relative = PathBuf::from("config/settings.json");
     let settings_backup = backup.join("files").join(&settings_relative);
     if let Some(parent) = settings_backup.parent() {
@@ -325,9 +335,11 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
     // Keep the selected update channel aligned with the package that was
     // actually installed. This prevents a preserved Beta preference from
     // relabelling a Stable hotfix after a downgrade.
-    if let Err(error) = set_settings_channel(&install_dir.join(&settings_relative), &target_channel) {
-        rollback(install_dir, &backup);
-        return Err(error);
+    if !reset_to_stable {
+        if let Err(error) = set_settings_channel(&install_dir.join(&settings_relative), &target_channel) {
+            rollback(install_dir, &backup);
+            return Err(error);
+        }
     }
     for (relative, value) in [
         (&channel_relative, target_channel.as_str()),
@@ -424,7 +436,7 @@ mod tests {
         assert!(validate_channel_transition("stable", "alpha", false, "0.5.4", "0.5.5-alpha.1").is_err());
         assert!(validate_channel_transition("stable", "alpha", true, "0.5.4", "0.5.4-alpha.99").is_err());
         assert!(validate_channel_transition("beta", "alpha", true, "0.5.4-beta.1", "0.5.5-alpha.1").is_err());
-        assert!(validate_channel_transition("alpha", "stable", true, "0.5.5-alpha.1", "0.5.5").is_err());
+        assert!(validate_channel_transition("alpha", "stable", true, "0.5.5-alpha.1", "0.5.5").is_ok());
         assert!(validate_channel_transition("alpha", "beta", true, "0.5.5-alpha.1", "0.5.6-beta.1").is_err());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.1", "0.5.5-alpha.2").is_ok());
         assert!(validate_channel_transition("alpha", "alpha", false, "0.5.5-alpha.2", "0.5.5-alpha.1").is_err());
@@ -448,7 +460,10 @@ mod tests {
         assert!(alpha_version_key("0.5.5-alpha.2") > alpha_version_key("0.5.5-alpha.1"));
         assert!(alpha_version_key("0.5.5-alpha.1hotfix2") > alpha_version_key("0.5.5-alpha.1hotfix1"));
         assert!(alpha_version_key("0.5.5-alpha.1hotfix1") > alpha_version_key("0.5.5-alpha.1"));
-        assert!(alpha_version_key("0.5.5-alpha.1") < alpha_version_key("0.5.6-alpha.1"));
+        assert!(alpha_version_key("0.5.5-alpha.1") < alpha_version_key("0.5.5-alpha.2"));
+        assert!(alpha_version_key("0.5.5-alpha.2") < alpha_version_key("0.5.5-alpha.2.1"));
+        assert!(alpha_version_key("0.5.5-alpha.2.1") < alpha_version_key("0.5.5-alpha.3"));
+        assert!(alpha_version_key("0.5.5-alpha.1hotfix1") < alpha_version_key("0.5.5-alpha.2"));
     }
 
     #[test]
@@ -472,7 +487,7 @@ mod tests {
 
         let staging = root.join("staging");
         fs::create_dir_all(&staging).unwrap();
-        let extracted = safe_extract(&archive_path, &staging).unwrap();
+        let extracted = safe_extract(&archive_path, &staging, false).unwrap();
         assert!(extracted.iter().any(|p| p == Path::new("icon.ico")));
         assert!(staging.join("icon.ico").is_file());
         assert!(!extracted.iter().any(|p| p == Path::new("config/settings.json")));
