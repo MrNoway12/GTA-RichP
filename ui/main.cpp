@@ -1001,14 +1001,17 @@ public:
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         auto *updatePanel=new QFrame; updatePanel->setObjectName("sidebarStatus");
         auto *updateLayout=new QVBoxLayout(updatePanel); updateLayout->setContentsMargins(12,11,12,11); updateLayout->setSpacing(7);
+        updateLayout->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        updateLayout->addWidget(label("Application ready","font-size:11px;color:#AFC1C6;"));
+        updateLayout->addSpacing(5);
         updateLayout->addWidget(label("UPDATER","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
         auto *updateRow=new QHBoxLayout;
         auto *updateText=new QVBoxLayout; updateText->setSpacing(2);
         updateText->addWidget(label("Automatic updates","font-size:11px;font-weight:700;color:#DCE8EB;"));
         updateText->addWidget(label("Checks at startup and exit","font-size:9px;color:#8298A1;"));
         updateRow->addLayout(updateText,1);
-        auto *updateMenuButton=new QPushButton("↑"); updateMenuButton->setFixedSize(30,28); updateMenuButton->setCursor(Qt::PointingHandCursor);
-        updateMenuButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:17px;font-weight:800;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
+        auto *updateMenuButton=new QPushButton("Manage"); updateMenuButton->setFixedSize(72,28); updateMenuButton->setCursor(Qt::PointingHandCursor);
+        updateMenuButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:10px;font-weight:700;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
         auto *updateMenu=new QMenu(updateMenuButton);
         const auto updaterState=request("get_state").value("data").toObject();
         const QString installedChannel=updaterState.value("installed_channel").toString("stable");
@@ -1054,8 +1057,7 @@ public:
         });
         updateMenuButton->setMenu(updateMenu); updateRow->addWidget(updateMenuButton); updateLayout->addLayout(updateRow);
         sl->addWidget(updatePanel);
-        sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
-        st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
+        sl->addStretch();
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeAutomaticActivity());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
