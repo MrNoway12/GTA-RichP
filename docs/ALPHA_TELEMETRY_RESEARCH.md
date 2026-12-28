@@ -276,3 +276,50 @@ The supplied Tequila source is GPL-3.0-or-later. RichP's Alpha branch is MIT. Do
 Develop the in-process reader framework inside RichP, beginning with process discovery and strict build identity validation. Keep memory acquisition disabled until a separately validated method and field definitions are available. The UI must report an honest state such as “Game detected — telemetry reader not yet validated” rather than implying that telemetry is connected. Keep the existing default and Custom Presence paths working.
 
 No live telemetry, vehicle identification, mission details, or location accuracy should be claimed until demonstrated against the user's actual game build. No new Alpha release or tag should be created before the integrated implementation is built and tested.
+
+
+
+## Exact-build native trace — player-ped and vehicle query paths — 2026-12-28
+
+The supplied `game_scarlett_master.exe` and `larp-image-b99f876b74d4a77f.dll` were compared by PE section. Their AMD64/PE32+ headers, COFF timestamp (`0x6AF783D4`), image size (`0x0B06D000`), complete `.text` section and `.pdata` section match. The `.data` and `.rdata` sections differ, so static global values must not be assumed interchangeable. The executable's code disassembly is therefore a valid code reference for the supplied DLL, but not a source of interchangeable runtime global state.
+
+### Player-ped native: useful path, identity still incomplete
+
+The catalogued `PLAYER::GET_PLAYER_PED` wrapper at VA `0x1445013E0` (RVA `0x045013E0`, native hash `0x2DFE46C8D8A0DAA1`) reads its player-index argument byte and calls `0x1404B02E0`, which writes a 16-byte result to the wrapper's output buffer.
+
+The helper `0x1404B02E0`:
+- clears the 16-byte output first;
+- for player index `0xFF`, loads the global pointer at `0x14AB56E38`;
+- otherwise calls `0x1404B0330`, which returns that same global pointer only for index zero and null for other indices;
+- when a record is available, tail-calls `0x1402A6520` with mode `2` and the output buffer.
+
+`0x1402A6520` builds a 16-byte handle-like result from a resolved object and a second 64-bit value. Mode 2 skips its mode-1 checks, but the object/handle resolver at `0x14512AEA0` is still involved. This establishes a concrete player-index-to-handle production path. It does **not yet establish** that the 16-byte result has the exact same representation and lifetime contract as the entity-handle argument consumed by `ENTITY::GET_ENTITY_COORDS`, nor does it prove which player index is the local player for this runtime. Do not read the global pointer directly or publish coordinates from this path yet.
+
+The earlier interpretation of `0x1404B0330` as a confirmed local-player getter is withdrawn. It is only a small index-zero global-record selector called by the player-ped helper; its structure and local-player semantics remain unproven.
+
+### Current-player identity natives
+
+- `PLAYER::PLAYER_ID` wrapper at `0x1422D3120` calls `0x1418343E0` and writes the returned value.
+- `PLAYER::_GET_CURRENT_PLAYER_ID` wrapper at `0x1444FEFD0` calls `0x1420F4E60`.
+- `PLAYER::GET_PLAYER_INDEX` wrapper at `0x144501320` writes zero directly.
+
+These are separate paths and must not be conflated. The next step is to trace `0x1418343E0` and `0x1420F4E60` to determine which value is the player index accepted by `GET_PLAYER_PED`, and to verify the handle representation before connecting it to the coordinate native.
+
+### Vehicle occupancy native
+
+The catalogued `PED::IS_PED_IN_ANY_VEHICLE` wrapper at `0x144BF5E90` (RVA `0x04BF5E90`, hash `0xE2DA35F466854298`) resolves its entity-handle argument through `0x14526E340`, then calls `0x140B435F0` with the resolved entity and three boolean options.
+
+The helper chain checks the resolved entity and pedestrian type, reads the entity's packed handle at `+0x9C), and calls the CPedECS lookup at `0x144DD7510`. That lookup resolves component ID `0x47` through `0x144DD7540`, checks a component flag, and follows a component pointer at `+0x898`. The remaining helper path tests a further entity/vehicle relationship; the native's boolean result is written by the wrapper.
+
+This corroborates that the game's own vehicle-occupancy query depends on a valid entity handle and CPedECS lookup. It does not yet expose a safe direct memory field for RichP, and the native's argument flags and remaining relationship checks still need exact interpretation. The preferred future route is to reproduce neither the game's internal component layout nor speculative offsets in RichP, but to validate a safe, supported read path for the entity state first.
+
+### Current status and implementation gate
+
+- Player-ped wrapper and its helper path are now traced to the 16-byte result producer.
+- Coordinate getter remains independently traced for entity handles.
+- The conversion between those two handle contracts and the local-player index is not yet proven.
+- Vehicle occupancy's native/helper path is identified, but no direct vehicle field is approved.
+- No map-area source has been established.
+- No game-memory read or gameplay field has been added to RichP by this research step.
+
+Continue static tracing on the exact supplied executable. Keep the Alpha.2 receiver and Discord presence fallback unchanged. A test release can be prepared from Alpha.2 once the internal reader has at least one independently validated live field and the Windows CI/build path passes; do not relabel this work Alpha.3.
