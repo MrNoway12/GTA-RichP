@@ -142,9 +142,12 @@ pub fn is_supported_image_name(name: &str) -> bool {
     let Some(suffix) = lower.strip_prefix(SUPPORTED_IMAGE_PREFIX) else {
         return false;
     };
-    suffix == SUPPORTED_IMAGE_EXTENSION
-        || (suffix.starts_with('-') && suffix.ends_with(SUPPORTED_IMAGE_EXTENSION)
-            && suffix.len() > SUPPORTED_IMAGE_EXTENSION.len())
+    let Some(stem) = suffix.strip_suffix(SUPPORTED_IMAGE_EXTENSION) else {
+        return false;
+    };
+    stem.is_empty()
+        || (stem.starts_with('-') && stem.len() > 1)
+        || (stem.len() == 8 && stem.chars().all(|character| character.is_ascii_hexdigit()))
 }
 
 /// Validate the fixed PE metadata needed to establish a 64-bit image boundary.
@@ -546,6 +549,7 @@ mod tests {
     #[test]
     fn accepts_only_the_expected_build_image_family() {
         assert!(is_supported_image_name("larp-image-b99f876b.dll"));
+        assert!(is_supported_image_name("larp-image-b99f876b74d4a77f.dll"));
         assert!(is_supported_image_name("LARP-IMAGE-B99F876B-runtime.dll"));
         assert!(!is_supported_image_name("larp-image-deadbeef.dll"));
         assert!(!is_supported_image_name("larp-image-b99f876b.exe"));
