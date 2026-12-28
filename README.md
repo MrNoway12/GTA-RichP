@@ -6,7 +6,7 @@ GTA RichP detects Grand Theft Auto VI through native game-process and game-windo
 
 ## Latest Stable version: v0.5.5-hf1
 
-**v0.5.5-hf1 is the latest public Stable release.** The `alpha` branch is now developing the public experimental **Alpha.2** build on the v0.5.5 foundation. Stable `main` and Beta `develop` remain separate and are not changed by Alpha work.
+**v0.5.5-hf1 is the latest public Stable release.** The `alpha.3` branch is consolidating the next public experimental updater and system-tray reliability update on the v0.5.5 foundation. Stable `main` and Beta `develop` remain separate and are not changed by Alpha work.
 
 ### What's new in v0.5.5
 
@@ -21,11 +21,11 @@ The v0.5.5 work closes the remaining release-channel and updater edge cases befo
 - **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
 
 
-### Alpha.2.1 development snapshot
+### Alpha.2.1hf1 / Alpha.3 development snapshot
 
-Cargo version: `0.5.5-alpha.2.1` · User-facing version: **Alpha.2.1**
+Current package baseline: `0.5.5-alpha.2.1hf1` · User-facing baseline: **Alpha.2.1hf1**
 
-Alpha.2.1 redesigns the update experience, adds startup/exit-only automatic update checks, supports browsing channel releases, adds a Minimize to system tray setting, and provides a transactional Alpha-to-Stable factory reset. Returning to Stable installs the selected Stable package's default settings and removes Alpha-only configuration; the previous settings and files remain backed up for rollback until restart succeeds.
+The Alpha.3 development branch is focused on updater and system-tray reliability. The frontend now checks the background service protocol before reusing an existing process, and restarts an older incompatible service instead of leaving the UI connected to a backend that cannot handle its commands. The sidebar updater controls are consolidated into the System Status panel. The updater helper now keeps the previous installation backup until the updated application has remained running through an eight-second startup health window; an early exit or launch-verification failure triggers rollback. These changes are under Windows CI and still require hands-on update and tray testing before release.
 
 ### Alpha.2 development snapshot
 
