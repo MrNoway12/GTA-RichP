@@ -75,6 +75,7 @@ struct PresenceConfig {
 }
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
+    backend_protocol: u32,
     game_running: bool,
     discord_connected: bool,
     started_at: Option<i64>,
@@ -1249,6 +1250,7 @@ fn main() {
         small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
+        backend_protocol: 2,
         presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
         automatic_activity_enabled: cfg.automatic_activity_enabled,
         show_map_area: cfg.show_map_area, show_vehicle_activity: cfg.show_vehicle_activity,
