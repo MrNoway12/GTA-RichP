@@ -74,6 +74,41 @@ jobs:
           if ($hasBetaTitle -ne $isBeta -or $hasAlphaTitle -ne $isAlpha) {
             throw "Executable branding does not match the $env:APP_RELEASE_CHANNEL release channel."
           }
+      - name: Build bundled ViceHook telemetry runtime
+        shell: pwsh
+        run: |
+          $viceHookVersion = "0.36.0"
+          $zip = "$env:RUNNER_TEMP/ViceHook-$viceHookVersion-windows-x64.zip"
+          $url = "https://github.com/0x000NULL/vicehook/releases/download/v$viceHookVersion/ViceHook-$viceHookVersion-windows-x64.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($zipHash -ne "327f61c78a29b6a2cea4ffe23f5f874ee2fd238bcc43ca085907a323a97c41f0") {
+            throw "ViceHook release archive SHA-256 did not match the pinned official release."
+          }
+          $extract = "$env:RUNNER_TEMP/vicehook-$viceHookVersion"
+          Expand-Archive -Path $zip -DestinationPath $extract -Force
+          $sdkHeader = Get-ChildItem $extract -Filter "main.h" -Recurse | Where-Object { $_.FullName -match "[\\/]SDK[\\/]inc[\\/]main.h$" } | Select-Object -First 1
+          if (!$sdkHeader) { throw "The pinned ViceHook archive does not contain its SDK headers." }
+          $sdk = $sdkHeader.Directory.Parent.FullName
+          $hook = Get-ChildItem $extract -Filter "ViceHook.dll" -Recurse | Where-Object { $_.FullName -match "[\\/]bin[\\/]ViceHook.dll$" } | Select-Object -First 1
+          if (!$hook) { throw "The pinned ViceHook archive does not contain bin/ViceHook.dll." }
+          $hookHash = (Get-FileHash $hook.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hookHash -ne "89f57942e101234732946901a0f1a494d11836335d24a78bf91e06b7d124819a") {
+            throw "ViceHook.dll SHA-256 did not match the official v0.36.0 release."
+          }
+          $license = Get-ChildItem $extract -Filter "LICENSE" -Recurse | Select-Object -First 1
+          $notice = Get-ChildItem $extract -Filter "NOTICE.md" -Recurse | Select-Object -First 1
+          if (!$license -or !$notice) { throw "ViceHook license/notice files are missing from the release archive." }
+          cmake -S telemetry-plugin -B build-telemetry -G "Visual Studio 17 2022" -A x64 -DVICEHOOK_SDK="$sdk"
+          if ($LASTEXITCODE -ne 0) { throw "Telemetry plugin CMake configuration failed." }
+          cmake --build build-telemetry --config Release
+          if ($LASTEXITCODE -ne 0) { throw "Telemetry plugin build failed." }
+          New-Item -ItemType Directory -Force "game-integration" | Out-Null
+          Copy-Item $hook.FullName "game-integration/ViceHook.dll"
+          Copy-Item $license.FullName "game-integration/LICENSE"
+          Copy-Item $notice.FullName "game-integration/NOTICE.md"
+          Copy-Item "build-telemetry/Release/GtaRichPTelemetry.asi" "game-integration/GtaRichPTelemetry.asi"
+          if (!(Test-Path "game-integration/GtaRichPTelemetry.asi")) { throw "GTA RichP telemetry plugin was not produced." }
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
@@ -88,6 +123,7 @@ jobs:
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
           Copy-Item "config/settings.json" "$package/config/"
+          Copy-Item "game-integration" "$package/game-integration" -Recurse
           $settingsPath = "$package/config/settings.json"
           $settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
           $settings.update_channel = $env:APP_RELEASE_CHANNEL
