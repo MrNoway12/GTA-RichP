@@ -256,6 +256,11 @@ fn install(install_dir: &Path, archive: &Path) -> Result<PathBuf, String> {
         Ok(v) => v,
         Err(e) => { let _=fs::remove_dir_all(&staging);let _=fs::remove_dir_all(&backup);return Err(e); }
     };
+    if reset_to_stable && !files.iter().any(|path| path == Path::new("config/settings.json")) {
+        let _ = fs::remove_dir_all(&staging);
+        let _ = fs::remove_dir_all(&backup);
+        return Err("The selected Stable package is missing its default settings; Alpha reset was stopped.".into());
+    }
     // Include the legacy GUI executable in rollback so RC.1 installs migrate safely.
     let legacy_exe = PathBuf::from("gta-rp-by-sam.exe");
     let remove_legacy_exe = install_dir.join(&legacy_exe).is_file()
