@@ -523,3 +523,38 @@ We now have two useful pieces of evidence:
 This makes `player_object + 0x9C` a stronger candidate route to the player's ped handle than the earlier index-zero native wrapper. However, the global pointer's producer/owner and the runtime semantics of the player-like object still need confirmation. Do not read the field yet: a single unsynchronized `ReadProcessMemory` call could race with handle replacement or object teardown. The next step is to trace the writer/initializer of the global player pointer and find whether the game exposes a stable snapshot/version field around the `+0x9C` handle. Only then should RichP implement a retry-bounded read and resolve coordinates using validated entity transform data.
 
 No gameplay read has been added; no live telemetry is claimed.
+
+
+## Follow-up trace — entity handle registry validation and GameArea label (2026-12-28)
+
+### Opaque 128-bit entity key and registry behavior
+
+A direct disassembly comparison of `0x1455AA800` and `0x14555B390` confirms that the two qwords are both material to the entity key:
+
+- `0x1455AA800` loads both qwords from the supplied 16-byte key, mixes them to choose a registry bucket, then compares the complete 16-byte key against candidate entries. A successful match returns a packed bucket/slot result; no match returns `0xFFFFFFFF`.
+- `0x14555B390` loads both qwords and applies the matching hash/descriptor calculation used by the registry insertion and lookup paths.
+- `0x142222EA0`, the fallback registration path used by `0x14026ADF0`, checks whether the candidate's key is already registered. If not, it computes the descriptor and stores the candidate object pointer in the same registry table. It also participates in the registry's shared synchronization/counter protocol.
+
+This confirms the player-ped producer and entity-coordinate resolver use the same opaque 128-bit key registry. The second qword is not padding and cannot be dropped or replaced. The key is not a raw pointer. Registry entries are mutable and can be registered/removed/reused; the external process has no demonstrated way to acquire the game's registry lock or hold an entry alive while sampling. Double-reading the global pointer or key can detect some transitions but cannot prevent an object from being freed/reused after the second read. Therefore this is not yet a safe external coordinate-read contract.
+
+### Active player selection remains partly unresolved
+
+The `GET_PLAYER_PED` helper at `0x1404B02E0` clears its 16-byte output and selects the global `0x14AB56E38` for its special `0xFF` selector, or calls `0x1404B0330` for an ordinary player index. `0x1404B0330` returns the global only for index zero and null for nonzero indices. The separate current-player-ID wrapper walks a mutable manager table and validates a packed record key before returning a 32-bit subfield; the semantic name of that subfield remains unproven.
+
+The global's setter/clear lifecycle and its use by player-state routines strongly establish that it is an active player-related object. The `0x141EBA830` object-comparison routine compares two such objects' packed entity handles and converted spatial vectors, then performs further state/transition work. Its caller `0x141EBAB20` passes a state byte from another object into the setter gate. This is consistent with active-object transition handling, but it does not identify which candidate is the local human player in every mode. `GET_PLAYER_PED` index zero and `_GET_CURRENT_PLAYER_ID` must not be conflated. Local-player semantics remain unproven for a standalone external reader.
+
+### GameArea label is not a verified map-area source
+
+The `GameArea` string's actual VA in the supplied executable is `0x146786034`. Its two code references are in the generic field/record handling routine around `0x143DAD580` and `0x143DAD5AF`. That routine passes the label and a 32-bit value sourced from a record field (`[rbx+0x30]`) into the generic field formatter at `0x1404E39D0`; another nearby branch passes a related key beginning at `0x146784E2C` to `0x145373EE0`, which forwards it to a generic formatting/record helper.
+
+The string pool also contains `InvArea`, `hitArea`, and many unrelated UI/engine property names adjacent to `GameArea`. These references show a named field/property being formatted or serialized; they do not establish that the associated integer is the player's current world region or map area. The `GameArea` label must therefore be treated as a descriptor/property name, not a telemetry source. Do not wire `[record+0x30]` into `show_map_area`.
+
+### Engineering decision
+
+The three requested investigations are now complete enough to make a clear implementation decision:
+
+1. The native handle is a two-qword opaque registry key, and both qwords are required; external sampling still lacks a safe lifetime/lock contract.
+2. The global selects the index-zero player-ped record in one native path and is lifecycle-managed as a player-related object, but local-human-player semantics across modes are not proven.
+3. The `GameArea` string path is generic field formatting, not a verified map-area source.
+
+No guessed coordinate or map-area read should be added. Next research should target a supported native/API bridge that RichP can call without executing code inside the game, or identify a truly stable, game-owned snapshot protocol. Until then, preserve the current build-identity-only reader and existing telemetry fallback behavior.
