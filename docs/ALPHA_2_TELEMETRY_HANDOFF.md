@@ -409,3 +409,16 @@ Trace the 16-byte output layout of `0x1402A6520` and the input validation/handle
 - `e8b304d` — current-player ID and native handle boundary trace documentation.
 
 CI run #474 succeeded for `50d138f`. CI run #475 was in progress for `11a2796` when last checked; check current Actions status. The latest commit `e8b304d` has not yet been checked for CI.
+
+
+## 13. Follow-up trace — player-ped handle producer versus coordinate resolver (2026-12-28)
+
+Static disassembly of the supplied executable now confirms that `0x1402A6520` writes a 16-byte output as two consecutive 64-bit words. Its mode-2 path calls `0x14512AEA0`, which resolves an object through `0x14026ADF0` and copies two qwords into the output. A failed resolution can leave a zeroed pair.
+
+The coordinate helper `0x140350100` independently reads two qwords from its 16-byte entity argument and passes the complete pair to `0x140350170`. That resolver calls `0x1404372D0`, which performs runtime slot/handle resolution using `0x1455AA800` and `0x14555B390`, then validates the resulting object through its vtable method at `+0x8` using constant `0xB1389614`.
+
+**Interpretation:** the player-ped output and coordinate input have matching size and two-qword shape. The coordinate side definitely treats its pair as a validated handle-like structure. This does **not** yet prove that the player-ped pair uses the same encoding, generation semantics or entity domain; the two resolution paths have not yet been connected field-by-field. The index-zero record selection also remains unproven as the local player.
+
+Do not implement gameplay reads yet. Next static task: trace the two qwords produced through `0x14026ADF0` and compare their packed slot/generation semantics with the coordinate resolver. Also prove the selected player record's identity. If static evidence cannot establish the contract, defer to a supported API instead of guessing.
+
+This update does not add a gameplay reader, does not claim live telemetry, and does not change Alpha.2 versioning.
