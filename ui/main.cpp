@@ -351,7 +351,20 @@ class Window final : public QMainWindow {
         return document.object();
     }
     bool startBackend() {
-        if (request("get_state").value("ok").toBool()) return true;
+        const auto existing = request("get_state");
+        if (existing.value("ok").toBool()) {
+            const auto state = existing.value("data").toObject();
+            // The GUI can be updated while an older background service remains
+            // alive. Do not silently keep talking to a backend with an older
+            // command surface: its "Unknown backend command" errors make
+            // settings and updater controls appear broken.
+            if (state.value("backend_protocol").toInt(0) == 2) return true;
+            request("shutdown");
+            for (int attempt = 0; attempt < 30; ++attempt) {
+                QThread::msleep(100);
+                if (!request("get_state").value("ok").toBool()) break;
+            }
+        }
         const QString backend = QDir(QCoreApplication::applicationDirPath()).filePath("gta-rp-backend.exe");
         if (!QFileInfo::exists(backend)) {
             QMessageBox::critical(this,"GTA RichP",text("The backend file gta-rp-backend.exe is missing."));
