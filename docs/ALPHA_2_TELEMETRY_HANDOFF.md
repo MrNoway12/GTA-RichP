@@ -435,3 +435,12 @@ CI status at the time of this update:
 - Run #479, commit `155928ab`: in progress.
 
 Check the Alpha branch Actions page before treating either documentation commit as CI-verified. Version remains `0.5.5-alpha.2`; no release or version bump was made.
+
+
+## 15. Deeper player-ped handle trace (2026-12-28)
+
+Further disassembly of `0x14026ADF0` shows that the mode-2 player-ped path selects a candidate object through `0x144E8F430`. That routine checks a bitset and walks candidate objects, matching an identifier returned by each candidate's vtable method at `+0x8`. If a candidate is found, `0x14026ADF0` chooses either the qword stored at candidate `+0x8` or the address of that field; if the field is not populated, it calls `0x142222EA0` as a fallback/initialization path. `0x14512AEA0` copies 16 bytes from the selected address, or zeroes the output if no candidate exists.
+
+The coordinate resolver's two-qword lookup (`0x1455AA800` / `0x14555B390`) applies a nontrivial transform to both qwords before indexing a global slot table. The player-ped producer and coordinate resolver therefore have the same 16-byte shape, but no matching key encoding has been demonstrated. Do not assume the qwords are pointers or slot/generation values.
+
+Next task: trace the candidate object's `+0x8` field and the fallback output from `0x142222EA0`, then compare the resulting values with the coordinate-side key transform. No code read is approved until the contracts match and local-player identity is proven.
