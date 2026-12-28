@@ -822,6 +822,9 @@ class Window final : public QMainWindow {
         versionRow->addWidget(olderVersions,1); versionRow->addWidget(refreshVersions); versionRow->addWidget(installVersion); cl->addLayout(versionRow);
         auto *versionStatus=label(text("Choose a previous release to install it."),"font-size:11px;color:#8298A1;"); cl->addWidget(versionStatus);
         auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
+        const auto channelState=request("get_state").value("data").toObject();
+        const QString installedChannel=channelState.value("installed_channel").toString("stable");
+        const QString selectedChannel=channelState.value("update_channel").toString("stable");
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new ArrowComboBox; if(installedChannel=="alpha") channelCombo->addItems({"Stable","Alpha"}); else channelCombo->addItems({"Stable","Beta"});
@@ -831,9 +834,6 @@ class Window final : public QMainWindow {
         alphaDescription->setWordWrap(true); alphaRow->addWidget(alphaDescription,1);
         auto *alphaButton=action(text("Join Alpha"),true); alphaRow->addWidget(alphaButton); cl->addLayout(alphaRow);
         auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
-        const auto channelState=request("get_state").value("data").toObject();
-        const QString installedChannel=channelState.value("installed_channel").toString("stable");
-        const QString selectedChannel=channelState.value("update_channel").toString("stable");
         alphaButton->setVisible(installedChannel=="stable");
         alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
         channelCombo->setEnabled(true);
