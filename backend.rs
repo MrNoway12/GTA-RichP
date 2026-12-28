@@ -501,7 +501,9 @@ fn install_tequila_components(process: &Process) {
     let bundled_plugin = package_dir.join("GtaRichPTelemetry.asi");
     if !bundled_hook.is_file() || !bundled_plugin.is_file() { return; }
 
-    let mods_dir = runtime_dir.join("mods");
+    let mods_dir = std::env::var_os("LARP_MODS_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| runtime_dir.join("mods"));
     if let Err(error) = fs::create_dir_all(&mods_dir) {
         if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
             log_warning(&format!("Could not prepare Tequila's mods folder: {error}"));
@@ -613,7 +615,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                     .map(|(cached_pid, checked_at, probe)| {
                         *cached_pid != pid
                             || checked_at.elapsed() >= BUILD_PROBE_REFRESH
-                            || (tequila_candidate && matches!(probe, game_reader::BuildProbe::UnsupportedImage))
+                            || (tequila_candidate && matches!(probe, &game_reader::BuildProbe::UnsupportedImage))
                     })
                     .unwrap_or(true);
                 if refresh {
