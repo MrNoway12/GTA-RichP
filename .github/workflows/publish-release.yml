@@ -19,7 +19,7 @@ jobs:
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           $tag = "${{ github.ref_name }}"
-          $legacyAlpha21HotfixTag = "v0.5.5-alpha.2hotfix1"
+          $legacyAlpha21HotfixTag = "v0.5.5-alpha.2hotfix2"
           $expectedLegacyPackageVersion = "0.5.5-alpha.2.1hf1"
           if ($tag -ne "v$version" -and -not ($tag -eq $legacyAlpha21HotfixTag -and $version -eq $expectedLegacyPackageVersion)) {
             throw "Tag $tag does not match Cargo.toml version $version or the approved Alpha.2 legacy-updater compatibility mapping."
