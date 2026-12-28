@@ -547,3 +547,43 @@ This is a promising route toward coordinates, but it is not yet a safe external 
 5. Keep all findings static until a live in-game test confirms actual values and transitions.
 
 No gameplay field has been implemented or live-tested. No code, settings, game files or Tequila installation were modified. Cargo version remains `0.5.5-alpha.2`; no release was created.
+
+
+
+## 20. Global player-object setter and lifecycle traced (2026-12-28)
+
+The latest xref pass found the setter path for global `0x14AB56E38`, resolving the previous "unknown producer" blocker substantially.
+
+### Setter path
+
+- `0x1456FAD00` receives a candidate object pointer in `RCX).
+- It takes the address of global `0x14AB56E38`, passes the global address and candidate pointer to `0x145302DC0`, then performs follow-up registration/cleanup using the candidate object's `+0x9C) field.
+- `0x145302DC0` first compares the currently stored pointer with the requested pointer. If they differ, it enters a lock/synchronization path using the object at `0x14ABBF350), updates the pointer, and maintains associated registry/slot metadata. The update path contains locked compare-exchange and locked counter/bitset operations; it is not a plain unsynchronized assignment.
+- `0x1456FACA0` is one caller. It is gated by bits 1 and 2 of its `DL` flags byte. When that gate passes, it compares the old global pointer with the candidate object; if replacing a different non-null object, it first calls `0x140CA4970` on the old object, then calls `0x1410D5B60` on the new object, then routes through the setter.
+- The only direct caller found for `0x1456FACA0` in the executable is `0x141EBAB20`, which passes an object pointer and a byte read from the caller's object state.
+- Other callers of `0x1456FAD00` include `0x14104BFE2` (sets the pointer after checking whether the existing global is null or already equals the candidate) and `0x1424A5BD8` (passes null when the object being removed matches the current global pointer).
+
+### Initialization and teardown evidence
+
+- The initialization routine spanning `0x145C21CF0–0x145C24064` clears global `0x14AB56E38` to null at `0x145C222F5`. The register used for that store was initialized to zero; this is a reset, not the non-null producer.
+- Teardown helper `0x1427FA0E0` checks the global, calls `0x1450CB0E0` with its address when non-null, and then clears it.
+- Together with the setter path, this establishes that the global is managed through explicit replacement/clear operations and associated synchronization/registry bookkeeping. It is not a constant pointer and must not be sampled as if its lifetime were stable.
+
+### What this proves — and what it does not
+
+The earlier interpretation of `0x14AB56E38` as a player-like object is now supported by:
+- its use by `GET_PLAYER_PED`'s index-zero path;
+- its `+0x9C) packed entity field being used by player-state/component lookup routines;
+- its `+0x70) vector-like field participating in a spatial-distance calculation;
+- explicit lifecycle management that replaces and clears the pointer, with synchronization/registry bookkeeping.
+
+This is strong evidence that the global tracks a particular active player-related object. It still does **not** prove that every value selected through index zero is the local human player's live ped in every game state, nor does it provide an external-reader lock protocol. RichP cannot safely reproduce the game's internal lock merely by copying the pointer and reading its fields.
+
+### Revised next steps
+
+1. Trace the caller and state transitions around `0x141EBAB20`, `0x14104BFE2), and `0x1424A5BD8` to establish when the global represents the active local player versus loading, teardown, or other player-object transitions.
+2. Trace the object/component path behind `+0x70) to prove whether it is world-space position or another spatial vector.
+3. Identify whether a stable game-owned snapshot/sequence mechanism exists around this object. If not, use bounded double-read consistency checks and reject changing pointers/handles; do not assume these checks are equivalent to the game's lock.
+4. Only after these points are established, implement a minimal read-only player-availability/position probe and validate it live in-game.
+
+No gameplay reader has been implemented or live-tested. No game or Tequila files were modified. Cargo version remains `0.5.5-alpha.2`; no release was created.
