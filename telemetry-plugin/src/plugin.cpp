@@ -12,7 +12,6 @@
 #include "natives.h"
 
 namespace {
-HMODULE g_module = nullptr;
 SOCKET g_socket = INVALID_SOCKET;
 sockaddr_in g_destination{};
 
@@ -105,7 +104,6 @@ void scriptMain() {
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
-        g_module = module;
         scriptRegister(module, scriptMain);
     } else if (reason == DLL_PROCESS_DETACH) {
         scriptUnregister(module);
