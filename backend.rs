@@ -857,8 +857,8 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32
     log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let current_channel = installed_channel();
     let selected_channel = read_preferences().2;
-    if current_channel == "alpha" && selected_channel != "alpha" {
-        return Err("Alpha installations can only update to another Alpha release. Switching to Stable or Beta is disabled.".into());
+    if current_channel == "alpha" && selected_channel == "beta" {
+        return Err("Alpha installations can return to Stable, but cannot switch directly to Beta.".into());
     }
     if selected_channel == "alpha" && current_channel != "alpha" {
         if current_channel != "stable" || !alpha_opt_in_enabled() {
@@ -867,13 +867,14 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32
     }
     let release = match tag { Some(value) => ota::release_by_tag(value, &selected_channel)?, None => ota::latest_release(&selected_channel)? };
     log_event(&format!("Selected update package {}.", release.tag));
-    if current_channel == "alpha" && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
+    if current_channel == "alpha" && selected_channel == "alpha" && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
         return Err("Alpha installations can only install a newer Alpha build. Downgrades are disabled.".into());
     }
     let transitioning_to_alpha = current_channel == "stable" && selected_channel == "alpha" && alpha_opt_in_enabled();
     let returning_from_beta_to_stable = current_channel == "beta" && selected_channel == "stable"
         && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
-    if !allow_downgrade && !transitioning_to_alpha && !returning_from_beta_to_stable
+    let returning_from_alpha_to_stable = current_channel == "alpha" && selected_channel == "stable";
+    if !allow_downgrade && !transitioning_to_alpha && !returning_from_beta_to_stable && !returning_from_alpha_to_stable
         && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION"))
     {
         return Ok(format!("You are already using the latest version ({})", env!("CARGO_PKG_VERSION")));
