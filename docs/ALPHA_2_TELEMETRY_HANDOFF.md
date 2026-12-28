@@ -1,0 +1,373 @@
+# GTA RichP Alpha.2 — Telemetry Development Handoff
+
+**Purpose:** This document is the handoff/source-of-truth for continuing the Alpha.2 telemetry work in another ChatGPT conversation. Read this before making changes. It records the current implementation, research, verified findings, limitations, and next tasks.
+
+**Last updated:** 2026-12-28  
+**Repository:** `MrNoway12/GTA-RichP`  
+**Active branch:** `alpha`  
+**Cargo version:** `0.5.5-alpha.2`  
+**User-facing build name:** `Alpha.2`
+
+---
+
+## 1. Non-negotiable project rules
+
+- Work only on the existing `alpha` branch for this task.
+- Do not modify Stable `main` or Beta `develop`.
+- This work is still **Alpha.2**. Do not bump the Cargo version, create an Alpha.3 tag, rename the build, or publish a new release unless the user explicitly changes that decision.
+- Keep Git branch usage minimal. Do not create a new branch for ordinary work.
+- Do not make unrelated UI, updater, Discord, or launcher changes.
+- Preserve the existing Discord IPC worker, Custom Presence priority, default presence fallback, game detection, pause/resume, and settings behavior.
+- User wants telemetry integrated entirely into GTA RichP itself. No Tequila patch, external plugin, separate executable, extra loader, VISE, Keywright, or manually installed component.
+- Do not modify the user's Tequila installation, game files, or Tequila Discord RPC settings.
+- Do not claim telemetry is live or accurate until it has been demonstrated in the user's actual game.
+- Do not invent player, vehicle, mission, or map values. Unknown values must remain unavailable.
+- The user prefers concise, direct progress and real implementation rather than plans or repetitive status messages.
+
+## 2. Target environment
+
+User-confirmed environment:
+
+| Item | Value |
+|---|---|
+| Game | GTA VI retail |
+| Game version | 1.0.2.1 |
+| Executable/build identifier | `b99f876b` |
+| Game-side runtime | Tequila 0.7.2 |
+| Tequila installation shown | `G:\GTA VI\tequila` |
+| RichP target | Built-in Rust backend reader |
+
+Files supplied in this conversation and used for static research:
+
+- `game_scarlett_master.exe`
+- `larp-image-b99f876b74d4a77f.dll`
+- `tequila-0.7.2.zip`
+- `tequila-win64.zip`
+- `GTA-RichP-Tequila-telemetry-bridge.patch` (research/prototype only; do not apply)
+- Tequila installation screenshot
+
+The user reported that the PC was powered off during some of this research. Static binary analysis can continue offline. Live validation will require the user to start GTA VI and RichP when ready.
+
+## 3. Desired telemetry and architecture
+
+Initial desired fields:
+
+1. Player availability
+2. Map area
+3. On-foot versus in-vehicle state
+4. Mission status
+
+Vehicle name/type and detailed mission data are not required until their sources are verified. No field should be fabricated when unavailable.
+
+Target architecture:
+
+```
+GTA VI process (Tequila 0.7.2 runtime)
+        |
+        | read-only, build-validated access
+        v
+GTA RichP Rust backend (internal reader)
+        |
+        | validated snapshot
+        v
+Existing RichP activity composer
+        |
+        v
+Existing Discord IPC worker
+```
+
+All telemetry acquisition must be internal to RichP. The old loopback receiver is only a temporary Alpha.2 prototype boundary and is not the final architecture.
+
+### Existing Alpha.2 loopback prototype
+
+- Listener: `127.0.0.1:39143`
+- Separate from the existing Qt-to-backend command listener on `127.0.0.1:39142`.
+- Accepts one UTF-8 JSON object terminated by newline per connection.
+- Maximum message size: 16 KiB.
+- Protocol version: 1.
+- Required fields: `protocol_version`, `game_build`, `sequence`, `timestamp_unix_ms`, `game_running`, `player_available`.
+- Optional fields: `area`, `in_vehicle`, `vehicle`, `mission_active`, `mission`.
+- Rejects malformed/incomplete/oversized messages, unsupported protocol versions, blank or oversized build identifiers, zero sequence, stale snapshots, and timestamps more than five seconds in the future.
+- Snapshot maximum age: 15 seconds.
+- Loopback-only; no external network listener.
+- Tests cover future clock skew, invalid build identifiers, zero sequence and unavailable game/player states.
+- This receiver is not a game reader, does not call game natives, and does not prove live integration. Do not present it as such.
+
+Automatic activity is opt-in. Custom Presence retains priority. When Custom Presence is disabled and fresh telemetry exists, the backend can compose activity using the enabled Map Area, Vehicle Activity and Mission Status options. If telemetry is missing or stale, existing default GTA RichP presence is retained.
+
+## 4. Current implementation state
+
+### `game_reader.rs`
+
+The module is integrated into the Rust backend and currently performs **process/module/build identity validation only**. It does not read gameplay structures or player state.
+
+Current build identity constraints:
+
+- Supported module family: `larp-image-b99f876b*.dll`
+- PE machine: AMD64 (`0x8664`)
+- PE format: PE32+ (`0x20B`)
+- Verified PE COFF timestamp: `0x6AF783D4`
+- Maximum accepted image size: 2 GiB
+- Header read size: 4096 bytes
+
+Safety checks implemented:
+
+- Bounded process module enumeration.
+- Read-only process access using `PROCESS_QUERY_INFORMATION | PROCESS_VM_READ`.
+- PE DOS/NT signature, machine, optional-header, image-size and section-table validation.
+- Section map validation, including overlap and bounds checks.
+- Readable-section range checks; a future read must fit completely inside one readable mapped section.
+- Checked image-relative range arithmetic and overflow handling.
+- Windows loader module base and `SizeOfImage` cross-check.
+- Re-read and compare headers to ensure they did not change during validation.
+- PE debug-directory parsing and CodeView RSDS GUID/age extraction.
+- Bounded `ReadProcessMemory` helper requiring exact byte count.
+
+Relevant functions/types include:
+
+- `BuildProbe`
+- `is_supported_image_name`
+- `parse_pe64_image_headers`
+- `checked_image_range`
+- `checked_readable_section_range`
+- `checked_readable_image_range`
+- `validate_image_section_map`
+- `read_image_range` (Windows)
+- `read_readable_image_range` (Windows)
+- `inspect_process` (Windows)
+
+The backend caches the process/build probe per PID and refreshes it periodically (15-second cache interval from the earlier throttling work). A successful probe means only that the expected image and PE metadata were validated. It does not mean telemetry is available.
+
+The current status wording should remain honest: **“GTA VI build image and PE64 headers validated … gameplay fields are not implemented yet.”** If UI wording changes, it must not imply a live telemetry connection.
+
+### Existing settings and behavior
+
+- `automatic_activity_enabled` defaults to false.
+- `show_map_area`, `show_vehicle_activity`, `show_mission_status` default to true.
+- Custom Presence has priority over automatic activity.
+- Default activity remains the fallback if telemetry is missing, invalid, or stale.
+- Keep the existing Discord IPC worker unchanged.
+
+## 5. Exact supplied binary comparison
+
+The supplied `game_scarlett_master.exe` and `larp-image-b99f876b74d4a77f.dll` were compared by PE section.
+
+Matching observations:
+
+- Both are AMD64 / PE32+.
+- Both have COFF timestamp `0x6AF783D4`.
+- Both declare image size `0x0B06D000`.
+- Complete `.text` sections match byte-for-byte (SHA-256 comparison).
+- `.pdata` sections also match byte-for-byte.
+- `.data` and `.rdata` differ.
+
+Interpretation: the executable's code disassembly is a valid reference for the supplied DLL's matching code sections. Do not assume global values or data structures can be copied between the files because the data sections differ.
+
+Known executable section map:
+
+| Section | RVA | Virtual size | Raw offset | Raw size |
+|---|---:|---:|---:|---:|
+| `.text` | `0x1000` | `0x5F3F966` | `0x400` | `0x5F3FA00` |
+| `.rdata` | `0x5F41000` | `0x8A0C0C` | `0x5F3FE00` | `0x8A0E00` |
+| `.data` | `0x67E2000` | `0x43EC398` | `0x67E0C00` | `0x622E00` |
+| `.pdata` | `0xABCF000` | `0x36CBAC` | `0x6E03A00` | `0x36CC00` |
+
+Other sections include `.retplne`, `.tls`, `.voltbl`, `.xbld`, `.reloc`, and a second `.xbld`.
+
+## 6. Reverse-engineering findings
+
+**Important:** these are static disassembly findings, not proof of live runtime values. No gameplay data has been read by RichP yet.
+
+### 6.1 Entity coordinates
+
+Catalogued native:
+
+- `ENTITY::GET_ENTITY_COORDS`
+- Hash: `0x6C660BB25792A0F9`
+- RVA: `0x03C09D00`
+- VA: `0x143C09D00`
+
+Traced behavior:
+
+- Native wrapper obtains a script entity handle and calls the generic coordinate helper `0x140350100`.
+- Helper resolves/validates the handle through `0x140350170`.
+- Pedestrian-specific path checks entity type byte `[entity+0x30] == 3`.
+- The entity packed handle is read at `+0x9C`.
+- CPedECS component ID `0x47` is resolved through `0x144DD7540`.
+- A flag at component `+0x10` is checked; a pointer is followed at `+0x898`.
+- Transform data is read at `+0x70` and converted by `0x144DC3790`.
+
+This is a coordinate path for an arbitrary valid pedestrian entity handle. It does not identify the local player or prove that a handle from another native has the same representation/lifetime contract.
+
+### 6.2 Player ped
+
+Catalogued native:
+
+- `PLAYER::GET_PLAYER_PED`
+- Hash: `0x2DFE46C8D8A0DAA1`
+- RVA: `0x045013E0`
+- VA: `0x1445013E0`
+
+Latest traced wrapper/helper:
+
+- Wrapper reads its player-index argument and calls `0x1404B02E0`.
+- `0x1404B02E0` clears a 16-byte output.
+- For player index `0xFF`, it loads global pointer `0x14AB56E38`.
+- Otherwise it calls `0x1404B0330`; that helper returns the same global pointer only for index zero, null for other indices.
+- If a record exists, helper tail-calls `0x1402A6520` with mode 2 and the output buffer.
+- `0x1402A6520` builds a 16-byte handle-like result from a resolved object and a second 64-bit value. It still uses object/handle resolver `0x14512AEA0`.
+
+Still unproven:
+
+- Whether this 16-byte result is exactly the handle contract expected by `ENTITY::GET_ENTITY_COORDS`.
+- Which player index is the local player in this runtime.
+- The semantics/lifetime of the global record at `0x14AB56E38`.
+
+**Correction to earlier research:** `0x1404B0330` is not a confirmed local-player getter. It is an index-zero global-record selector called by the player-ped helper. Do not treat it as a direct local-player pointer.
+
+### 6.3 Player ID natives
+
+Separate catalogued wrappers:
+
+- `PLAYER::PLAYER_ID` at VA `0x1422D3120`, calls `0x1418343E0`.
+- `PLAYER::_GET_CURRENT_PLAYER_ID` at VA `0x1444FEFD0`, calls `0x1420F4E60`.
+- `PLAYER::GET_PLAYER_INDEX` at VA `0x144501320`, writes zero directly.
+
+These are separate functions and must not be conflated. Next task is to trace `0x1418343E0` and `0x1420F4E60` and determine which value should feed `GET_PLAYER_PED`.
+
+### 6.4 Vehicle occupancy
+
+Catalogued native:
+
+- `PED::IS_PED_IN_ANY_VEHICLE`
+- Hash: `0xE2DA35F466854298`
+- RVA: `0x04BF5E90`
+- VA: `0x144BF5E90`
+
+Traced behavior:
+
+- Wrapper resolves the entity-handle argument through `0x14526E340`.
+- Calls helper `0x140B435F0` with resolved entity and three boolean options.
+- Helper chain checks entity/pedestrian type, reads packed handle at `+0x9C), then calls CPedECS lookup `0x144DD7510`.
+- That path resolves component ID `0x47` through `0x144DD7540`, checks a component flag, and follows a pointer at `+0x898`.
+- The remainder of the helper tests an entity/vehicle relationship; exact flag semantics and all conditions still require tracing.
+
+This confirms a native-level vehicle occupancy query path for a valid ped handle. It does not approve direct reads of these internal component offsets in RichP.
+
+### 6.5 Tequila-oriented data labels
+
+Earlier static analysis found strings and field serializers:
+
+- `PedPos` and `PlPos` are referenced in a field serializer/descriptor handler.
+- In that handler, values are read from descriptor-object offsets `+0x80/+0x84/+0x88` for `PedPos`, and `+0x90/+0x94/+0x98` for `PlPos`.
+- These are descriptor/serialized field offsets, **not proven player memory offsets**.
+- Other labels found include `PedVehName`, `PedName`, `CurrStateName`, `MissionGiver`, and `GameArea`.
+- `GameArea` string references at VA `0x143DAD580` and `0x143DAD5AF` have not yet been fully traced to a verified map-area source.
+- A previously inspected function/table around VA `0x146203D60` was initially misinterpreted as a PedPos registration table. That interpretation was withdrawn; it is associated with a generic record/serialization path, not a proven player telemetry source.
+
+Do not turn any of these descriptor offsets into runtime game offsets.
+
+## 7. Tequila and licensing findings
+
+- User's runtime is Tequila 0.7.2, not VODKA.
+- Tequila's supplied source is GPL-3.0-or-later.
+- Tequila has an internal read-only game-state reader in `launcher/src-tauri/src/game_state.rs` and Discord RPC worker in `launcher/src-tauri/src/discord_rpc.rs`.
+- The reader validates the mapped `larp-image-b99f876b*.dll` image and samples game state internally.
+- The inspected source/docs did not establish a supported telemetry export API, socket, pipe, file feed, or external interface for RichP.
+- Tequila Discord RPC is independently enabled by default. Tequila and RichP could compete to update Discord presence if both publish. Do not toggle Tequila settings automatically. If a live test requires it, explain the reversible user-controlled setting and let the user decide.
+- Do not copy/adapt Tequila GPL code or offsets into RichP. The RichP Alpha branch is MIT; this does not grant permission to reuse GPL implementation.
+- No Tequila files/settings/installations have been changed.
+- The uploaded Tequila bridge patch is not part of the target design and must not be applied or treated as a deliverable.
+
+Public SDK research (VISE, Keywright, DexNom/VIctory) was exploratory only. These options require other hosts/loaders or have no demonstrated compatibility with the user's Tequila setup. They are not approved dependencies and conflict with the user's no-extra-component requirement.
+
+## 8. Historical commits and CI
+
+Relevant Alpha branch commits:
+
+| Commit | Work |
+|---|---|
+| `7b3f06a` | Throttle GTA VI build identity probes (PID cache; 15-second refresh) |
+| `6bb4432` | Read complete PE optional header in build probe |
+| `492b7a2` | Correct PE signature and bounds check |
+| `e9ad39f` | Add bounded in-process image reader primitives |
+| `bdc086b` | Validate mapped GTA VI image section bounds |
+| `1bf5f97` | Correct PE section boundary test |
+| `166b992` | Fix PE signature literals in tests |
+| `250b994` | Use bounded image reader during build validation |
+| `5a68005` | Fix mapped module base pointer comparison |
+| `6b41a18` | Validate GTA VI PE build timestamp (initial CI failure) |
+| `3cfd4ba` | Import supported PE timestamp in tests |
+| `e02299c` | Remove unverified timestamp assumption |
+| `c504730` | Validate supplied image timestamp (fixture failures) |
+| `468aec9` | Update PE fixtures for verified timestamp |
+| `2d5877b` | Complete timestamp fixture setup |
+| `8beee7f` | Add readable-section bounds |
+| `8e8afed` | Extract validated PE section metadata (fixture offset failure) |
+| `3929622` | Fix PE section characteristics test offset |
+| `f049695` | Validate extracted section map (fixture failure) |
+| `e2459b4` | Test section-map boundaries (fixture failure) |
+| `be0f889` | Mark readable sections in test fixtures |
+| `4bff742` | Connect section map to bounded reads (assertion failure) |
+| `1caf802` | Correct readable-section gap test |
+| `c874d45` | Discover PE debug metadata (tuple mismatch failure) |
+| `b6797f4` | Read CodeView identity (tuple mismatch failure) |
+| `8353a7d` | Fix PE debug metadata parser return handling |
+
+Latest confirmed successful CI before the newest documentation commit:
+
+- Workflow run #473
+- Commit: `8353a7de17557fad93740e814f19b08a73d1eb1a`
+- Result: success
+- URL: https://github.com/MrNoway12/GTA-RichP/actions/runs/52185443999
+
+Newest documentation commit:
+
+- `50d138f8a2c6955e6cfa2c424f7484a94dd780d2`
+- Message: `Document exact-build player and vehicle native traces`
+- It updated `docs/ALPHA_TELEMETRY_RESEARCH.md`.
+- At the time this handoff was written, no CI result for this commit had yet been observed. Check the latest Alpha workflow before claiming it passed.
+
+## 9. Current exact next tasks
+
+Continue in this order:
+
+1. Trace `0x1418343E0` and `0x1420F4E60` to establish the correct player ID/index semantics.
+2. Complete the `GET_PLAYER_PED` result representation analysis. Prove whether its 16-byte result is compatible with the entity-handle input expected by `GET_ENTITY_COORDS`.
+3. Establish local-player identity, not merely player index zero by assumption.
+4. Only after that, connect the player handle to the already traced coordinate path.
+5. Continue tracing `IS_PED_IN_ANY_VEHICLE` helper flags and vehicle relationship. Prefer a verified native/validated handle route over hard-coded component reads.
+6. Trace `GameArea` xrefs and find a reliable area/region source.
+7. Design a bounded, read-only snapshot interface inside RichP. Preserve existing fallback behavior.
+8. Add tests for every parser, boundary, stale-state, failure and unavailable-field path.
+9. Build and test on Windows CI. Do not claim a local Windows build unless one was actually run.
+10. When at least one field is implemented and independently validated in-game, prepare an Alpha.2 test release. Do not bump version or create Alpha.3.
+11. For live testing, user must launch the actual GTA VI 1.0.2.1 + Tequila 0.7.2 setup and RichP Alpha.2. Coordinate a reversible Discord RPC ownership choice with the user if Tequila is also publishing.
+
+## 10. Release readiness gate
+
+Do **not** publish a test build just because the PE identity probe works.
+
+Minimum gate for an Alpha.2 telemetry test release:
+
+- Reader integrated in RichP itself; no external sender or additional install.
+- At least one real telemetry field read from the exact target build using a validated path.
+- Read-only behavior and safe failure handling.
+- Correct “unavailable” behavior when the player/session/data cannot be resolved.
+- No stale values after process exit, loading, pause/menu or player unavailability.
+- Existing Custom Presence and default Discord activity still behave as before.
+- Windows CI/build succeeds on the release commit.
+- App status and release notes accurately describe what is implemented and what remains experimental.
+- No new version number/tag; remain `0.5.5-alpha.2`.
+
+---
+
+## 11. Instructions for the next ChatGPT conversation
+
+Start by reading this document and then inspect the current `alpha` branch. Treat the repository as the source of truth for code and commit state.
+
+Do not ask the user to repeat the target game version, Tequila version, architecture requirements, branch rules, or Alpha.2 versioning. They are recorded above.
+
+Continue from the exact next tasks in Section 9. Do not restart the research from scratch, do not claim the player-coordinate chain is already proven, and do not implement guessed offsets. First verify the current branch head and CI status, then continue the native trace with the actual supplied binary if it is available in the new conversation; if not, use the repository notes as research context but do not pretend to have the binary locally.
+
+**Current bottom line:** Alpha.2 has a robust process/build identity probe and a prototype telemetry receiver, plus meaningful static research into player handles, coordinates and vehicle occupancy. It does not yet have a validated in-process gameplay telemetry reader or a demonstrated live field. The next engineering milestone is to prove local player identity and connect it safely to coordinates.
