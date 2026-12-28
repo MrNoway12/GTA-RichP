@@ -233,6 +233,13 @@ Alpha is a separate experimental channel entered deliberately from a Stable inst
 - Alpha hotfixes use labels such as `Alpha.1hf1` and version suffixes such as `0.5.5-alpha.1hotfix1`.
 - Alpha builds are pre-releases for external/community testing. Once installed, the updater accepts only newer Alpha builds and blocks channel changes and downgrades.
 
+
+### Alpha.2 telemetry development status
+
+Alpha.2 development is currently focused on a built-in, read-only GTA VI telemetry reader. The current work has validated GTA VI 1.0.2.1 process/image identity and documented the static player-ped and entity-coordinate native paths. The player-ped result and coordinate input both use a 16-byte, two-qword structure, but their handle encoding and local-player semantics are not yet proven. No in-process gameplay telemetry field is implemented or verified in-game yet.
+
+The next milestone is to establish that handle contract and local-player identity, then implement and validate the first internal telemetry field. Until that is done, Alpha.2 remains a development snapshot and is not ready for a telemetry test release. The detailed engineering record is maintained in [the Alpha.2 telemetry handoff](docs/ALPHA_2_TELEMETRY_HANDOFF.md) and [the telemetry research log](docs/ALPHA_TELEMETRY_RESEARCH.md).
+
 ## Credits
 
 **Created by [@MrNoway12](https://github.com/MrNoway12)**
