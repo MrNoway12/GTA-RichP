@@ -45,6 +45,8 @@ struct Settings {
     large_image_text: String,
     #[serde(default = "default_true")]
     custom_presence_enabled: bool,
+    #[serde(default = "default_true")]
+    minimize_to_tray: bool,
     #[serde(default)]
     automatic_activity_enabled: bool,
     #[serde(default = "default_true")]
@@ -88,6 +90,7 @@ struct BackendState {
     telemetry_status: String,
     language: usize,
     start_with_windows: bool,
+    minimize_to_tray: bool,
     version: String,
     update_channel: String,
     installed_channel: String,
@@ -176,7 +179,7 @@ fn alpha_opt_in_enabled() -> bool {
     let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
     value.get("alpha_opt_in").and_then(|v| v.as_bool()).unwrap_or(false)
 }
-fn read_preferences() -> (usize, bool, String) {
+fn read_preferences() -> (usize, bool, String, bool) {
     let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
     let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
     let language = value.get("language").and_then(|x| x.as_u64()).unwrap_or(0).min(6) as usize;
@@ -189,7 +192,8 @@ fn read_preferences() -> (usize, bool, String) {
     let startup = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
         .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
-    (language, startup, channel)
+    let minimize_to_tray = value.get("minimize_to_tray").and_then(|v| v.as_bool()).unwrap_or(true);
+    (language, startup, channel, minimize_to_tray)
 }
 fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), String>) -> Result<(), String> {
     let path = settings_path()?;
@@ -336,8 +340,8 @@ fn read_profiles() -> Result<serde_json::Value, String> {
     Ok(value.get("custom_presence_profiles").cloned().unwrap_or_else(|| serde_json::json!([])))
 }
 fn save_channel(channel: &str) -> Result<(), String> {
-    if installed_channel() == "alpha" { return Err("Alpha installations are locked to the Alpha update channel.".into()); }
-    if channel != "stable" && channel != "beta" { return Err("Invalid update channel. Use the dedicated Alpha opt-in action to join Alpha.".into()); }
+    if !["stable", "beta", "alpha"].contains(&channel) { return Err("Invalid update channel.".into()); }
+    if channel == "alpha" && installed_channel() != "alpha" { return Err("Joining Alpha requires the dedicated Alpha opt-in action.".into()); }
     let path = settings_path()?;
     let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
@@ -1149,6 +1153,11 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
             index.and_then(|i| save_language(i).map(|_| { if let Ok(mut s)=state.lock(){s.language=i;} serde_json::json!({"language":i,"name":LANGUAGES[i]}) }))
         }
+        "set_minimize_to_tray" => {
+            let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Minimize to system tray value is missing.".to_string());
+            enabled.and_then(|value| write_settings(|settings| { settings["minimize_to_tray"] = serde_json::Value::from(value); Ok(()) })
+                .map(|_| { if let Ok(mut current)=state.lock(){current.minimize_to_tray=value;} log_event(if value { "Closing the window will minimize GTA RichP to the system tray." } else { "Closing the window will exit GTA RichP." }); serde_json::json!({"minimize_to_tray":value}) }))
+        }
         "set_startup" => {
             let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Startup value is missing.".to_string());
             enabled.and_then(|v| set_startup(v).map(|_| {if let Ok(mut s)=state.lock(){s.start_with_windows=v;}serde_json::json!({"start_with_windows":v})}))
@@ -1227,7 +1236,7 @@ fn main() {
         Err(error) => { log_error(&format!("Could not load backend settings: {error}")); return; }
     };
     log_event("Backend settings loaded successfully.");
-    let (language, startup, channel) = read_preferences();
+    let (language, startup, channel, minimize_to_tray) = read_preferences();
     CUSTOM_PRESENCE_ENABLED.store(cfg.custom_presence_enabled, Ordering::Relaxed);
     let telemetry = Arc::new(Mutex::new(None::<GameTelemetry>));
     let presence = Arc::new(Mutex::new(PresenceConfig {
@@ -1244,7 +1253,7 @@ fn main() {
         show_map_area: cfg.show_map_area, show_vehicle_activity: cfg.show_vehicle_activity,
         show_mission_status: cfg.show_mission_status,
         telemetry_status: "Waiting for GTA RichP’s in-process telemetry bridge".to_string(),
-        language, start_with_windows: startup,
+        language, start_with_windows: startup, minimize_to_tray,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(), installed_channel: installed_channel(),
         details: cfg.details.clone(), state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
