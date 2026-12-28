@@ -18,8 +18,10 @@
 - Keep Git branch usage minimal. Do not create a new branch for ordinary work.
 - Do not make unrelated UI, updater, Discord, or launcher changes.
 - Preserve the existing Discord IPC worker, Custom Presence priority, default presence fallback, game detection, pause/resume, and settings behavior.
-- User wants telemetry integrated entirely into GTA RichP itself. No Tequila patch, external plugin, separate executable, extra loader, VISE, Keywright, or manually installed component.
-- Do not modify the user's Tequila installation, game files, or Tequila Discord RPC settings.
+- User requires a one-app experience: launch GTA RichP; no separate companion app, manual plugin installation, manual loader setup, or Tequila UI steps.
+- The user explicitly selected Option A for the Alpha.2 test: bundle the official ViceHook runtime and RichP's own telemetry plugin inside the RichP package, then let the RichP backend deploy those two managed files automatically to Tequila's mods folder.
+- Do not modify Tequila's executable, configuration, Discord RPC settings, game files, or any unrelated mods. Never overwrite an existing unknown/newer ViceHook, re-enable disabled files, or replace a conflicting RichP plugin.
+- This is a bundled in-process dependency, not a second user-facing application. Keep all acquisition, installation, status and cleanup management inside RichP.
 - Do not claim telemetry is live or accurate until it has been demonstrated in the user's actual game.
 - Do not invent player, vehicle, mission, or map values. Unknown values must remain unavailable.
 - The user prefers concise, direct progress and real implementation rather than plans or repetitive status messages.
@@ -59,41 +61,48 @@ Initial desired fields:
 
 Vehicle name/type and detailed mission data are not required until their sources are verified. No field should be fabricated when unavailable.
 
-Target architecture:
+### Selected Alpha.2 test architecture — bundled ViceHook
 
 ```
-GTA VI process (Tequila 0.7.2 runtime)
-        |
-        | read-only, build-validated access
-        v
-GTA RichP Rust backend (internal reader)
-        |
-        | validated snapshot
-        v
-Existing RichP activity composer
-        |
-        v
-Existing Discord IPC worker
+GTA RichP portable package
+  ├─ gta-rp-backend.exe
+  └─ game-integration/
+       ├─ ViceHook.dll                 (official, pinned release)
+       ├─ GtaRichPTelemetry.asi        (RichP-owned plugin)
+       ├─ LICENSE
+       └─ NOTICE.md
+                  |
+                  | RichP detects tequila.exe and deploys managed files
+                  v
+Tequila 0.7.2 / mods/
+  ├─ ViceHook.dll
+  └─ GtaRichPTelemetry.asi
+                  |
+                  | ViceHook script fiber; read-only game natives
+                  v
+        127.0.0.1:39143/UDP
+                  |
+                  v
+GTA RichP Rust backend -> activity composer -> existing Discord IPC worker
 ```
 
-All telemetry acquisition must be internal to RichP. The old loopback receiver is only a temporary Alpha.2 prototype boundary and is not the final architecture.
+RichP owns the integration lifecycle. The user does not install ViceHook, copy an ASI, configure a loader, or launch another app. The backend watches for `tequila.exe`, locates its executable directory, and deploys only the two integration files to its sibling `mods` folder. Tequila's executable and other files are not changed.
 
-### Existing Alpha.2 loopback prototype
+The package pins ViceHook 0.36.0 and verifies the official release archive and `ViceHook.dll` SHA-256 during CI. At runtime, RichP installs its bundled `ViceHook.dll` only when none exists. If an existing DLL does not match the pinned official build, RichP leaves it untouched and skips its plugin to avoid replacing another mod's loader or using an unverified API. Disabled files remain disabled. Existing RichP plugin files are never overwritten.
 
-- Listener: `127.0.0.1:39143`
-- Separate from the existing Qt-to-backend command listener on `127.0.0.1:39142`.
-- Accepts one UTF-8 JSON object terminated by newline per connection.
-- Maximum message size: 16 KiB.
+### Alpha.2 telemetry bridge protocol
+
+- Receiver: `127.0.0.1:39143` over UDP; separate from the Qt-to-backend TCP command listener at `127.0.0.1:39142`.
+- One UTF-8 JSON snapshot per datagram; maximum accepted size 16 KiB.
 - Protocol version: 1.
 - Required fields: `protocol_version`, `game_build`, `sequence`, `timestamp_unix_ms`, `game_running`, `player_available`.
 - Optional fields: `area`, `in_vehicle`, `vehicle`, `mission_active`, `mission`.
-- Rejects malformed/incomplete/oversized messages, unsupported protocol versions, blank or oversized build identifiers, zero sequence, stale snapshots, and timestamps more than five seconds in the future.
+- The receiver accepts loopback sources only and rejects malformed/oversized messages, unsupported protocol versions, invalid build identifiers, zero sequence, stale snapshots, and timestamps more than five seconds in the future.
 - Snapshot maximum age: 15 seconds.
-- Loopback-only; no external network listener.
-- Tests cover future clock skew, invalid build identifiers, zero sequence and unavailable game/player states.
-- This receiver is not a game reader, does not call game natives, and does not prove live integration. Do not present it as such.
+- The plugin publishes once per second and calls natives only from ViceHook's game script fiber.
+- The bridge is a real in-process native-call path, but its values still require live validation in the user's Tequila/game session. CI compilation is not proof of correct runtime values.
 
-Automatic activity is opt-in. Custom Presence retains priority. When Custom Presence is disabled and fresh telemetry exists, the backend can compose activity using the enabled Map Area, Vehicle Activity and Mission Status options. If telemetry is missing or stale, existing default GTA RichP presence is retained.
+Automatic activity remains opt-in and Custom Presence retains priority. When Custom Presence is disabled and fresh telemetry exists, the backend composes activity from the enabled Map Area, Vehicle Activity and Mission Status options. The first test plugin currently populates player availability and on-foot/in-vehicle state only; area and mission fields remain null. If telemetry is missing or stale, existing default GTA RichP presence is retained.
 
 ## 4. Current implementation state
 
@@ -629,3 +638,35 @@ The latest pass completed the three requested investigations and tightened the r
 - `GameArea` resolves to a generic field/record formatter path (`0x143DAD580` / `0x143DAD5AF` into `0x1404E39D0`). Nearby string-pool entries include `InvArea` and `hitArea`; the referenced value is a record field, not a proven world region. Do not use it as map-area telemetry.
 
 **Implementation decision:** no coordinate or map-area offset is safe to add yet. Preserve the existing build-identity-only reader, loopback prototype boundaries, and fallback behavior. The next viable route is to find a supported, in-process-free game API/telemetry surface or a stable game-owned snapshot protocol. This remains Alpha.2 research; no version bump or release.
+
+
+## 23. Option A selected — bundled ViceHook bridge implementation (2026-12-28)
+
+The user explicitly chose Option A, conditional on producing an Alpha.2 test build tonight. This supersedes the earlier Section 22 recommendation to continue searching for an external-reader-free API surface. The product requirement remains that users interact with RichP only.
+
+### Why Tequila is a viable first target
+
+- Tequila's own mod-loading documentation states that native `.dll` mods and `.asi` plugins are loaded from the `mods` folder beside `tequila.exe`, after the title image and Tequila hooks are in place.
+- ViceHook's C++ SDK registers a script fiber with `scriptRegister`; its `scriptMain` runs on the game's script update thread, and natives must be called from that fiber. The plugin follows this model and yields each frame with `WAIT(0)`.
+- Tequila is not explicitly named in ViceHook's published launcher test table. The combination is technically compatible with Tequila's documented native DLL/ASI loading model, but it is not considered proven until the user's live test.
+
+### Implemented on Alpha branch
+
+- Added `telemetry-plugin/CMakeLists.txt` and `telemetry-plugin/src/plugin.cpp`.
+- The plugin calls `PLAYER::PLAYER_PED_ID`, `ENTITY::DOES_ENTITY_EXIST`, and `PED::IS_PED_IN_ANY_VEHICLE` from the ViceHook script fiber. It publishes protocol-v1 snapshots to loopback UDP port 39143 once per second.
+- Current fields: player availability and on-foot/in-vehicle state. Vehicle detail is currently generic `Vehicle`; map area and mission status remain null. Do not claim those fields are implemented.
+- Backend receiver changed from the earlier TCP line protocol to loopback-only UDP datagrams.
+- Added a Tequila watcher. It locates the running `tequila.exe`, derives its sibling `mods` directory, and installs RichP's bundled integration without user steps.
+- The installer refuses to overwrite an existing non-matching ViceHook DLL, does not re-enable `.off`/`.disabled` files, and does not overwrite an existing telemetry plugin.
+- Windows CI downloads the pinned ViceHook 0.36.0 archive, verifies its SHA-256, verifies the extracted official `ViceHook.dll` hash, builds the plugin against the release SDK, and packages the integration under `game-integration/`.
+- Cargo version remains `0.5.5-alpha.2`. No Alpha.3 tag or public release is authorized by this change.
+
+### Test gates still outstanding
+
+1. Windows CI must pass Rust tests, compile the plugin, verify the pinned binary hashes, and produce the portable artifact.
+2. On the user's machine, start RichP before starting the game through Tequila. Confirm the RichP log says it installed the bundled integration.
+3. Start the game and confirm `ViceHook.log` reports both ViceHook and `GtaRichPTelemetry.asi` loaded.
+4. Confirm RichP telemetry status changes to connected and that on-foot/in-vehicle transitions match actual gameplay.
+5. Verify the Discord activity only after disabling Custom Presence and enabling Automatic Activity, if those settings are not already active. Preserve the existing settings behavior; do not silently override user preferences.
+
+ViceHook is a native in-process mod runtime. Tequila warns that native mods execute with the user's account permissions; ViceHook itself documents offline story mode only. Test only in offline story mode. This integration is experimental and must remain clearly labeled Alpha.2 until live validation is complete.
