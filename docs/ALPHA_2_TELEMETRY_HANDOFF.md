@@ -587,3 +587,34 @@ This is strong evidence that the global tracks a particular active player-relate
 4. Only after these points are established, implement a minimal read-only player-availability/position probe and validate it live in-game.
 
 No gameplay reader has been implemented or live-tested. No game or Tequila files were modified. Cargo version remains `0.5.5-alpha.2`; no release was created.
+
+
+## 21. Player-ped handle to entity-coordinate input traced (2026-12-28)
+
+A further pass compared the output contract of the player-ped helper with the input contract of the entity-coordinate helper.
+
+### 16-byte handle construction
+
+- `0x1404B02E0` clears a 16-byte output buffer, selects the global player-related object for the special `0xFF` argument or via `0x1404B0330` for index zero, then calls `0x1402A6520` with mode 2.
+- `0x1402A6520` clears a local 16-byte temporary, invokes `0x14512AEA0` with mode 2, and copies two 64-bit values into the caller's 16-byte output: the first qword comes from the resolved handle/object result; the second qword comes from the helper's accompanying output value. It does not simply return the raw global object pointer.
+- `0x140350100`, the entity-coordinate helper's entry point, reads both qwords from its 16-byte input and copies them into a local handle structure before calling `0x140350170`.
+- `0x140350170` rejects a null first qword, passes the complete 16-byte structure to the object/service resolver at `0x1404372D0`, and that resolver checks an interface method using query/hash `0xB1389614`. The resolved object is then passed to the coordinate path.
+- The coordinate path (`0x1403501B0` onward) clears the output vector, resolves the entity, reads its `+0x70` vector, and converts it through `0x144DC3790`. A pedestrian-specific branch checks entity type byte `[entity+0x30] == 3` and may resolve the packed handle at `+0x9C` through `0x144DD7510` before the coordinate conversion.
+
+### What this establishes
+
+The player-ped path and entity-coordinate path now have a concrete, matching 16-byte boundary: the former constructs the pair and the latter consumes both qwords as a handle structure. This is substantially stronger than merely observing that both APIs use 16-byte buffers. It establishes a static native-to-native route for obtaining coordinates from the player-ped result.
+
+It still does **not** make a raw external pointer read safe, nor does it prove that the selected player slot is always the local human player. The handle includes a second qword whose validation/lifetime semantics must be respected; RichP should not synthesize or omit it. The game-owned resolver and interface validation are part of the native path.
+
+### Active-object transition caller
+
+The caller around `0x141EBA830` compares two player-like objects, resolves their packed `+0x9C` fields, obtains associated component/transform objects, and compares their `+0x70` vectors after conversion. The same routine later calls `0x1456FACA0` with one candidate object and a state byte at `+0x2B` from the other object. This connects the previously traced setter to an object-comparison/transition routine, but the exact semantic names of its inputs and state byte remain unknown. Do not label the byte as a specific player/session flag without further evidence.
+
+### CI confirmation
+
+GitHub Actions Windows build run **#491** for commit `0106ec6e7b5d6867f043a5483086194c81fe0345` completed successfully. This was a documentation-only commit; it does not validate gameplay telemetry or a Windows build of new reader code.
+
+### Next step
+
+The static chain is now close enough to justify designing a native-contract-aware reader, but not yet enough to read the global pointer or `+0x70` field directly. Continue by tracing the service/handle pair's second-qword validation and the object resolver's lifetime behavior, then decide whether a stable read can be implemented without bypassing the game's synchronization. In parallel, trace the `GameArea` descriptor path for a first low-risk telemetry field. No gameplay field is implemented or live-tested yet; remain on `0.5.5-alpha.2` and do not publish a release.
