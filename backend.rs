@@ -9,14 +9,15 @@ use serde::{Deserialize, Serialize};
 use std::{
     fs,
     io::{BufRead, BufReader, Read, Write},
-    net::{TcpListener, TcpStream},
+    net::{TcpListener, TcpStream, UdpSocket},
     path::PathBuf,
     process::Command,
     sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-use sysinfo::System;
+use sysinfo::{Process, System};
+use sha2::{Digest, Sha256};
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
 
@@ -24,6 +25,8 @@ const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
 static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
 static CUSTOM_PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+static TEQUILA_SETUP_REPORTED: AtomicBool = AtomicBool::new(false);
+static TEQUILA_CONFLICT_REPORTED: AtomicBool = AtomicBool::new(false);
 const TELEMETRY_ADDRESS: &str = "127.0.0.1:39143";
 const TELEMETRY_PROTOCOL_VERSION: u32 = 1;
 const DEFAULT_DETAILS: &str = "Playing Grand Theft Auto VI";
@@ -407,8 +410,8 @@ fn telemetry_is_fresh(snapshot: &GameTelemetry) -> bool {
 }
 fn telemetry_receiver(state: Arc<Mutex<BackendState>>, telemetry: Arc<Mutex<Option<GameTelemetry>>>) {
     thread::spawn(move || {
-        let listener = match TcpListener::bind(TELEMETRY_ADDRESS) {
-            Ok(listener) => listener,
+        let socket = match UdpSocket::bind(TELEMETRY_ADDRESS) {
+            Ok(socket) => socket,
             Err(error) => {
                 log_warning(&format!("Game telemetry listener could not start on {TELEMETRY_ADDRESS}: {error}"));
                 if let Ok(mut current) = state.lock() {
@@ -417,21 +420,23 @@ fn telemetry_receiver(state: Arc<Mutex<BackendState>>, telemetry: Arc<Mutex<Opti
                 return;
             }
         };
-        log_event(&format!("Game telemetry listener ready on {TELEMETRY_ADDRESS} (protocol v{TELEMETRY_PROTOCOL_VERSION})."));
+        log_event(&format!("Loopback game telemetry receiver ready on {TELEMETRY_ADDRESS} (UDP, protocol v{TELEMETRY_PROTOCOL_VERSION})."));
         if let Ok(mut current) = state.lock() { current.telemetry_listener_available = true; }
-        for incoming in listener.incoming() {
-            let mut stream = match incoming {
-                Ok(stream) => stream,
-                Err(error) => { log_warning(&format!("Telemetry connection failed: {error}")); continue; }
+        let mut buffer = [0u8; 16 * 1024];
+        loop {
+            let (length, peer) = match socket.recv_from(&mut buffer) {
+                Ok(value) => value,
+                Err(error) => { log_warning(&format!("Telemetry datagram receive failed: {error}")); continue; }
             };
-            let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-            let mut line = Vec::new();
-            let read = BufReader::new(&mut stream).take(16 * 1024).read_until(b'\n', &mut line);
-            if read.is_err() || line.len() >= 16 * 1024 || !line.ends_with(b"\n") {
-                log_warning("Rejected incomplete or oversized game telemetry message.");
+            if !peer.ip().is_loopback() {
+                log_warning("Rejected telemetry datagram from a non-loopback source.");
                 continue;
             }
-            let snapshot: GameTelemetry = match serde_json::from_slice(&line) {
+            if length == 0 || length >= buffer.len() {
+                log_warning("Rejected empty or oversized game telemetry datagram.");
+                continue;
+            }
+            let snapshot: GameTelemetry = match serde_json::from_slice(&buffer[..length]) {
                 Ok(snapshot) => snapshot,
                 Err(error) => { log_warning(&format!("Rejected malformed game telemetry: {error}")); continue; }
             };
@@ -477,6 +482,98 @@ fn automatic_presence(snapshot: &GameTelemetry, show_map_area: bool, show_vehicl
         small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
     }
 }
+fn sha256_file(path: &std::path::Path) -> Option<String> {
+    let bytes = fs::read(path).ok()?;
+    Some(Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+// Tequila loads native DLL/ASI mods from its own mods folder. RichP deploys
+// only its two managed integration files; it never replaces an existing hook
+// or re-enables a file the user disabled.
+fn install_tequila_components(process: &Process) {
+    let Some(executable) = process.exe() else { return; };
+    let Some(runtime_dir) = executable.parent() else { return; };
+    let package_dir = match app_dir() {
+        Ok(dir) => dir.join("game-integration"),
+        Err(_) => return,
+    };
+    let bundled_hook = package_dir.join("ViceHook.dll");
+    let bundled_plugin = package_dir.join("GtaRichPTelemetry.asi");
+    if !bundled_hook.is_file() || !bundled_plugin.is_file() { return; }
+
+    let mods_dir = runtime_dir.join("mods");
+    if let Err(error) = fs::create_dir_all(&mods_dir) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning(&format!("Could not prepare Tequila's mods folder: {error}"));
+        }
+        return;
+    }
+
+    let hook_path = mods_dir.join("ViceHook.dll");
+    if hook_path.with_extension("dll.off").exists() || hook_path.with_extension("dll.disabled").exists() {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila has ViceHook disabled; RichP will not re-enable it.");
+        }
+        return;
+    }
+    const VICEHOOK_036_SHA256: &str = "89f57942e101234732946901a0f1a494d11836335d24a78bf91e06b7d124819a";
+    if hook_path.exists() {
+        if sha256_file(&hook_path).as_deref() != Some(VICEHOOK_036_SHA256) {
+            if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+                log_warning("A different ViceHook.dll is already installed in Tequila. RichP left it untouched and skipped its telemetry plugin to avoid a loader/API conflict.");
+            }
+            return;
+        }
+    } else if let Err(error) = fs::copy(&bundled_hook, &hook_path) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning(&format!("Could not install RichP's bundled ViceHook runtime: {error}"));
+        }
+        return;
+    }
+
+    for name in ["LICENSE", "NOTICE.md"] {
+        let source = package_dir.join(name);
+        let destination = mods_dir.join(name);
+        if source.is_file() && !destination.exists() {
+            let _ = fs::copy(source, destination);
+        }
+    }
+
+    let plugin_path = mods_dir.join("GtaRichPTelemetry.asi");
+    if plugin_path.with_extension("asi.off").exists() || plugin_path.with_extension("asi.disabled").exists() {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("GTA RichP's telemetry plugin is disabled in Tequila; RichP will not re-enable it.");
+        }
+        return;
+    }
+    if !plugin_path.exists() {
+        if let Err(error) = fs::copy(&bundled_plugin, &plugin_path) {
+            if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+                log_warning(&format!("Could not install GTA RichP's telemetry plugin: {error}"));
+            }
+            return;
+        }
+    }
+    if !TEQUILA_SETUP_REPORTED.swap(true, Ordering::Relaxed) {
+        log_event(&format!("GTA RichP's in-process telemetry integration is installed in {}.", mods_dir.display()));
+    }
+}
+
+fn tequila_integration_watcher() {
+    thread::spawn(|| {
+        let mut system = System::new();
+        loop {
+            system.refresh_processes();
+            if let Some(process) = system.processes().values().find(|process| {
+                process.name().eq_ignore_ascii_case("tequila.exe")
+            }) {
+                install_tequila_components(process);
+            }
+            thread::sleep(Duration::from_millis(500));
+        }
+    });
+}
+
 fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>, telemetry: Arc<Mutex<Option<GameTelemetry>>>) {
     thread::spawn(move || {
         let mut sys = System::new();
@@ -493,20 +590,30 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
             // VODKA itself is not proof that GTA VI is running. Keep legacy
             // VODKA support through its in-game "Americas" window, while
             // configured GTA VI process names provide direct native detection.
-            let native_game_process = sys.processes().values().find(|process| {
+            let configured_game_process = sys.processes().values().find(|process| {
                 let name = process.name();
                 !game_detection::is_vodka_process_name(name)
+                    && !name.eq_ignore_ascii_case("tequila.exe")
                     && cfg.process_names.iter().any(|configured| {
                         !game_detection::is_vodka_process_name(configured)
+                            && !configured.eq_ignore_ascii_case("tequila.exe")
                             && name.eq_ignore_ascii_case(configured)
                     })
             });
-            let native_process_running = native_game_process.is_some();
+            let tequila_process = sys.processes().values().find(|process| {
+                process.name().eq_ignore_ascii_case("tequila.exe")
+            });
+            let native_game_process = configured_game_process.or(tequila_process);
+            let tequila_candidate = native_game_process
+                .map(|process| process.name().eq_ignore_ascii_case("tequila.exe"))
+                .unwrap_or(false);
             let build_probe = native_game_process.map(|process| {
                 let pid = process.pid().as_u32();
                 let refresh = cached_build_probe.as_ref()
-                    .map(|(cached_pid, checked_at, _)| {
-                        *cached_pid != pid || checked_at.elapsed() >= BUILD_PROBE_REFRESH
+                    .map(|(cached_pid, checked_at, probe)| {
+                        *cached_pid != pid
+                            || checked_at.elapsed() >= BUILD_PROBE_REFRESH
+                            || (tequila_candidate && matches!(probe, game_reader::BuildProbe::UnsupportedImage))
                     })
                     .unwrap_or(true);
                 if refresh {
@@ -515,6 +622,11 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 cached_build_probe.as_ref().map(|(_, _, probe)| probe.clone())
                     .unwrap_or(game_reader::BuildProbe::ProcessUnavailable)
             });
+            let native_process_running = if tequila_candidate {
+                matches!(build_probe.as_ref(), Some(game_reader::BuildProbe::SupportedImage(_)))
+            } else {
+                native_game_process.is_some()
+            };
             if !native_process_running {
                 cached_build_probe = None;
             }
@@ -636,6 +748,8 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                             format!("GTA VI build image and PE64 headers validated ({image}); gameplay fields are not implemented yet"),
                         Some(game_reader::BuildProbe::AccessDeniedOrProbeFailed(reason)) =>
                             format!("GTA VI detected; build identity probe unavailable: {reason}"),
+                        Some(game_reader::BuildProbe::UnsupportedImage) if tequila_candidate =>
+                            "Waiting for GTA VI to start inside Tequila".to_string(),
                         Some(game_reader::BuildProbe::UnsupportedImage) =>
                             "GTA VI detected, but its executable image does not match the supported build".to_string(),
                         Some(game_reader::BuildProbe::ProcessUnavailable) | None if native_process_running =>
@@ -1051,7 +1165,7 @@ fn main() {
         automatic_activity_enabled: cfg.automatic_activity_enabled,
         show_map_area: cfg.show_map_area, show_vehicle_activity: cfg.show_vehicle_activity,
         show_mission_status: cfg.show_mission_status,
-        telemetry_status: "Waiting for the game-side telemetry component".to_string(),
+        telemetry_status: "Waiting for GTA RichP’s in-process telemetry bridge".to_string(),
         language, start_with_windows: startup,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(), installed_channel: installed_channel(),
         details: cfg.details.clone(), state: cfg.state.clone(),
@@ -1062,6 +1176,7 @@ fn main() {
         ..Default::default()
     }));
     log_event(&format!("Backend service started (version {}, installed channel {}, update channel {}).", env!("CARGO_PKG_VERSION"), installed_channel(), channel));
+    tequila_integration_watcher();
     telemetry_receiver(state.clone(), telemetry.clone());
     start_worker(cfg, state.clone(), presence.clone(), telemetry);
     let listener = match TcpListener::bind(ADDRESS) {
