@@ -1,10 +1,10 @@
 # Alpha Telemetry Research — v0.5.5
 
-**Status:** Alpha.2 companion-app receiver and activity composition are implemented on the `alpha` branch. A compatible game-side plugin is still required; no live GTA VI telemetry is available until that component is built and installed.
+**Status (2026-12-28):** This file is the historical SDK/native research record. The selected Alpha.2 implementation is now a bundled ViceHook 0.36.0 runtime plus a RichP-owned in-process telemetry plugin, automatically managed by the RichP backend. See `docs/ALPHA_2_TELEMETRY_HANDOFF.md`, Section 23, for the current architecture and live-test gates. Tequila compatibility still requires user-session validation.
 
 ## Objective
 
-Identify a maintainable way for a small game-side component to read a limited set of GTA VI Story Mode state and send it to the existing GTA RichP Windows companion app. The game-side component must remain separate from the companion app, be removable without affecting GTA RichP, and expose read-only telemetry only.
+Research a maintainable, read-only way to obtain verified GTA VI Story Mode telemetry without requiring the user to install or operate a separate companion application. The selected approach bundles the game-side integration inside GTA RichP and manages its deployment automatically. The native/SDK investigations below remain useful historical evidence, but their earlier proposed external-reader and alternative-host recommendations are superseded by the ViceHook integration.
 
 ## Candidate SDKs and loaders
 
