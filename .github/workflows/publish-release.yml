@@ -140,28 +140,25 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
           generate_release_notes: false
           body: |
-            # GTA RichP Alpha.2 — Public Experimental Test
+            # GTA RichP Alpha.2.1 — Public Experimental Update
 
-            Alpha.2 is the first public gameplay telemetry test build. It is an experimental pre-release intended for community testing.
+            Alpha.2.1 is an experimental update to the public Alpha.2 telemetry build, intended for community testing.
 
-            ## New in Alpha.2
-            - Bundled official ViceHook 0.36.0 runtime and the GTA RichP in-process telemetry plugin.
-            - RichP detects Tequila and automatically deploys its managed integration files; no separate companion app or manual plugin installation is required.
-            - Read-only in-game telemetry currently reports player availability and on-foot/in-vehicle state through a loopback-only UDP bridge.
-            - Added the Automatic Activity workspace and independent settings for Map Area, Vehicle Activity and Mission Status.
-            - Custom Presence retains priority. Missing or stale telemetry falls back to the original default activity.
-            - Added protocol, build-identity, sequence and snapshot-freshness validation.
-            - Added safe deployment checks for unknown/newer ViceHook files, conflicting or disabled plugins, Tequila all-off settings, reparse-point paths and the GTA VI game directory.
-            - Windows CI verifies pinned ViceHook archive and DLL SHA-256 hashes, builds the plugin against the matching SDK and bundles the runtime.
+            ## New in Alpha.2.1
+            - Reworked the updater experience and release-channel selection.
+            - Update checks run automatically at application startup and application exit only; no periodic update polling is used.
+            - Added release-history browsing for the selected channel, including older versions.
+            - Added a transactional Alpha-to-Stable return path. The selected Stable package is staged and verified before installation; its default settings replace Alpha settings on success.
+            - Original Alpha settings and installed files remain backed up for rollback if installation or restart fails.
+            - Added the Minimize to system tray setting. The tray Exit command always exits the application.
+            - Added support for the Alpha.2.1 SemVer revision format.
 
-            ## Experimental limitations
-            - Currently available telemetry: player availability and on-foot/in-vehicle state.
-            - Map Area, mission details and specific vehicle names are not yet available; their sources require further verification.
-            - Tested by the developer in GTA VI 1.0.2.1 Story Mode with Tequila 0.7.2. Public testing is requested to validate compatibility across other configurations.
-            - Use offline Story Mode only. ViceHook is an in-process native mod runtime.
+            ## Existing Alpha.2 telemetry
+            - Bundles official ViceHook 0.36.0 and the GTA RichP in-process telemetry plugin.
+            - RichP detects Tequila and automatically deploys its managed integration files.
+            - Current telemetry reports player availability and on-foot/in-vehicle state through a loopback-only UDP bridge.
+            - Use offline Story Mode only. Map Area, mission details and specific vehicle names remain unavailable pending verified sources.
 
             ## Installation
-            Download the portable ZIP, extract it and run GTA-RichP.exe. Launch RichP before starting GTA VI through Tequila. RichP manages its bundled integration automatically. Do not manually copy or replace mod files.
-
-            User settings are stored separately and preserved by the updater. This release is experimental; report logs and any issues encountered during testing.
+            Download the portable ZIP, extract it and run GTA-RichP.exe. Alpha is experimental and intended for public community testing. Please report issues and include the application Logs when possible.
           files: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip
