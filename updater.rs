@@ -1,6 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{env, fs, io::Read, path::{Component, Path, PathBuf}, process::Command};
+use std::{env, fs, io::Read, path::{Component, Path, PathBuf}, process::Command, time::Duration};
 use zip::ZipArchive;
 
 #[cfg(windows)]
