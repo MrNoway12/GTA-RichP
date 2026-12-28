@@ -1197,7 +1197,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
-                    || (channel == "stable" && installed_channel() == "beta" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
+                    || (channel == "stable" && (installed_channel() == "beta" || installed_channel() == "alpha") && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
                     || (channel == "alpha" && installed_channel() == "stable" && alpha_opt_in_enabled())
                 })
             })
