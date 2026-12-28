@@ -422,3 +422,16 @@ The coordinate helper `0x140350100` independently reads two qwords from its 16-b
 Do not implement gameplay reads yet. Next static task: trace the two qwords produced through `0x14026ADF0` and compare their packed slot/generation semantics with the coordinate resolver. Also prove the selected player record's identity. If static evidence cannot establish the contract, defer to a supported API instead of guessing.
 
 This update does not add a gameplay reader, does not claim live telemetry, and does not change Alpha.2 versioning.
+
+
+## 14. README and CI status update — 2026-12-28
+
+The root README now includes a concise Alpha.2 telemetry status section linking to this handoff and the research log. It explicitly states that no in-process gameplay field is implemented or verified in-game yet, and that the telemetry test-release gate remains closed.
+
+The handle ABI trace is documented in Section 13 and in `docs/ALPHA_TELEMETRY_RESEARCH.md`. It remains a structural match only: two qwords on each side, without proven common encoding or local-player identity. No gameplay reader has been added.
+
+CI status at the time of this update:
+- Run #478, commit `a73b2bb0`: in progress.
+- Run #479, commit `155928ab`: in progress.
+
+Check the Alpha branch Actions page before treating either documentation commit as CI-verified. Version remains `0.5.5-alpha.2`; no release or version bump was made.
