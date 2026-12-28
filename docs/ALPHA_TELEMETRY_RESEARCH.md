@@ -323,3 +323,47 @@ This corroborates that the game's own vehicle-occupancy query depends on a valid
 - No game-memory read or gameplay field has been added to RichP by this research step.
 
 Continue static tracing on the exact supplied executable. Keep the Alpha.2 receiver and Discord presence fallback unchanged. A test release can be prepared from Alpha.2 once the internal reader has at least one independently validated live field and the Windows CI/build path passes; do not relabel this work Alpha.3.
+
+
+
+## Follow-up native trace — current-player ID and handle ABI comparison — 2026-12-28
+
+Further disassembly was performed against the supplied `game_scarlett_master.exe` after confirming its code sections match the supplied Tequila-loaded DLL.
+
+### `PLAYER::_GET_CURRENT_PLAYER_ID` path
+
+The catalogued wrapper at VA `0x1444FEFD0` calls `0x140BF0840`, then reads a 32-bit value at offset `+0x4` from the returned pointer (or returns zero if the pointer is null).
+
+`0x140BF0840` loads the global pointer at `0x14AB56E38` and tail-calls `0x1451CCAF0`.
+
+The latter function walks a global player/slot-like table:
+- Reads a count at manager offset `+0x148` and a table pointer at `+0x150`.
+- Uses a record stride of `0x1710` and sub-record stride `0x170`.
+- Checks a per-slot byte/flag and a record field against `0x1FFFF`.
+- Returns a pointer into the selected record, or null when no matching record is found.
+- The wrapper then reads the dword at returned pointer `+0x4`.
+
+This is a stronger trace of the current-player-ID wrapper's data source, but the semantic identity of the returned dword has not yet been established by runtime observation or complete caller/data-flow proof. Treat it as a candidate player identifier, not a confirmed local-player index. It must not be used to select a player ped yet.
+
+### `PLAYER::PLAYER_ID` path
+
+The wrapper at VA `0x1422D3120` calls `0x1418343E0` and writes the returned 64-bit value to its output.
+
+The called routine is not a simple scalar getter: it invokes `0x1418344A0`, performs a lookup using a fixed 64-bit key, and runs object/metadata helpers before returning an object pointer-like value. Therefore the earlier shorthand that this wrapper simply returns a numeric player ID is not supported by this disassembly. Do not equate it with `_GET_CURRENT_PLAYER_ID`.
+
+### `PLAYER::GET_PLAYER_PED` versus `ENTITY::GET_ENTITY_COORDS` argument ABI
+
+The native wrappers provide a useful structural comparison:
+
+- `GET_PLAYER_PED` copies exactly 16 bytes from the result buffer returned by `0x1404B02E0` into its native output buffer.
+- `GET_ENTITY_COORDS` copies exactly 16 bytes from its entity argument into a local handle structure, then passes that structure to `0x140350100`.
+
+Both therefore operate on 16-byte handle-like values at their script/native boundary. This is encouraging, but not proof that the values have identical semantics, encoding, generation checks, or lifetime. The coordinate resolver still validates the handle and may reject it. A safe next step is to trace `0x1402A6520`'s exact output layout and compare it with the coordinate resolver's input handling before implementing any read.
+
+### Revised status
+
+- `_GET_CURRENT_PLAYER_ID`'s wrapper and global manager lookup path are now traced.
+- `PLAYER_ID` is confirmed to be a distinct, more complex object/metadata path; it is not a simple integer getter based on current evidence.
+- Player-ped output and entity-coordinate input are both 16 bytes, but handle compatibility remains unproven.
+- No local-player index has yet been confirmed.
+- No gameplay memory reads have been added to RichP.
