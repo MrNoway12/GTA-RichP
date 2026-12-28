@@ -472,7 +472,7 @@ mod tests {
             ("GTA-RichP-v0.5.5-hf1/icon.ico", b"stable-icon".as_slice()),
             ("GTA-RichP-v0.5.5-hf1/release-channel.txt", b"stable".as_slice()),
             ("GTA-RichP-v0.5.5-hf1/release-version.txt", b"0.5.5-hf1".as_slice()),
-            ("GTA-RichP-v0.5.5-hf1/config/settings.json", br#"{"language":0,"update_channel":"stable","minimize_to_tray":true}"#.as_slice()),
+            ("GTA-RichP-v0.5.5-hf1/config/settings.json", br#"{"language":0,"update_channel":"stable","minimize_to_tray":true,"automatic_activity_enabled":false}"#.as_slice()),
         ] {
             zip.start_file(name, options).unwrap();
             zip.write_all(bytes).unwrap();
