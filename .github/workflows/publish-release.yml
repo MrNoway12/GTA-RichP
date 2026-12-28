@@ -19,7 +19,11 @@ jobs:
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches.Groups[1].Value
           $tag = "${{ github.ref_name }}"
-          if ($tag -ne "v$version") { throw "Tag $tag does not match Cargo.toml version $version." }
+          $legacyAlpha21HotfixTag = "v0.5.5-alpha.2hotfix1"
+          $expectedLegacyPackageVersion = "0.5.5-alpha.2.1hf1"
+          if ($tag -ne "v$version" -and -not ($tag -eq $legacyAlpha21HotfixTag -and $version -eq $expectedLegacyPackageVersion)) {
+            throw "Tag $tag does not match Cargo.toml version $version or the approved Alpha.2 legacy-updater compatibility mapping."
+          }
           if ($version -match '-alpha\.') {
             $channel = "alpha"
             $alphaLabel = $version -replace '^.*-alpha\.', '' -replace 'hotfix', 'hf'
@@ -140,9 +144,9 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-alpha') || contains(github.ref_name, '-rc') }}
           generate_release_notes: false
           body: |
-            # GTA RichP Alpha.2.1 — Public Experimental Update
+            # GTA RichP Alpha.2.1hf1 — Public Experimental Hotfix
 
-            Alpha.2.1 is an experimental update to the public Alpha.2 telemetry build, intended for community testing.
+            Alpha.2.1hf1 is an experimental hotfix to the public Alpha.2 telemetry build, intended for community testing. The legacy-compatible tag allows existing Alpha.2 installations to discover this package.
 
             ## New in Alpha.2.1
             - Reworked the updater experience and release-channel selection.
@@ -151,7 +155,7 @@ jobs:
             - Added a transactional Alpha-to-Stable return path. The selected Stable package is staged and verified before installation; its default settings replace Alpha settings on success.
             - Original Alpha settings and installed files remain backed up for rollback if installation or restart fails.
             - Added the Minimize to system tray setting. The tray Exit command always exits the application.
-            - Added support for the Alpha.2.1 SemVer revision format.
+            - Fixed update discovery and version ordering for Alpha revisions and hotfixes, including Alpha.2.1hf1. The release tag intentionally retains the legacy Alpha.2 hotfix format so existing Alpha.2 clients can detect it.
 
             ## Existing Alpha.2 telemetry
             - Bundles official ViceHook 0.36.0 and the GTA RichP in-process telemetry plugin.
