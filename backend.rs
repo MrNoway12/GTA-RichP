@@ -1299,6 +1299,8 @@ fn main() {
             Ok(stream) => stream,
             Err(error) => { log_warning(&format!("Incoming local client connection failed: {error}")); continue; }
         };
+        let peer = stream.peer_addr().map(|value| value.to_string()).unwrap_or_else(|_| "unknown client".into());
+        log_event(&format!("Accepted backend TCP connection from {peer}."));
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));
