@@ -487,6 +487,27 @@ fn sha256_file(path: &std::path::Path) -> Option<String> {
     Some(Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+fn path_is_reparse_point(path: &std::path::Path) -> bool {
+    let Ok(metadata) = fs::symlink_metadata(path) else { return false; };
+    if metadata.file_type().is_symlink() { return true; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 { return true; }
+    }
+    false
+}
+
+fn path_is_inside_game_folder(path: &std::path::Path) -> bool {
+    let mut current = Some(path);
+    while let Some(directory) = current {
+        if directory.join("game_scarlett_master.exe").is_file() { return true; }
+        current = directory.parent();
+    }
+    false
+}
+
 // Tequila loads native DLL/ASI mods from its own mods folder. RichP deploys
 // only its two managed integration files; it never replaces an existing hook
 // or re-enables a file the user disabled.
@@ -501,9 +522,43 @@ fn install_tequila_components(process: &Process) {
     let bundled_plugin = package_dir.join("GtaRichPTelemetry.asi");
     if !bundled_hook.is_file() || !bundled_plugin.is_file() { return; }
 
+    if std::env::var("LARP_NO_MODS").map(|value| value.trim() == "1").unwrap_or(false) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's LARP_NO_MODS=1 setting disables native mods; RichP left the installation untouched.");
+        }
+        return;
+    }
+    let default_mods_dir = runtime_dir.join("mods");
     let mods_dir = std::env::var_os("LARP_MODS_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| runtime_dir.join("mods"));
+        .filter(|value| !value.is_empty())
+        .map(|value| {
+            let path = PathBuf::from(value);
+            if path.is_absolute() { path } else { runtime_dir.join(path) }
+        })
+        .unwrap_or_else(|| default_mods_dir.clone());
+    if path_is_inside_game_folder(&mods_dir) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's mods folder resolves inside the GTA VI game directory. RichP will not bypass Tequila's game-folder safety restriction.");
+        }
+        return;
+    }
+    if path_is_reparse_point(&mods_dir)
+        || path_is_reparse_point(&mods_dir.join("disabled"))
+        || path_is_reparse_point(&mods_dir.join("removed"))
+    {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's mods, disabled or removed folder is a link/junction. RichP will not write through it.");
+        }
+        return;
+    }
+    if mods_dir.join("all-off.txt").exists()
+        || default_mods_dir.join("all-off.txt").exists()
+    {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's all-off.txt disables native mods; RichP left the installation untouched.");
+        }
+        return;
+    }
     if let Err(error) = fs::create_dir_all(&mods_dir) {
         if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
             log_warning(&format!("Could not prepare Tequila's mods folder: {error}"));
@@ -512,9 +567,14 @@ fn install_tequila_components(process: &Process) {
     }
 
     let disabled_dir = mods_dir.join("disabled");
-    if mods_dir.join("all-off.txt").exists()
+    let default_disabled_dir = default_mods_dir.join("disabled");
+    if path_is_reparse_point(&mods_dir)
+        || path_is_reparse_point(&disabled_dir)
+        || path_is_reparse_point(&mods_dir.join("removed"))
         || disabled_dir.join("ViceHook.dll").exists()
         || disabled_dir.join("GtaRichPTelemetry.asi").exists()
+        || default_disabled_dir.join("ViceHook.dll").exists()
+        || default_disabled_dir.join("GtaRichPTelemetry.asi").exists()
     {
         if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
             log_warning("Tequila has its mods disabled or has disabled one of the RichP integration files; RichP will not re-enable it.");
