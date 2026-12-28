@@ -367,3 +367,42 @@ Both therefore operate on 16-byte handle-like values at their script/native boun
 - Player-ped output and entity-coordinate input are both 16 bytes, but handle compatibility remains unproven.
 - No local-player index has yet been confirmed.
 - No gameplay memory reads have been added to RichP.
+
+
+## Follow-up native trace — player-ped handle producer and coordinate resolver — 2026-12-28
+
+The supplied executable was disassembled at the player-ped result producer and the entity-coordinate handle resolver. This narrows the ABI question but does not yet prove that the player-ped result resolves as a live player entity.
+
+### `0x1402A6520` result layout
+
+The helper is reached from `0x1404B02E0` with the global player-record pointer in `RCX`, a 16-byte output buffer in `RDX`, and mode `R8D = 2`.
+
+- It allocates a zeroed 16-byte temporary result at stack offset `[rsp+0x20]`.
+- It calls `0x14512AEA0` with the player-record pointer, temporary output buffer, and mode 2.
+- On the mode-2 path, `0x14512AEA0` calls `0x14026ADF0` and then copies two consecutive 64-bit values from the resolved result into the temporary 16-byte output.
+- `0x1402A6520` writes those two 64-bit values to the caller's output as four 32-bit stores at offsets `0x0`, `0x4`, `0x8` and `0xC`.
+
+Therefore the player-ped result is structurally a pair of 64-bit words (16 bytes), not a single pointer. The resolver can produce a zeroed pair when its object lookup fails. The precise semantic meaning of each word is not established by this trace.
+
+### `ENTITY::GET_ENTITY_COORDS` input path
+
+The coordinate helper `0x140350100` reads two consecutive 64-bit words from its input pointer into a local 16-byte structure. It checks the first word for zero and, when nonzero, passes the complete structure to `0x140350170`.
+
+`0x140350170` calls `0x1404372D0` with a pointer to that structure. The resolver:
+- Rejects an input whose first 64-bit word is zero.
+- Performs runtime handle/slot resolution, including a lookup through `0x1455AA800` and `0x14555B390`.
+- Uses a packed value from the resolved descriptor to select a table entry and returns the resolved object pointer, or null on failure.
+
+After resolution, `0x140350170` validates the resolved object through its vtable method at `[vtable+0x8]` with constant `0xB1389614` before allowing the coordinate path to continue.
+
+### What this proves — and what it does not
+
+- Both sides use a 16-byte structure containing two 64-bit words.
+- The coordinate resolver consumes both words as a handle-like structure and performs validation before returning an entity object.
+- The player-ped producer emits the same *size and word shape*.
+- This is a stronger ABI match than the earlier boundary-only observation, but it is not proof that the two structures share the same encoding or entity domain. The producer's object resolution path (`0x14512AEA0` / `0x14026ADF0`) and the coordinate resolver's slot resolution path (`0x1404372D0`) have not yet been shown to encode/decode the same handle contract.
+- The source player record is still selected through the index-zero branch in `0x1404B0330`; local-player semantics remain unproven.
+
+**Decision:** do not wire this into `ReadProcessMemory` or implement coordinate sampling yet. The next static step is to resolve the two output words from `0x14026ADF0` back to the coordinate resolver's packed slot/generation fields and prove the same entity domain. In parallel, establish the semantic identity of the selected player record. If static evidence cannot establish this safely, defer the first field to an explicitly supported game API rather than guessing.
+
+No gameplay read, code change to the reader, or live telemetry claim is made by this trace.
