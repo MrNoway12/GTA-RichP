@@ -484,3 +484,66 @@ Static cross-references add context to the two global structures:
 Interpretation: `0x14AB56E38` is demonstrably consumed as a structured player-like object, and its `+0x9C` field is used as an entity handle in player-state queries. This is a stronger candidate than the index-zero `GET_PLAYER_PED` branch. The slot manager is mutable and actively updated/cleaned, so its records are not safe to sample without a consistency strategy.
 
 Next blocker: identify the producer/initializer and lifetime of `0x14AB56E38`, then determine whether the player object's `+0x9C` handle can be read with a bounded consistency/retry protocol. No telemetry field is implemented or live-tested yet; Alpha.2 versioning remains unchanged.
+
+
+
+## 19. Supplied executable re-analysis — global player object cross-references (2026-12-28)
+
+The user re-uploaded `game_scarlett_master.exe` for continued analysis. The file was read locally and its identity checked before disassembly.
+
+### Exact binary identity
+
+- File size: 120,181,760 bytes.
+- SHA-256: `e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993`.
+- PE machine: AMD64 (`0x8664`).
+- PE format: PE32+ (`0x20B`).
+- Image base: `0x140000000`.
+- COFF timestamp: `0x6AF783D4`, matching the supported 1.0.2.1 build timestamp already used by the reader.
+- SizeOfImage: `0x0B06D000`.
+- PDB path embedded in CodeView: `.../Gaming.Xbox.Scarlett.x64/Build/master/game_scarlett_master.pdb`.
+
+This confirms the uploaded executable is from the expected build family and is suitable for the static address work recorded here. It does not by itself prove the currently running game process uses this exact image.
+
+### New cross-references to global `0x14AB56E38`
+
+Several direct code references were inspected, adding context to the player-like global object:
+
+1. **`0x14003D350` — spatial comparison candidate.**
+   - Loads the global pointer from `0x14AB56E38`.
+   - Reads a 16-byte SIMD value at global-object offset `+0x70`.
+   - Reads another 16-byte value at candidate-object offset `+0x70`.
+   - Subtracts the vectors, squares the components and horizontally accumulates them before passing the result into a further test.
+   - This proves that both objects expose a vector-like field at `+0x70) used in a spatial-distance calculation.
+   - It does **not** prove that the field is world coordinates, nor does it establish axis order, units, transform space, or a safe external sampling protocol.
+
+2. **`0x14004A890` — player-handle/component relationship check.**
+   - Loads the global pointer and reads its packed 32-bit field at `+0x9C`.
+   - Resolves that field through `0x144DD7540`.
+   - Independently reads the candidate object's `+0x9C) field and resolves it through `0x144DB7B80`.
+   - Compares the candidate object pointer with a pointer at component offset `+0x898) and checks component flags.
+   - This is consistent with the earlier CPedECS/component-47 path, but the complete semantic meaning of this helper and its flags remains unproven.
+
+3. **`0x14004DC20` — global pointer copied into a slot.**
+   - For the relevant selector value (3), it loads `0x14AB56E38` and stores that pointer into a caller-owned slot at an indexed offset.
+   - This is a consumer/copy path, not evidence that this function initializes or owns the global pointer.
+
+4. **`0x140BA2230` — previously traced player-state consumer.**
+   - Continues to show the global pointer used as a structured player-like object and its `+0x9C) field passed into entity/component lookup logic.
+
+### Interpretation and safety boundary
+
+The combined evidence strengthens the conclusion that `0x14AB56E38` points to a player-like game object with:
+- a packed entity/slot field at `+0x9C), already used in game entity/component lookup paths; and
+- a 16-byte vector-like field at `+0x70), used in a spatial-distance calculation.
+
+This is a promising route toward coordinates, but it is not yet a safe external reader contract. The analysis has not identified the global pointer's producer/initializer, ownership, lifetime, update synchronization, or teardown behavior. The `+0x70) vector's exact semantics also remain unproven. Do not add a direct `ReadProcessMemory` read of this field yet.
+
+### Next static tasks
+
+1. Trace the initializer/producer and lifecycle of `0x14AB56E38`; distinguish writes/initialization from the many consumer xrefs.
+2. Trace the spatial comparison caller and the producers of both `+0x70) vector fields to establish their semantic type and coordinate space.
+3. Trace the component-47 helper calls around `0x14004A890) and relate them to the already documented coordinate resolver.
+4. Only then design a bounded external read with process-state, pointer-range, section, stale-handle and consistency checks.
+5. Keep all findings static until a live in-game test confirms actual values and transitions.
+
+No gameplay field has been implemented or live-tested. No code, settings, game files or Tequila installation were modified. Cargo version remains `0.5.5-alpha.2`; no release was created.
