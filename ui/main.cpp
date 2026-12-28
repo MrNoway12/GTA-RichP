@@ -316,8 +316,24 @@ class Window final : public QMainWindow {
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
-        socket.connectToHost(QHostAddress::LocalHost, 39142);
-        if (!socket.waitForConnected(250)) return QJsonObject{{"ok",false},{"error","The GTA RP background service is not responding. Please close and reopen the application."}};
+        QString connectionError;
+        bool connected = false;
+        // The backend can briefly be busy starting or shutting down while the
+        // GUI refreshes state. A 250 ms one-shot connect caused false
+        // "service is not responding" errors even when the backend was alive.
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            socket.abort();
+            socket.connectToHost(QHostAddress::LocalHost, 39142);
+            if (socket.waitForConnected(1000)) {
+                connected = true;
+                break;
+            }
+            connectionError = socket.errorString();
+            if (attempt < 2) QThread::msleep(100);
+        }
+        if (!connected) {
+            return QJsonObject{{"ok",false},{"error",QString("The GTA RichP background service could not be reached after 3 attempts: %1. Please close and reopen the application.").arg(connectionError)}};
+        }
         QJsonObject payload{{"command",command}};
         if (!value.isUndefined()) payload.insert("value",value);
         socket.write(QJsonDocument(payload).toJson(QJsonDocument::Compact) + "\n");
