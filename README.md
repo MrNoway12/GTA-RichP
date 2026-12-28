@@ -25,9 +25,9 @@ The v0.5.5 work closes the remaining release-channel and updater edge cases befo
 
 Cargo version: `0.5.5-alpha.2` · User-facing version: **Alpha.2**
 
-Alpha.2 adds a dedicated **New automatic activity controls** sidebar workspace, independent saved settings for Map Area, Vehicle Activity and Mission Status, a versioned loopback telemetry receiver on `127.0.0.1:39143`, and safe fallback to the original activity when telemetry is absent or stale. Custom Presence can be fully disabled in its editor while preserving saved text, images and profiles. The Alpha Patch Notes page displays Alpha entries only.
+Alpha.2 adds a dedicated **New automatic activity controls** workspace, independent settings for Map Area, Vehicle Activity and Mission Status, and a versioned loopback telemetry receiver on `127.0.0.1:39143`. The Alpha test package now bundles the official ViceHook 0.36.0 runtime plus a RichP-owned `.asi` bridge. RichP detects `tequila.exe` and automatically deploys the managed files to Tequila's `mods` folder; users do not install a separate app or manually configure a loader. The first bridge reports player availability and on-foot/in-vehicle state. Map Area and Mission Status remain unavailable pending verified sources. Custom Presence retains priority, and missing or stale telemetry falls back to the original activity. The Alpha Patch Notes page displays Alpha entries only.
 
-**Important limitation:** Alpha.2 currently contains the companion-app controls and an experimental loopback receiver, not live game telemetry. The intended integration is being redesigned to run entirely inside GTA RichP: no Tequila modification, external plugin, separate executable or additional loader. The built-in reader must be independently validated against the user's GTA VI 1.0.2.1 build (`b99f876b`) before it can publish telemetry. See [the Alpha telemetry research](docs/ALPHA_TELEMETRY_RESEARCH.md). Alpha is experimental and intended for public community testing; hotfixes may follow.
+**Important limitation:** the bundled bridge is experimental and has not yet been validated in a live Tequila 0.7.2 / GTA VI 1.0.2.1 session. Tequila's executable and unrelated mods are left untouched; RichP only deploys its own managed `ViceHook.dll` and `GtaRichPTelemetry.asi` files into Tequila's documented mods folder, and refuses to replace an unknown existing ViceHook or conflicting plugin. The current bridge reports player availability and on-foot/in-vehicle state only; it does not yet provide map-area or mission data. ViceHook is a native in-process mod runtime, so use this Alpha test only in offline story mode. See [the Alpha telemetry research](docs/ALPHA_TELEMETRY_RESEARCH.md) and [the Alpha.2 handoff](docs/ALPHA_2_TELEMETRY_HANDOFF.md). Alpha is experimental and intended for public community testing; hotfixes may follow.
 
 ### Important: install v0.5.3 HF1 manually
 
@@ -123,7 +123,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 - Live Rich Presence preview.
 - Master toggle to restore the original default activity.
 - Alpha-only **New automatic activity controls** workspace with independent Map Area, Vehicle Activity and Mission Status options.
-- Alpha local telemetry receiver with protocol validation, stale-data rejection and safe default-presence fallback.
+- Alpha in-process telemetry bridge, automatically deployed by RichP through the bundled ViceHook runtime; current fields are player availability and on-foot/in-vehicle state.
 - Patch Notes and release history.
 - Stable and Beta update channels, with Stable selected by default.
 - Deliberate opt-in to the experimental Alpha update channel, with Alpha-only updates after installation.
@@ -226,7 +226,7 @@ These are preview and development builds from the `develop` branch. They are lis
 
 ### Alpha releases
 
-Alpha is a separate experimental channel entered deliberately from a Stable installation. Alpha.2 is the current development snapshot; live in-process telemetry is not yet implemented or validated.
+Alpha is a separate experimental channel entered deliberately from a Stable installation. Alpha.2 is the current development snapshot; the bundled in-process telemetry bridge is implemented but still requires live validation.
 
 - User-facing sequence: `Alpha.1`, `Alpha.2`, `Alpha.3`, and so on.
 - Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
@@ -236,9 +236,9 @@ Alpha is a separate experimental channel entered deliberately from a Stable inst
 
 ### Alpha.2 telemetry development status
 
-Alpha.2 development is currently focused on a built-in, read-only GTA VI telemetry reader. The current work has validated GTA VI 1.0.2.1 process/image identity and documented the static player-ped and entity-coordinate native paths. The player-ped result and coordinate input both use a 16-byte, two-qword structure, but their handle encoding and local-player semantics are not yet proven. No in-process gameplay telemetry field is implemented or verified in-game yet.
+Alpha.2 now includes a bundled ViceHook 0.36.0 runtime and a RichP-owned in-process plugin, automatically deployed to Tequila's mods folder by the RichP backend. The plugin uses the ViceHook game-script fiber for read-only native calls and currently reports player availability plus on-foot/in-vehicle state. GTA VI 1.0.2.1 image identity is checked by RichP; the previously researched external player-ped/entity-coordinate handle path remains intentionally unused because its mutable registry lifetime is not safe for direct external reads. Tequila is not yet listed in ViceHook's published launcher test table, so this combination must be validated in the user's live session before its telemetry can be treated as reliable.
 
-The next milestone is to establish that handle contract and local-player identity, then implement and validate the first internal telemetry field. Until that is done, Alpha.2 remains a development snapshot and is not ready for a telemetry test release. The detailed engineering record is maintained in [the Alpha.2 telemetry handoff](docs/ALPHA_2_TELEMETRY_HANDOFF.md) and [the telemetry research log](docs/ALPHA_TELEMETRY_RESEARCH.md).
+The next milestone is a live Alpha.2 test: confirm RichP installs the bundled files, ViceHook loads the RichP plugin, and on-foot/in-vehicle transitions match gameplay. Map Area and Mission Status stay unavailable until their sources are verified. No Alpha.3 tag or public release should be created before the test results are reviewed. The detailed engineering record is maintained in [the Alpha.2 telemetry handoff](docs/ALPHA_2_TELEMETRY_HANDOFF.md) and [the telemetry research log](docs/ALPHA_TELEMETRY_RESEARCH.md).
 
 ## Credits
 
