@@ -548,13 +548,18 @@ fn install_tequila_components(process: &Process) {
         }
         return;
     }
-    if !plugin_path.exists() {
-        if let Err(error) = fs::copy(&bundled_plugin, &plugin_path) {
+    if plugin_path.exists() {
+        if sha256_file(&plugin_path) != sha256_file(&bundled_plugin) {
             if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
-                log_warning(&format!("Could not install GTA RichP's telemetry plugin: {error}"));
+                log_warning("A different GTA RichP telemetry plugin file already exists in Tequila. RichP left it untouched and skipped this integration.");
             }
             return;
         }
+    } else if let Err(error) = fs::copy(&bundled_plugin, &plugin_path) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning(&format!("Could not install GTA RichP's telemetry plugin: {error}"));
+        }
+        return;
     }
     if !TEQUILA_SETUP_REPORTED.swap(true, Ordering::Relaxed) {
         log_event(&format!("GTA RichP's in-process telemetry integration is installed in {}.", mods_dir.display()));
