@@ -181,10 +181,11 @@ fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64, u64)> {
     let minor = parts.next()?.parse().ok()?;
     let patch = parts.next()?.parse().ok()?;
     if parts.next().is_some() { return None; }
-    let (release, hotfix) = match suffix.split_once("hotfix") {
-        Some((number, fix)) => (number, fix.parse().ok()?),
-        None => (suffix, 0),
-    };
+    let (release, hotfix) = if let Some((number, fix)) = suffix.split_once("hotfix") {
+        (number, fix)
+    } else if let Some((number, fix)) = suffix.split_once("hf") {
+        (number, fix)
+    } else { (suffix, "0") };
     let mut release_parts = release.split('.');
     let sequence = release_parts.next()?.parse().ok()?;
     let revision = match release_parts.next() {
@@ -192,7 +193,7 @@ fn alpha_version_key(value: &str) -> Option<(u64, u64, u64, u64, u64, u64)> {
         None => 0,
     };
     if release_parts.next().is_some() { return None; }
-    Some((major, minor, patch, sequence, revision, hotfix))
+    Some((major, minor, patch, sequence, revision, hotfix.parse().ok()?))
 }
 
 fn validate_channel_transition(
