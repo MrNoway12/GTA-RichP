@@ -511,6 +511,17 @@ fn install_tequila_components(process: &Process) {
         return;
     }
 
+    let disabled_dir = mods_dir.join("disabled");
+    if mods_dir.join("all-off.txt").exists()
+        || disabled_dir.join("ViceHook.dll").exists()
+        || disabled_dir.join("GtaRichPTelemetry.asi").exists()
+    {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila has its mods disabled or has disabled one of the RichP integration files; RichP will not re-enable it.");
+        }
+        return;
+    }
+
     let hook_path = mods_dir.join("ViceHook.dll");
     if hook_path.with_extension("dll.off").exists() || hook_path.with_extension("dll.disabled").exists() {
         if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
