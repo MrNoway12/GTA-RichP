@@ -484,3 +484,42 @@ This is evidence of a live slot/handle validation mechanism and explains why the
 The index-zero `GET_PLAYER_PED` branch and this current-player selector are distinct paths. They must not be conflated. The next static target is the producer/owner of global `0x14AB56E38` and the manager at `0x14A94B7A8`, plus cross-references that establish their lifecycle and local-player semantics. Until that is established, no coordinate read should be wired into RichP.
 
 No gameplay field is implemented or live-tested as a result of this trace.
+
+
+## Follow-up trace — player-state consumer and slot-manager lifecycle — 2026-12-28
+
+The new cross-reference pass located a useful player-state consumer and a set of manager maintenance routines. This gives stronger semantic context for the globals without overclaiming their exact runtime identity.
+
+### Global player object consumer at `0x140BA2230`
+
+The function beginning at `0x140BA2230` loads global `0x14AB56E38` into `RSI` and exits its main path if the pointer is null. It then:
+
+- Reads a 32-bit field at `player_object + 0x9C` and passes it through the game's entity/component lookup helpers.
+- Uses the resolved object and component data to build a compact state bitfield, including whether the component lookup succeeded.
+- Reads additional fields at `+0xA0` and `+0xA4` and passes them through further state helpers.
+- Reads a byte at `+0x30` and the same packed entity handle at `+0x9C` for a later validation/query path.
+
+This is direct evidence that the global at `0x14AB56E38` is consumed as a structured player-like object by a game-state routine, and that its `+0x9C` field participates in pedestrian/entity state queries. It is not yet proof that this is the local player in all modes, nor does it validate a stable external read of that mutable object.
+
+### Slot-manager maintenance routines
+
+The manager global `0x14A94B7A8` is read by multiple routines in the `0x142851xxx` region as a structure with:
+
+- count at `+0x148`;
+- table pointer at `+0x150`;
+- a record table arranged in groups of 16, with group stride `0x1710` and per-slot stride `0x170`.
+
+The routine at `0x1428511C0` searches this table for a slot matching its input key, calls `0x142851410` to update/insert a record, and performs the packed-slot validation against the global slot/generation descriptor at `0x14ABB6918`. The helper at `0x142851410` searches the selected group, compares the record key, updates the record's linked metadata, and handles slot availability/compaction. The cleanup path at `0x142851000` iterates the 16-slot groups, releases per-record linked objects, clears each record's key and pointer, and resets manager count/table fields.
+
+The manager therefore behaves like a mutable keyed slot registry with explicit record insertion/update and cleanup. This matches the table shape used by `0x1451CCAF0`; it is not a read-only player array. The cleanup and update routines mean records can be moved, invalidated, or reused while an external process samples them.
+
+### Revised conclusion
+
+We now have two useful pieces of evidence:
+
+1. `0x14AB56E38` is consumed as a structured player-like object, including a packed entity handle at `+0x9C`.
+2. `0x14A94B7A8` is a mutable slot-manager used by the current-player selector, with update and cleanup routines in the same executable.
+
+This makes `player_object + 0x9C` a stronger candidate route to the player's ped handle than the earlier index-zero native wrapper. However, the global pointer's producer/owner and the runtime semantics of the player-like object still need confirmation. Do not read the field yet: a single unsynchronized `ReadProcessMemory` call could race with handle replacement or object teardown. The next step is to trace the writer/initializer of the global player pointer and find whether the game exposes a stable snapshot/version field around the `+0x9C` handle. Only then should RichP implement a retry-bounded read and resolve coordinates using validated entity transform data.
+
+No gameplay read has been added; no live telemetry is claimed.
