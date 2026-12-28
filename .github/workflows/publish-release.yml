@@ -99,7 +99,7 @@ jobs:
           $license = Get-ChildItem $extract -Filter "LICENSE" -Recurse | Select-Object -First 1
           $notice = Get-ChildItem $extract -Filter "NOTICE.md" -Recurse | Select-Object -First 1
           if (!$license -or !$notice) { throw "ViceHook license/notice files are missing from the release archive." }
-          cmake -S telemetry-plugin -B build-telemetry -G "Visual Studio 17 2022" -A x64 -DVICEHOOK_SDK="$sdk"
+          cmake -S telemetry-plugin -B build-telemetry -A x64 -DVICEHOOK_SDK="$sdk"
           if ($LASTEXITCODE -ne 0) { throw "Telemetry plugin CMake configuration failed." }
           cmake --build build-telemetry --config Release
           if ($LASTEXITCODE -ne 0) { throw "Telemetry plugin build failed." }
