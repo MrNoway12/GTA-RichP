@@ -763,7 +763,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 } else if automatic_activity_enabled {
                     match build_probe.as_ref() {
                         Some(game_reader::BuildProbe::SupportedImage(image)) =>
-                            format!("GTA VI build image and PE64 headers validated ({image}); gameplay fields are not implemented yet"),
+                            format!("GTA VI build image and PE64 headers validated ({image}); waiting for RichP in-process telemetry"),
                         Some(game_reader::BuildProbe::AccessDeniedOrProbeFailed(reason)) =>
                             format!("GTA VI detected; build identity probe unavailable: {reason}"),
                         Some(game_reader::BuildProbe::UnsupportedImage) if tequila_candidate =>
@@ -773,7 +773,7 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                         Some(game_reader::BuildProbe::ProcessUnavailable) | None if native_process_running =>
                             "GTA VI detected; build identity is not yet available".to_string(),
                         _ if telemetry_listener_available =>
-                            "Built-in game reader not yet validated".to_string(),
+                            "Waiting for GTA RichP’s in-process telemetry bridge".to_string(),
                         _ => "Automatic activity is enabled; waiting for GTA VI".to_string(),
                     }
                 } else {
