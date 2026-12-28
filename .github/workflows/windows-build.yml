@@ -6,6 +6,7 @@ on:
       - main
       - develop
       - alpha
+      - alpha.2.1
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause
@@ -15,6 +16,7 @@ on:
       - main
       - develop
       - alpha
+      - alpha.2.1
       - release/**
       - feature/beta-6-custom-images
 
