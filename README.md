@@ -21,11 +21,11 @@ The v0.5.5 work closes the remaining release-channel and updater edge cases befo
 - **Alpha foundation:** v0.5.5 remains a preparation and evaluation phase. Initial SDK research is recorded in [docs/ALPHA_TELEMETRY_RESEARCH.md](docs/ALPHA_TELEMETRY_RESEARCH.md); the VODKA-compatible modsdk is the first proof-of-concept candidate, subject to local game-build verification. No live GTA VI telemetry or permanent game plugin is included.
 
 
-### Alpha.2.1hf1 / Alpha.3 development snapshot
+### Alpha.4 development snapshot
 
-Current package baseline: `0.5.5-alpha.2.1hf1` · User-facing baseline: **Alpha.2.1hf1**
+Current package version: `0.5.5-alpha.4` · User-facing version: **Alpha.4**
 
-The Alpha.3 development branch is focused on updater and system-tray reliability. The frontend now checks the background service protocol before reusing an existing process, and restarts an older incompatible service instead of leaving the UI connected to a backend that cannot handle its commands. The sidebar updater controls are consolidated into the System Status panel. The updater helper now keeps the previous installation backup until the updated application has remained running through an eight-second startup health window; an early exit or launch-verification failure triggers rollback. These changes are under Windows CI and still require hands-on update and tray testing before release.
+Alpha.4 focuses on the updater interface and channel discovery. The updater panel is anchored at the bottom-left of the sidebar, and its Manage menu now includes a manual update check with clear feedback for available updates, up-to-date installations and errors. The channel picker checks published GitHub releases and disables Beta when no supported Beta package is available. Stable-to-Alpha still requires deliberate opt-in, and installed Alpha builds remain restricted to newer Alpha releases. The previous Alpha.3 startup health check, rollback protection and backend protocol compatibility handling are retained. Minimize-to-tray work is explicitly deferred. This is an experimental development snapshot pending Windows CI and hands-on update testing.
 
 ### Alpha.2 development snapshot
 
