@@ -706,6 +706,8 @@ class Window final : public QMainWindow {
         auto *channelRow=new QHBoxLayout;
         channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
         channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
+        const auto channelAvailability=request("list_available_channels");
+        if(!channelAvailability.value("ok").toBool() || !channelAvailability.value("data").toObject().value("beta").toBool()) channelCombo->removeItem(1);
         channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
         auto *alphaRow=new QHBoxLayout;
         auto *alphaDescription=label(text("Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha."),"font-size:11px;color:#8298A1;");
