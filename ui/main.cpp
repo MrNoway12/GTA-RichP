@@ -919,8 +919,70 @@ public:
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
-        sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
-        st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
+        auto *updatePanel=new QFrame; updatePanel->setObjectName("sidebarStatus");
+        auto *updateLayout=new QVBoxLayout(updatePanel); updateLayout->setContentsMargins(12,11,12,11); updateLayout->setSpacing(7);
+        updateLayout->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        updateLayout->addWidget(label("Application ready","font-size:11px;color:#AFC1C6;"));
+        updateLayout->addSpacing(5);
+        updateLayout->addWidget(label("UPDATER","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        auto *updateRow=new QHBoxLayout;
+        auto *updateText=new QVBoxLayout; updateText->setSpacing(2);
+        updateText->addWidget(label("Automatic updates","font-size:11px;font-weight:700;color:#DCE8EB;"));
+        updateText->addWidget(label("Checks at startup and exit","font-size:9px;color:#8298A1;"));
+        updateRow->addLayout(updateText,1);
+        auto *manageButton=new QPushButton("Manage"); manageButton->setFixedSize(72,28); manageButton->setCursor(Qt::PointingHandCursor);
+        manageButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:10px;font-weight:700;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
+        auto *manageMenu=new QMenu(manageButton);
+        QAction *checkNow=manageMenu->addAction("Check for updates now");
+        connect(checkNow,&QAction::triggered,this,[this]{
+            const auto checked=request("check_update");
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            const auto data=checked.value("data").toObject();
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
+                const auto installed=request("install_update",QCoreApplication::applicationPid());
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
+            }
+        });
+        manageMenu->addSeparator();
+        const auto channelState=request("get_state").value("data").toObject();
+        const QString installedChannel=channelState.value("installed_channel").toString("stable");
+        const auto availability=request("list_available_channels");
+        const auto available=availability.value("data").toObject();
+        auto *channels=manageMenu->addMenu("Update channel");
+        auto addChannel=[this,channels](const QString &name,const QString &value){
+            QAction *item=channels->addAction(name);
+            connect(item,&QAction::triggered,this,[this,value]{
+                const auto response=request("set_channel",value);
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Update channel",response.value("error").toString());
+                else QMessageBox::information(this,"Update channel",value=="stable"?"Stable selected.":value=="beta"?"Beta selected.":"Alpha selected.");
+            });
+        };
+        addChannel("Stable","stable");
+        if(installedChannel=="alpha") addChannel("Alpha","alpha");
+        else if(installedChannel=="stable" || installedChannel=="beta"){
+            QAction *beta=channels->addAction("Beta");
+            const bool betaAvailable=availability.value("ok").toBool() && available.value("beta").toBool();
+            beta->setEnabled(betaAvailable);
+            beta->setToolTip(betaAvailable?"Use published Beta releases.":"No supported published Beta release with a portable ZIP is currently available.");
+            connect(beta,&QAction::triggered,this,[this]{
+                const auto response=request("set_channel","beta");
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Update channel",response.value("error").toString());
+                else QMessageBox::information(this,"Update channel","Beta selected.");
+            });
+        }
+        if(installedChannel=="stable"){
+            QAction *joinAlpha=manageMenu->addAction("Join Alpha...");
+            connect(joinAlpha,&QAction::triggered,this,[this]{
+                if(QMessageBox::question(this,"Alpha opt-in","Alpha is experimental and may contain bugs. Once installed, updates stay on Alpha. Continue?")!=QMessageBox::Yes)return;
+                const auto response=request("opt_in_alpha");
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Alpha opt-in",response.value("error").toString());
+                else QMessageBox::information(this,"Alpha selected","Alpha is selected. Check for updates to install it.");
+            });
+        }
+        manageButton->setMenu(manageMenu); updateRow->addWidget(manageButton); updateLayout->addLayout(updateRow);
+        sl->addStretch(); sl->addWidget(updatePanel);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
