@@ -1004,8 +1004,24 @@ public:
         auto *updateMenuButton=new QPushButton("Manage"); updateMenuButton->setFixedSize(72,28); updateMenuButton->setCursor(Qt::PointingHandCursor);
         updateMenuButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:10px;font-weight:700;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
         auto *updateMenu=new QMenu(updateMenuButton);
+        QAction *checkNow=updateMenu->addAction("Check for updates now");
+        connect(checkNow,&QAction::triggered,this,[this]{
+            const auto checked=request("check_update");
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            const auto data=checked.value("data").toObject();
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
+                const auto installed=request("install_update",QCoreApplication::applicationPid());
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
+            }
+        });
+        updateMenu->addSeparator();
         const auto updaterState=request("get_state").value("data").toObject();
         const QString installedChannel=updaterState.value("installed_channel").toString("stable");
+        const auto availableResponse=request("list_available_channels");
+        const auto availableData=availableResponse.value("data").toObject();
+        const bool betaAvailable=availableResponse.value("ok").toBool() && availableData.value("beta").toBool();
         auto *channelMenu=updateMenu->addMenu("Update channel");
         auto addChannel=[this,channelMenu](const QString &name,const QString &value){
             QAction *item=channelMenu->addAction(name);
@@ -1017,7 +1033,16 @@ public:
         };
         addChannel("Stable","stable");
         if(installedChannel=="alpha") addChannel("Alpha","alpha");
-        else if(installedChannel=="stable" || installedChannel=="beta") addChannel("Beta","beta");
+        else if(installedChannel=="stable" || installedChannel=="beta") {
+            QAction *beta=channelMenu->addAction("Beta");
+            beta->setEnabled(betaAvailable);
+            beta->setToolTip(betaAvailable ? "Use published Beta releases." : "No published Beta release with a portable package is currently available.");
+            connect(beta,&QAction::triggered,this,[this]{
+                const auto response=request("set_channel","beta");
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Update channel",response.value("error").toString());
+                else QMessageBox::information(this,"Update channel","Beta selected. The next update check will look for the latest Beta release.");
+            });
+        }
         if(installedChannel=="stable"){
             updateMenu->addSeparator();
             QAction *joinAlpha=updateMenu->addAction("Join Alpha...");
@@ -1047,8 +1072,8 @@ public:
             else QMessageBox::warning(this,"Install failed",installed.value("error").toString());
         });
         updateMenuButton->setMenu(updateMenu); updateRow->addWidget(updateMenuButton); updateLayout->addLayout(updateRow);
-        sl->addWidget(updatePanel);
         sl->addStretch();
+        sl->addWidget(updatePanel);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeAutomaticActivity());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
