@@ -73,8 +73,8 @@ Project documentation is kept in the [docs folder](https://github.com/MrNoway12/
 The application uses a Qt 6 frontend and a Rust backend/updater.
 
 Build requirements:
-- Windows 10 or Windows 11.
-- Rust toolchain specified by the repository's `rust-toolchain.toml`.
+- A supported 64-bit Windows development environment.
+- A current stable Rust toolchain installed through [rustup](https://rustup.rs/). The Windows workflow uses the stable toolchain.
 - CMake 3.21 or newer.
 - Qt 6.8.2 for MSVC 2022 x64.
 - Visual Studio 2022 C++ build tools and Windows SDK.
@@ -82,7 +82,7 @@ Build requirements:
 
 The Windows GitHub Actions workflow runs the Rust tests, builds the backend and updater, configures and builds the Qt frontend, bundles the Qt runtime and produces a portable ZIP artifact.
 
-For the authoritative build commands and current dependency requirements, follow the repository scripts and workflow configuration. Packaged releases do not require these build tools on the user's PC.
+The GitHub Actions workflow is the authoritative reference for the Windows build and packaging steps. Packaged releases do not require these build tools on the user's PC.
 
 ## Release history
 
