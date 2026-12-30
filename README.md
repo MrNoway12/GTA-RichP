@@ -4,18 +4,20 @@
 
 GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.6 (development)
+## Current version: v0.5.6 (Stable)
 
-**v0.5.5-hf1 remains the latest Stable release until v0.5.6 is built and published.**
+**v0.5.6 is the latest public Stable release.**
 
-### v0.5.6 development scope
+### What's new in v0.5.6
 
 - Moved updater controls into a compact bottom-left sidebar panel.
 - Added a direct manual update check with install confirmation.
 - Added release-aware Beta channel availability; Beta is disabled when no supported portable release is published.
-- Preserved the existing Settings page and Alpha opt-in protections. No unrelated feature changes are included.
+- Preserved the existing Settings page and Alpha opt-in protections. No unrelated feature changes were included.
 
- It is a minimal maintenance hotfix that corrects the Stable-to-Alpha update handoff. It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
+### What's new in v0.5.5 HF1
+
+It is a minimal maintenance hotfix that corrects the Stable-to-Alpha update handoff. It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
 
 ### What's new in v0.5.5 HF1
 
@@ -138,7 +140,7 @@ Download the Windows portable ZIP from the [latest GitHub release](https://githu
 
 ## Release strategy
 
-- **Stable:** main is the production release line. v0.5.5-hf1 is the latest published Stable release and provides the corrected Stable-to-Alpha handoff.
+- **Stable:** `main` is the production release line. v0.5.6 is the latest public Stable release.
 - **Beta:** develop remains the separate preview/development line. Broader feature work for v0.6 and later stays on Beta.
 - **Alpha:** an experimental channel entered only through the explicit opt-in in a Stable installation. Alpha builds use Cargo versions such as `0.5.5-alpha.1` and GitHub tags such as `v0.5.5-alpha.1`, while the user-facing build name remains `Alpha.1`. Once installed, Alpha can update only to newer Alpha builds; it cannot switch to Stable or Beta through the updater.
 - Stable, Beta and Alpha release discovery and validation are separate. Alpha is never treated as Beta or as the latest Stable release.
@@ -152,10 +154,10 @@ This section describes the planned future direction of GTA RichP. It is intentio
 |---|---|---|
 | **v0.5.4** | Game Session UI and Alpha updater foundation | Delivered: refined Game Session hierarchy, deliberate Stable-to-Alpha opt-in, separate release discovery, and backend/updater-enforced Alpha-only updates. |
 | **v0.5.5** | Final 0.5.x Stable update and Alpha preparation | Delivered: corrected installed-channel identity, Stable hotfix classification, saved-channel alignment after update/downgrade, legacy package metadata refresh, safer rollback, regression coverage, and preliminary telemetry SDK research. No live telemetry or permanent game plugin is included. |
-| **v0.6** | Experimental live integration | Build the first controlled end-to-end telemetry flow and establish which supported game-state information can be read and communicated reliably. |
-| **v0.7** | Telemetry-driven Discord Presence | Explore translating verified in-game activity into dynamic Discord Rich Presence, with clear handling for unavailable or uncertain telemetry. |
-| **v0.8** | Integration expansion | Expand supported telemetry and presence scenarios while improving compatibility, resilience and user-facing controls. |
-| **v0.9** | Optimisation and reliability | Refine the integration architecture, performance, recovery behaviour and compatibility, followed by broad regression testing. |
+| **v0.6.x** | Telemetry foundation | Develop and validate telemetry integration. |
+| **v0.7.x** | Feature expansion | Expand features, including the planned in-app map. |
+| **v0.8.x** | Game integration preparation | Prepare broader game integration. |
+| **v0.9.x** | Optimisation and architecture | Optimise performance and clean up the architecture. |
 | **v1.0** | First major release | Deliver the first major release with a mature, tested integration and a polished, reliable companion-app experience. |
 
 ## Building on Windows
@@ -210,7 +212,8 @@ Release history is separated by channel so Stable production releases, Beta/Rele
 | **v0.5.3** | **Stable UI/UX refinement release:** modernises dropdown selectors throughout the application, adds visible arrows and improves in-app Patch Notes readability. |
 | **v0.5.3 HF1** | **Stable maintenance hotfix:** improves GTA VI detection and updater diagnostics, stages the updater helper from the current installation to preserve protocol compatibility, and establishes the minimum supported version. |
 | **v0.5.4** | **Stable UI and updater-foundation release:** refines the Game Session interface and adds a deliberately opted-in, isolated Alpha update channel with backend and updater-helper enforcement. |
-| **v0.5.5** | **Final v0.5.x Stable maintenance release:** corrects installed-channel identity and Stable hotfix detection, aligns update-channel settings after downgrades, refreshes legacy package metadata, strengthens rollback protection, and adds regression tests plus preliminary Alpha telemetry SDK research. |
+| **v0.5.5** | **Stable maintenance release:** corrects installed-channel identity and Stable hotfix detection, aligns update-channel settings after downgrades, refreshes legacy package metadata, strengthens rollback protection, and adds regression tests plus preliminary Alpha telemetry SDK research. |
+| **v0.5.6** | **Stable updater release:** adds the bottom-left updater panel, manual update checks with install confirmation, release-aware channel selection, and removes legacy updater controls from Settings. |
 
 ### Beta and Release Candidate builds
 
@@ -231,11 +234,11 @@ These are preview and development builds from the `develop` branch. They are lis
 
 ### Alpha releases
 
-Alpha is a separate experimental channel entered deliberately from a Stable installation. No public Alpha builds have been published yet.
+Alpha is a separate public experimental channel entered deliberately from a Stable installation. Alpha builds are pre-releases intended for community testing.
 
 - User-facing sequence: `Alpha.1`, `Alpha.2`, `Alpha.3`, and so on.
 - Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
-- Alpha hotfixes use labels such as `Alpha.1hf1` and version suffixes such as `0.5.5-alpha.1hotfix1`.
+- Alpha hotfixes use the agreed `hfN` suffix convention, for example `Alpha.1hf1`.
 - Alpha builds are pre-releases for external/community testing. Once installed, the updater accepts only newer Alpha builds and blocks channel changes and downgrades.
 
 ## Credits
