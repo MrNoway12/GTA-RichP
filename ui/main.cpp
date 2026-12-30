@@ -694,48 +694,6 @@ class Window final : public QMainWindow {
         ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
         lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
-        auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
-        auto *versionRow=new QHBoxLayout;
-        auto *olderVersions=new ArrowComboBox; olderVersions->setMinimumWidth(280);
-        olderVersions->addItem(text("Select an older version"));
-        auto *refreshVersions=action(text("Load versions"));
-        auto *installVersion=action(text("Install selected version"),true); installVersion->setEnabled(false);
-        versionRow->addWidget(olderVersions,1); versionRow->addWidget(refreshVersions); versionRow->addWidget(installVersion); cl->addLayout(versionRow);
-        auto *versionStatus=label(text("Choose a previous release to install it."),"font-size:11px;color:#8298A1;"); cl->addWidget(versionStatus);
-        auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
-        auto *channelRow=new QHBoxLayout;
-        channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
-        channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
-        channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
-        auto *alphaRow=new QHBoxLayout;
-        auto *alphaDescription=label(text("Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha."),"font-size:11px;color:#8298A1;");
-        alphaDescription->setWordWrap(true); alphaRow->addWidget(alphaDescription,1);
-        auto *alphaButton=action(text("Join Alpha"),true); alphaRow->addWidget(alphaButton); cl->addLayout(alphaRow);
-        auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
-        const auto channelState=request("get_state").value("data").toObject();
-        const QString installedChannel=channelState.value("installed_channel").toString("stable");
-        const QString selectedChannel=channelState.value("update_channel").toString("stable");
-        alphaButton->setVisible(installedChannel=="stable");
-        alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
-        channelCombo->setEnabled(installedChannel!="alpha");
-        if(installedChannel=="alpha") alphaStatus->setText(text("Alpha channel locked. This installation can only receive newer Alpha builds."));
-        else if(selectedChannel=="alpha") alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
-        connect(alphaButton,&QPushButton::clicked,this,[this,alphaButton,alphaStatus]{
-            if(QMessageBox::question(this,text("Alpha opt-in"),text("Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?"))!=QMessageBox::Yes)return;
-            const auto response=request("opt_in_alpha");
-            if(!response.value("ok").toBool()){QMessageBox::warning(this,text("Alpha opt-in"),response.value("error").toString());return;}
-            alphaButton->setEnabled(false);
-            alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
-        });
-        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,alphaStatus,alphaButton](int index){
-            auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
-            if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
-            else {
-                alphaButton->setEnabled(true);
-                alphaStatus->setText(text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
-                QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
-            }
-        });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
             else {language=index; rebuildLanguage();}
@@ -748,46 +706,6 @@ class Window final : public QMainWindow {
                 QMessageBox::critical(this, text(enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows"), text(error));
             } else {
                 QMessageBox::information(this,"GTA RichP",text(enabled ? "GTA RichP will start when you sign in to Windows." : "GTA RichP will no longer start automatically with Windows."));
-            }
-        });
-        connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,refreshVersions,installVersion,versionStatus,versionTags]{
-            refreshVersions->setEnabled(false); versionStatus->setText(text("Loading available releases..."));
-            const auto response=request("list_releases"); refreshVersions->setEnabled(true);
-            if(!response.value("ok").toBool()){versionStatus->setText(response.value("error").toString());return;}
-            olderVersions->clear(); olderVersions->addItem(text("Select an older version")); versionTags->clear();
-            const auto releases=response.value("data").toObject().value("releases").toArray();
-            for(const auto &item:releases){
-                const auto release=item.toObject(); const QString tag=release.value("tag").toString();
-                const QString name=release.value("name").toString();
-                if(tag.isEmpty()) continue;
-                const QString display=name.isEmpty()?tag:name+" ("+tag+")";
-                olderVersions->addItem(display); (*versionTags)[display]=tag;
-            }
-            versionStatus->setText(releases.isEmpty()?text("No downloadable releases are available."):text("Select a release, then choose Install."));
-        });
-        connect(olderVersions,qOverload<int>(&QComboBox::currentIndexChanged),this,[olderVersions,installVersion](int index){
-            installVersion->setEnabled(index>0);
-        });
-        connect(installVersion,&QPushButton::clicked,this,[this,olderVersions,versionStatus,versionTags]{
-            const QString choice=olderVersions->currentText();
-            const QString tag=versionTags->value(choice);
-            if(tag.isEmpty()) return;
-            if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+"? "+text("This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
-            const auto installed=request("install_version", QJsonObject{{"tag", tag}, {"application_pid", QCoreApplication::applicationPid()}});
-            if(installed.value("ok").toBool()){
-                QMessageBox::information(this,text("Version installer"),installed.value("data").toObject().value("message").toString());
-                exiting=true; request("shutdown"); qApp->quit();
-            } else versionStatus->setText(installed.value("error").toString());
-        });
-        connect(updates,&QPushButton::clicked,this,[this]{
-            auto r=request("check_update");
-            if(!r.value("ok").toBool()){QMessageBox::warning(this,"Update check failed",r.value("error").toString());return;}
-            auto d=r.value("data").toObject();
-            if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest version.");return;}
-            if(QMessageBox::question(this,"Update available","Version "+d.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
-                auto installed=request("install_update", QCoreApplication::applicationPid());
-                if(installed.value("ok").toBool()){QMessageBox::information(this,"GTA RichP",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
-                else QMessageBox::critical(this,"Update failed",installed.value("error").toString());
             }
         });
         l->addWidget(c); l->addStretch(); return page;
@@ -805,6 +723,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {translated(language,"v0.5.6 · Updater controls and channel availability"),translated(language,"Moved updater controls into a compact panel at the bottom-left of the sidebar. Added a direct manual update check with confirmation before installation. Beta channel selection is available only when GitHub has a supported published Beta release with a portable ZIP package. Existing Alpha opt-in and channel protections are preserved. No unrelated application features are included.")},
             {translated(language,"v0.5.5 HF1 · Stable-to-Alpha handoff and updater reliability"),translated(language,"Fixed the Stable-to-Alpha update handoff. A Stable installation that has explicitly opted into Alpha now keeps the selected Alpha channel through the installation step, allowing the updater to install the discovered experimental release instead of incorrectly checking Stable again. This is a minimal maintenance hotfix; it does not add new application features. v0.5.5 HF1 is the minimum supported Stable version for the corrected Alpha opt-in path.")},
             {translated(language,"v0.5.5 · Channel identity and updater reliability"),translated(language,"Release channel identity now follows the installed package, not a saved update preference. Installing or downgrading to a Stable release switches the update preference to Stable while preserving the rest of your settings. Legacy Stable hotfixes such as v0.5.3-hf1 remain Stable even if an older preference says Beta. The backend and updater use package metadata and version information to distinguish Stable, Beta and Alpha. The Windows build pipeline now embeds the resolved release channel in the Rust services. No live GTA VI telemetry is included.")},
             {translated(language,"v0.5.4 · Game Session and Alpha updater"),translated(language,"Refined the Game Session layout and status hierarchy. Added a deliberate Alpha opt-in for Stable users. Alpha releases are separate from Stable and Beta; once Alpha is installed, updates are restricted to newer Alpha builds. The backend and updater helper block Alpha-to-Stable/Beta switches and Alpha downgrades. Existing Stable/Beta update paths remain available. No live GTA VI telemetry is included.")},
@@ -919,8 +838,70 @@ public:
         sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
-        sl->addStretch();auto *status=new QFrame;status->setObjectName("sidebarStatus");auto *st=new QVBoxLayout(status);st->setContentsMargins(13,13,13,13);
-        st->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:700;color:#718891;letter-spacing:1.4px;"));st->addWidget(label("●  Application ready","font-size:11px;color:#AFC1C6;"));sl->addWidget(status);
+        auto *updatePanel=new QFrame; updatePanel->setObjectName("sidebarStatus");
+        auto *updateLayout=new QVBoxLayout(updatePanel); updateLayout->setContentsMargins(12,11,12,11); updateLayout->setSpacing(7);
+        updateLayout->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        updateLayout->addWidget(label("Application ready","font-size:11px;color:#AFC1C6;"));
+        updateLayout->addSpacing(5);
+        updateLayout->addWidget(label("UPDATER","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        auto *updateRow=new QHBoxLayout;
+        auto *updateText=new QVBoxLayout; updateText->setSpacing(2);
+        updateText->addWidget(label("Automatic updates","font-size:11px;font-weight:700;color:#DCE8EB;"));
+        updateText->addWidget(label("Checks at startup and exit","font-size:9px;color:#8298A1;"));
+        updateRow->addLayout(updateText,1);
+        auto *manageButton=new QPushButton("Manage"); manageButton->setFixedSize(72,28); manageButton->setCursor(Qt::PointingHandCursor);
+        manageButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:10px;font-weight:700;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
+        auto *manageMenu=new QMenu(manageButton);
+        QAction *checkNow=manageMenu->addAction("Check for updates now");
+        connect(checkNow,&QAction::triggered,this,[this]{
+            const auto checked=request("check_update");
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            const auto data=checked.value("data").toObject();
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
+                const auto installed=request("install_update",QCoreApplication::applicationPid());
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
+            }
+        });
+        manageMenu->addSeparator();
+        const auto channelState=request("get_state").value("data").toObject();
+        const QString installedChannel=channelState.value("installed_channel").toString("stable");
+        const auto availability=request("list_available_channels");
+        const auto available=availability.value("data").toObject();
+        auto *channels=manageMenu->addMenu("Update channel");
+        auto addChannel=[this,channels](const QString &name,const QString &value){
+            QAction *item=channels->addAction(name);
+            connect(item,&QAction::triggered,this,[this,value]{
+                const auto response=request("set_channel",value);
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Update channel",response.value("error").toString());
+                else QMessageBox::information(this,"Update channel",value=="stable"?"Stable selected.":value=="beta"?"Beta selected.":"Alpha selected.");
+            });
+        };
+        addChannel("Stable","stable");
+        if(installedChannel=="alpha") addChannel("Alpha","alpha");
+        else if(installedChannel=="stable" || installedChannel=="beta"){
+            QAction *beta=channels->addAction("Beta");
+            const bool betaAvailable=availability.value("ok").toBool() && available.value("beta").toBool();
+            beta->setEnabled(betaAvailable);
+            beta->setToolTip(betaAvailable?"Use published Beta releases.":"No supported published Beta release with a portable ZIP is currently available.");
+            connect(beta,&QAction::triggered,this,[this]{
+                const auto response=request("set_channel","beta");
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Update channel",response.value("error").toString());
+                else QMessageBox::information(this,"Update channel","Beta selected.");
+            });
+        }
+        if(installedChannel=="stable"){
+            QAction *joinAlpha=manageMenu->addAction("Join Alpha...");
+            connect(joinAlpha,&QAction::triggered,this,[this]{
+                if(QMessageBox::question(this,"Alpha opt-in","Alpha is experimental and may contain bugs. Once installed, updates stay on Alpha. Continue?")!=QMessageBox::Yes)return;
+                const auto response=request("opt_in_alpha");
+                if(!response.value("ok").toBool()) QMessageBox::warning(this,"Alpha opt-in",response.value("error").toString());
+                else QMessageBox::information(this,"Alpha selected","Alpha is selected. Check for updates to install it.");
+            });
+        }
+        manageButton->setMenu(manageMenu); updateRow->addWidget(manageButton); updateLayout->addLayout(updateRow);
+        sl->addStretch(); sl->addWidget(updatePanel);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
@@ -1031,8 +1012,8 @@ public:
             QCheckBox::indicator { width:17px; height:17px; }
         )");
         setupTray();
-        const auto channelState=request("get_state").value("data").toObject();
-        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
+        const auto finalChannelState=request("get_state").value("data").toObject();
+        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(finalChannelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{
             applyState();
             if (pages && pages->currentIndex() == 5) refreshLogs();

@@ -4,9 +4,18 @@
 
 GTA RichP detects Grand Theft Auto VI through native game-process and game-window detection, with compatibility for existing VODKA installations, and displays the activity through Discord Rich Presence. It is an independent Windows application with a multilingual Qt interface and a Rust background service.
 
-## Current version: v0.5.5-hf1
+## Current version: v0.5.6 (development)
 
-**v0.5.5-hf1 is the latest Stable release.** It is a minimal maintenance hotfix that corrects the Stable-to-Alpha update handoff. It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
+**v0.5.5-hf1 remains the latest Stable release until v0.5.6 is built and published.**
+
+### v0.5.6 development scope
+
+- Moved updater controls into a compact bottom-left sidebar panel.
+- Added a direct manual update check with install confirmation.
+- Added release-aware Beta channel availability; Beta is disabled when no supported portable release is published.
+- Preserved the existing Settings page and Alpha opt-in protections. No unrelated feature changes are included.
+
+ It is a minimal maintenance hotfix that corrects the Stable-to-Alpha update handoff. It completes the v0.5.x maintenance phase with updater channel-identity fixes, safer downgrade and rollback handling, and regression coverage. It also documents the initial Alpha telemetry SDK research; no live GTA VI telemetry is included.
 
 ### What's new in v0.5.5 HF1
 

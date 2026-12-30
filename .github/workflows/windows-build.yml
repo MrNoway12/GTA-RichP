@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop
+      - 0.5.6
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause

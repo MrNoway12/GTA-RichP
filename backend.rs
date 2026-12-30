@@ -769,6 +769,13 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 serde_json::json!({"update_channel":value})
             }))
         }
+        "list_available_channels" => {
+            ota::releases().map(|items| {
+                let supported = |channel: &str| items.iter().any(|release|
+                    ota::is_supported_release(&release.tag) && ota::matches_channel(&release.tag, channel));
+                serde_json::json!({"stable":supported("stable"),"beta":supported("beta"),"alpha":supported("alpha")})
+            })
+        },
         "list_releases" => {
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
             log_event(&format!("Checking GitHub release history for the {channel} channel."));
