@@ -716,7 +716,7 @@ class Window final : public QMainWindow {
         auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
         const auto updaterChannelState=request("get_state").value("data").toObject();
         const QString installedChannel=updaterChannelState.value("installed_channel").toString("stable");
-        const QString selectedChannel=channelState.value("update_channel").toString("stable");
+        const QString selectedChannel=updaterChannelState.value("update_channel").toString("stable");
         alphaButton->setVisible(installedChannel=="stable");
         alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
         channelCombo->setEnabled(installedChannel!="alpha");
@@ -1096,8 +1096,8 @@ public:
             QCheckBox::indicator { width:17px; height:17px; }
         )");
         setupTray();
-        const auto channelState=request("get_state").value("data").toObject();
-        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
+        const auto finalChannelState=request("get_state").value("data").toObject();
+        if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(finalChannelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         connect(&pollTimer,&QTimer::timeout,this,[this]{
             applyState();
             if (pages && pages->currentIndex() == 5) refreshLogs();
