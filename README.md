@@ -118,9 +118,10 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.1 | Improved log-session reliability and automatic live Logs updates. |
 | v0.5.2 | Redesigned the Custom Presence workspace and improved actual Discord image previews. |
 | v0.5.3 | Modernised dropdown selectors and improved in-app Patch Notes readability. |
-| v0.5.3 HF1 | Improved GTA VI detection, updater diagnostics and updater-helper compatibility. |
+| v0.5.3-hf1 | Improved GTA VI detection, updater diagnostics and updater-helper compatibility. |
 | v0.5.4 | Refined the Game Session UI and introduced the isolated, deliberate Alpha opt-in foundation. |
 | v0.5.5 | Improved installed-channel identity, downgrade metadata, rollback protection and regression coverage; documented preliminary telemetry SDK research. |
+| v0.5.5-hf1 | Fixed the Stable-to-Alpha update handoff after explicit Alpha opt-in. |
 | v0.5.6 | Added the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
 
 ### Beta and Release Candidate history
