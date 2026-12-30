@@ -134,7 +134,7 @@ jobs:
           }
           Compress-Archive -Path $package -DestinationPath "release/GTA-RichP-v$version-portable.zip"
       - name: Upload portable build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: GTA-RichP-v${{ env.APP_VERSION }}-portable
           path: release/GTA-RichP-v${{ env.APP_VERSION }}-portable.zip
