@@ -6,6 +6,7 @@ on:
       - main
       - develop
       - 0.5.6
+      - 0.5.7
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause
@@ -105,7 +106,17 @@ jobs:
           New-Item -ItemType Directory -Force "release" | Out-Null
           $package = "release/GTA-RichP-v$version"
           New-Item -ItemType Directory -Force "$package/config" | Out-Null
-          Copy-Item "build-ui/Release/*" $package -Recurse
+          # Keep the executable and required runtime DLLs beside each other.
+          # Windows resolves imported DLLs from the application directory before
+          # Qt starts, so moving these DLLs into a subfolder would break startup.
+          Copy-Item $exe $package
+          Get-ChildItem "build-ui/Release" -Filter "*.dll" -File | Copy-Item -Destination $package
+          Get-ChildItem "build-ui/Release" -Directory | Copy-Item -Destination $package -Recurse
+          foreach ($required in @("Qt6Core.dll", "Qt6Gui.dll", "Qt6Network.dll", "Qt6Widgets.dll", "platforms/qwindows.dll")) {
+            if (!(Test-Path (Join-Path $package $required))) {
+              throw "Portable package is missing required Qt runtime file: $required"
+            }
+          }
           Copy-Item "target/release/gta-rp-backend.exe" $package
           Copy-Item "target/release/gta-rp-updater.exe" $package
           Copy-Item "icon.ico" $package
