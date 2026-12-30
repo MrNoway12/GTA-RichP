@@ -708,46 +708,6 @@ class Window final : public QMainWindow {
                 QMessageBox::information(this,"GTA RichP",text(enabled ? "GTA RichP will start when you sign in to Windows." : "GTA RichP will no longer start automatically with Windows."));
             }
         });
-        connect(refreshVersions,&QPushButton::clicked,this,[this,olderVersions,refreshVersions,installVersion,versionStatus,versionTags]{
-            refreshVersions->setEnabled(false); versionStatus->setText(text("Loading available releases..."));
-            const auto response=request("list_releases"); refreshVersions->setEnabled(true);
-            if(!response.value("ok").toBool()){versionStatus->setText(response.value("error").toString());return;}
-            olderVersions->clear(); olderVersions->addItem(text("Select an older version")); versionTags->clear();
-            const auto releases=response.value("data").toObject().value("releases").toArray();
-            for(const auto &item:releases){
-                const auto release=item.toObject(); const QString tag=release.value("tag").toString();
-                const QString name=release.value("name").toString();
-                if(tag.isEmpty()) continue;
-                const QString display=name.isEmpty()?tag:name+" ("+tag+")";
-                olderVersions->addItem(display); (*versionTags)[display]=tag;
-            }
-            versionStatus->setText(releases.isEmpty()?text("No downloadable releases are available."):text("Select a release, then choose Install."));
-        });
-        connect(olderVersions,qOverload<int>(&QComboBox::currentIndexChanged),this,[olderVersions,installVersion](int index){
-            installVersion->setEnabled(index>0);
-        });
-        connect(installVersion,&QPushButton::clicked,this,[this,olderVersions,versionStatus,versionTags]{
-            const QString choice=olderVersions->currentText();
-            const QString tag=versionTags->value(choice);
-            if(tag.isEmpty()) return;
-            if(QMessageBox::question(this,text("Install selected version"),text("Install ")+tag+"? "+text("This may replace your current version. Your settings will be preserved."))!=QMessageBox::Yes)return;
-            const auto installed=request("install_version", QJsonObject{{"tag", tag}, {"application_pid", QCoreApplication::applicationPid()}});
-            if(installed.value("ok").toBool()){
-                QMessageBox::information(this,text("Version installer"),installed.value("data").toObject().value("message").toString());
-                exiting=true; request("shutdown"); qApp->quit();
-            } else versionStatus->setText(installed.value("error").toString());
-        });
-        connect(updates,&QPushButton::clicked,this,[this]{
-            auto r=request("check_update");
-            if(!r.value("ok").toBool()){QMessageBox::warning(this,"Update check failed",r.value("error").toString());return;}
-            auto d=r.value("data").toObject();
-            if(!d.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest version.");return;}
-            if(QMessageBox::question(this,"Update available","Version "+d.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
-                auto installed=request("install_update", QCoreApplication::applicationPid());
-                if(installed.value("ok").toBool()){QMessageBox::information(this,"GTA RichP",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
-                else QMessageBox::critical(this,"Update failed",installed.value("error").toString());
-            }
-        });
         l->addWidget(c); l->addStretch(); return page;
     }
     QWidget *makeNotes() {
