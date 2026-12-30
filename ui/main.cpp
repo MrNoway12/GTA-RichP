@@ -714,8 +714,8 @@ class Window final : public QMainWindow {
         alphaDescription->setWordWrap(true); alphaRow->addWidget(alphaDescription,1);
         auto *alphaButton=action(text("Join Alpha"),true); alphaRow->addWidget(alphaButton); cl->addLayout(alphaRow);
         auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
-        const auto channelState=request("get_state").value("data").toObject();
-        const QString installedChannel=channelState.value("installed_channel").toString("stable");
+        const auto updaterChannelState=request("get_state").value("data").toObject();
+        const QString installedChannel=updaterChannelState.value("installed_channel").toString("stable");
         const QString selectedChannel=channelState.value("update_channel").toString("stable");
         alphaButton->setVisible(installedChannel=="stable");
         alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
