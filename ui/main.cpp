@@ -694,50 +694,6 @@ class Window final : public QMainWindow {
         ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
         lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
         startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
-        auto *updates=action(text("Check for updates"),true); cl->addWidget(updates,0,Qt::AlignLeft);
-        auto *versionRow=new QHBoxLayout;
-        auto *olderVersions=new ArrowComboBox; olderVersions->setMinimumWidth(280);
-        olderVersions->addItem(text("Select an older version"));
-        auto *refreshVersions=action(text("Load versions"));
-        auto *installVersion=action(text("Install selected version"),true); installVersion->setEnabled(false);
-        versionRow->addWidget(olderVersions,1); versionRow->addWidget(refreshVersions); versionRow->addWidget(installVersion); cl->addLayout(versionRow);
-        auto *versionStatus=label(text("Choose a previous release to install it."),"font-size:11px;color:#8298A1;"); cl->addWidget(versionStatus);
-        auto versionTags=QSharedPointer<QHash<QString,QString>>::create();
-        auto *channelRow=new QHBoxLayout;
-        channelRow->addWidget(label(text("Update channel"),"font-size:13px;font-weight:600;color:#F2F7F8;"));
-        channelRow->addStretch(); channelCombo=new ArrowComboBox; channelCombo->addItems({"Stable","Beta"});
-        const auto channelAvailability=request("list_available_channels");
-        if(!channelAvailability.value("ok").toBool() || !channelAvailability.value("data").toObject().value("beta").toBool()) channelCombo->removeItem(1);
-        channelCombo->setFixedWidth(150); channelRow->addWidget(channelCombo); cl->addLayout(channelRow);
-        auto *alphaRow=new QHBoxLayout;
-        auto *alphaDescription=label(text("Alpha is experimental. Joining Alpha is optional; once installed, updates stay on Alpha."),"font-size:11px;color:#8298A1;");
-        alphaDescription->setWordWrap(true); alphaRow->addWidget(alphaDescription,1);
-        auto *alphaButton=action(text("Join Alpha"),true); alphaRow->addWidget(alphaButton); cl->addLayout(alphaRow);
-        auto *alphaStatus=label("","font-size:11px;color:#62CDBB;"); alphaStatus->setWordWrap(true); cl->addWidget(alphaStatus);
-        const auto updaterChannelState=request("get_state").value("data").toObject();
-        const QString installedChannel=updaterChannelState.value("installed_channel").toString("stable");
-        const QString selectedChannel=updaterChannelState.value("update_channel").toString("stable");
-        alphaButton->setVisible(installedChannel=="stable");
-        alphaButton->setEnabled(installedChannel=="stable" && selectedChannel!="alpha");
-        channelCombo->setEnabled(installedChannel!="alpha");
-        if(installedChannel=="alpha") alphaStatus->setText(text("Alpha channel locked. This installation can only receive newer Alpha builds."));
-        else if(selectedChannel=="alpha") alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
-        connect(alphaButton,&QPushButton::clicked,this,[this,alphaButton,alphaStatus]{
-            if(QMessageBox::question(this,text("Alpha opt-in"),text("Alpha is experimental and may contain bugs. Once Alpha is installed, the updater will only offer newer Alpha builds; returning to Stable or Beta through the updater will not be possible. Continue?"))!=QMessageBox::Yes)return;
-            const auto response=request("opt_in_alpha");
-            if(!response.value("ok").toBool()){QMessageBox::warning(this,text("Alpha opt-in"),response.value("error").toString());return;}
-            alphaButton->setEnabled(false);
-            alphaStatus->setText(text("Alpha selected. Check for updates to install the experimental build."));
-        });
-        connect(channelCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this,alphaStatus,alphaButton](int index){
-            auto r=request("set_channel",QString(index==1 ? "beta" : "stable"));
-            if(!r.value("ok").toBool()) QMessageBox::warning(this,text("Update channel"),r.value("error").toString());
-            else {
-                alphaButton->setEnabled(true);
-                alphaStatus->setText(text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
-                QMessageBox::information(this,text("Update channel"),text(index==1 ? "Beta channel selected. Preview releases will be offered." : "Stable channel selected."));
-            }
-        });
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
             else {language=index; rebuildLanguage();}
