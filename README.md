@@ -48,14 +48,7 @@ GTA RichP keeps its release channels separate:
 | **Beta** | `develop` | Preview builds and development work. |
 | **Alpha** | Explicit opt-in from Stable | Public experimental builds for community testing. |
 
-Stable, Beta and Alpha use separate release discovery and validation. Beta builds must retain Beta branding; Stable builds must retain Stable branding. Alpha is never treated as Beta or as the latest Stable release.
-
-Alpha versioning:
-- User-facing names follow `Alpha.1`, `Alpha.2`, and so on.
-- Cargo versions and GitHub tags use SemVer, for example `0.5.5-alpha.1` and `v0.5.5-alpha.1`.
-- Hotfixes use the `hfN` suffix convention, for example `Alpha.1hf1`.
-- Alpha builds are public experimental pre-releases. Known issues should be documented clearly; builds are not held back solely because they may contain bugs.
-- Once Alpha is installed, the updater accepts only newer Alpha builds. Alpha-to-Stable/Beta switches and Alpha downgrades are blocked.
+Stable, Beta and Alpha use separate release discovery and validation. Beta builds must retain Beta branding; Stable builds must retain Stable branding. Alpha is a public experimental channel, kept separate from Stable and Beta. Once Alpha is installed, the updater stays within that channel rather than silently switching the installation to another release channel.
 
 ## Roadmap
 
