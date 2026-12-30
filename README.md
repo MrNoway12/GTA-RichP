@@ -64,6 +64,10 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | **v0.9.x** | Optimisation and architecture | Improve performance, simplify architecture, address remaining edge cases and complete regression testing. |
 | **v1.0.0** | First major release | Deliver the mature, tested feature set and a polished, reliable companion-app experience. |
 
+## Documentation
+
+Project documentation is kept in the [docs folder](https://github.com/MrNoway12/GTA-RichP/tree/0.5.7/docs), including the [development roadmap](docs/ROADMAP.md), [release notes archive](docs/release-notes/) and technical research.
+
 ## Building on Windows
 
 The application uses a Qt 6 frontend and a Rust backend/updater.
