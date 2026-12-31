@@ -14,6 +14,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network)
 qt_add_executable(GTA-RichP main.cpp)
+qt_add_resources(GTA-RichP "home_assets"
+  PREFIX "/home"
+  FILES "neon-palm-city-sunset.png" "images.jpg" "discord-logo.png" "monitoring.png" "gta-vi-integration.png" "telemetry.png" "map-services.png" "updater.png"
+)
+qt_add_resources(GTA-RichP "brand_assets"
+  PREFIX "/branding"
+  FILES "gta-richp-logo.png"
+)
 # Embed the application icon in the Qt executable itself. The portable icon.ico
 # is also shipped for the window and system-tray icons at runtime.
 if(WIN32)

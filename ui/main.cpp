@@ -44,8 +44,33 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QPixmap>
+#include <QImage>
 #include <QUrl>
 #include <QRegularExpression>
+
+class HeroBanner : public QFrame {
+public:
+    using QFrame::QFrame;
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        QPixmap image(":/home/neon-palm-city-sunset.png");
+        if (!image.isNull()) {
+            const QSize target=size();
+            const QPixmap scaled=image.scaled(target,Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation);
+            const QRect source((scaled.width()-target.width())/2,(scaled.height()-target.height())/2,target.width(),target.height());
+            QPainterPath clip; clip.addRoundedRect(rect(),13,13); painter.setClipPath(clip);
+            painter.drawPixmap(rect(),scaled,source);
+            painter.fillRect(rect(),QColor(8,10,24,72));
+        } else {
+            painter.fillRect(rect(),QColor("#28213A"));
+        }
+        painter.setPen(QPen(QColor("#51445F"),1));
+        painter.drawRoundedRect(rect().adjusted(0,0,-1,-1),13,13);
+    }
+};
 
 namespace {
 const QString accent = "#35D6C5";
@@ -270,6 +295,7 @@ class Window final : public QMainWindow {
     QStackedWidget *pages{};
     QList<QPushButton*> nav;
     QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};
+    QLabel *monitoringState{}, *integrationState{}, *updaterState{};
     QPushButton *presenceToggle{};
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
@@ -277,6 +303,7 @@ class Window final : public QMainWindow {
     QPlainTextEdit *logView{};
     QSystemTrayIcon *tray{};
     QTimer pollTimer;
+    QTimer updaterStatusTimer;
     int language = 0;
     bool backendStarted = false;
     bool exiting = false;
@@ -359,8 +386,21 @@ class Window final : public QMainWindow {
                 ? "background:#153B35;color:#62E0B8;border:1px solid #245C4D;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"
                 : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;");
         }
-        if (gameState) gameState->setText(running ? text("Session monitoring active") : text("Not detected"));
-        if (discordState) discordState->setText(connected ? "Connected / Live" : text("Waiting for Discord desktop"));
+        if (gameState) {
+            gameState->setText(running ? "Running" : text("Not detected"));
+            gameState->setStyleSheet(running ? "font-size:11px;font-weight:700;color:#5BE09B;" : "font-size:11px;font-weight:700;color:#FF6B78;");
+        }
+        if (discordState) {
+            discordState->setText(connected ? "Connected" : text("Not connected"));
+            discordState->setStyleSheet(connected ? "font-size:11px;font-weight:700;color:#5BE09B;" : "font-size:11px;font-weight:700;color:#FF6B78;");
+        }
+        if (monitoringState) monitoringState->setText("Coming soon");
+        if (integrationState) {
+            integrationState->setText(running ? "Ready" : "Not ready");
+            integrationState->setStyleSheet(running ? "font-size:10px;font-weight:750;color:#5BE09B;" : "font-size:10px;font-weight:750;color:#FF6875;");
+        }
+        // Update availability is refreshed on its own slower timer; the
+        // normal one-second game poll must never trigger a network request.
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
         if (presenceToggle) {
             presenceToggle->setText(enabled ? text("Pause presence") : text("PAUSED"));
@@ -410,36 +450,141 @@ class Window final : public QMainWindow {
         if (index == 5) refreshLogs();
     }
     QWidget *makeHome() {
-        auto *page=new QWidget; auto *root=new QVBoxLayout(page);
-        root->setContentsMargins(34,30,34,28); root->setSpacing(22);
-        root->addWidget(label("OVERVIEW  /  YOUR GTA VI COMPANION","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        auto *heading=new QHBoxLayout; auto *titles=new QVBoxLayout;
-        titles->addWidget(label(text("Welcome back."),"font-size:29px;font-weight:700;color:#F2F7F8;"));
-        titles->addWidget(label(text("Your session status and Discord presence at a glance."),"font-size:13px;color:#8FA4AD;"));
-        heading->addLayout(titles); heading->addStretch();
-        auto *ready=new QLabel(text("APP READY")); ready->setObjectName("livePill"); heading->addWidget(ready,0,Qt::AlignVCenter); root->addLayout(heading);
-        auto *hero=card(); auto *hl=new QVBoxLayout(hero); hl->setContentsMargins(24,20,24,20); hl->setSpacing(0);
-        auto *top=new QHBoxLayout; top->setContentsMargins(0,0,0,0); top->addWidget(label(text("GAME SESSION"),"font-size:10px;font-weight:700;letter-spacing:1.6px;color:#8FA4AD;")); top->addStretch();
-        heroState=new QLabel(text("Waiting for game")); heroState->setObjectName("gameState"); heroState->setAlignment(Qt::AlignCenter); heroState->setMinimumWidth(148); heroState->setMinimumHeight(32); heroState->setStyleSheet("background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"); top->addWidget(heroState); hl->addLayout(top);
-        hero->setMinimumHeight(76); root->addWidget(hero);
-        auto *callout=label("Leonida is calling.","font-size:23px;font-weight:650;color:#F2F7F8;margin-top:2px;"); callout->setAlignment(Qt::AlignCenter); root->addWidget(callout);
-        auto *heroHint=label(text("Launch GTA VI through VODKA to begin monitoring."),"font-size:12px;color:#8FA4AD;"); heroHint->setAlignment(Qt::AlignCenter); root->addWidget(heroHint);
-        root->addSpacing(6);
-        auto *row=new QHBoxLayout; row->setSpacing(16);
-        auto *game=card(); auto *gl=new QVBoxLayout(game); gl->setContentsMargins(22,20,22,20); gl->setSpacing(10);
-        gl->addWidget(label(text("PROCESS STATUS"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        gl->addWidget(label("VODKA.EXE","font-size:18px;font-weight:650;color:#F2F7F8;"));
-        gameState=label(text("Not detected"),"font-size:12px;color:#9CAFB6;"); gl->addWidget(gameState);
-        auto *discord=card(); auto *dl=new QVBoxLayout(discord); dl->setContentsMargins(22,20,22,20); dl->setSpacing(10);
-        dl->addWidget(label(text("DISCORD RICH PRESENCE"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        dl->addWidget(label("Discord connection","font-size:18px;font-weight:650;color:#F2F7F8;"));
-        discordState=label(text("Waiting for Discord desktop"),"font-size:12px;color:#9CAFB6;"); dl->addWidget(discordState);
-        row->addWidget(game); row->addWidget(discord); root->addLayout(row);
-        auto *bottom=card(); auto *bl=new QHBoxLayout(bottom); bl->setContentsMargins(22,16,22,16);
-        auto *copy=new QVBoxLayout; copy->addWidget(label("PRESENCE CONTROL","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        copy->addWidget(label("Your Discord status is ready when the game launches.","font-size:12px;color:#B4C4C9;"));
-        bl->addLayout(copy); bl->addStretch(); presenceBadge=new QLabel(text("Presence enabled")); presenceBadge->setObjectName("livePill"); bl->addWidget(presenceBadge);
-        root->addWidget(bottom); root->addStretch(); root->addWidget(label("GTA RICHP     •     STANDALONE COMPANION","font-size:9px;color:#607780;letter-spacing:1.2px;"));
+        auto *page = new QWidget;
+        auto *root = new QVBoxLayout(page);
+        root->setContentsMargins(22,18,22,18);
+        root->setSpacing(12);
+
+        auto *heading = new QVBoxLayout;
+        heading->setSpacing(2);
+        heading->addWidget(label("Game Session","font-size:25px;font-weight:750;color:#F2F7F8;"));
+        heading->addWidget(label("Monitor GTA VI, manage your presence and access game services.","font-size:12px;color:#91A5AE;"));
+        root->addLayout(heading);
+
+        auto *banner = new HeroBanner;
+        banner->setObjectName("homeHero");
+        banner->setMinimumHeight(158);
+        banner->setMaximumHeight(190);
+        auto *heroLayout = new QHBoxLayout(banner);
+        heroLayout->setContentsMargins(28,14,26,14);
+        auto *heroText = new QVBoxLayout;
+        heroText->setSpacing(1);
+        auto *callout = label("Leonida is calling.","font-size:38px;font-weight:850;color:#FFFFFF;background:transparent;");
+        heroText->addWidget(callout);
+        auto *heroHint = label("Your GTA VI companion is ready when the game is detected.","font-size:12px;color:#F1E8F4;");
+        heroHint->setStyleSheet("color:#F1E8F4;background:transparent;");
+        heroText->addWidget(heroHint);
+        heroText->addStretch();
+        heroLayout->addLayout(heroText,1);
+        auto *vi = label("VI","font-size:43px;font-weight:300;color:#FFFFFF;border:2px solid rgba(255,255,255,180);border-radius:8px;padding:2px 12px;background:rgba(10,12,25,90);");
+        vi->setAlignment(Qt::AlignCenter);
+        vi->setMaximumWidth(105);
+        heroLayout->addWidget(vi,0,Qt::AlignVCenter);
+        root->addWidget(banner);
+
+        auto makeStatusCard = [this](QWidget *mark,const QString &title,const QString &initial,const QString &statusStyle,QLabel **statusOut,bool disabled=false) {
+            auto *panel = card();
+            panel->setMinimumHeight(104);
+            if(disabled) panel->setStyleSheet("QFrame#card{background:#151F27;border:1px solid #29343C;border-radius:12px;}");
+            auto *layout = new QHBoxLayout(panel);
+            layout->setContentsMargins(10,10,10,10);
+            layout->setSpacing(9);
+            layout->addWidget(mark,0,Qt::AlignVCenter);
+
+            // Keep the title and status as one compact, vertically centred text group.
+            auto *copy = new QWidget(panel);
+            copy->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+            auto *copyLayout = new QVBoxLayout(copy);
+            copyLayout->setContentsMargins(0,0,0,0);
+            copyLayout->setSpacing(3);
+            auto *titleLabel = label(title,"font-size:11px;font-weight:700;color:#DCE7EA;");
+            titleLabel->setWordWrap(false);
+            titleLabel->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+            auto *status = label(initial,statusStyle);
+            status->setWordWrap(false);
+            status->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+            copyLayout->addWidget(titleLabel,0,Qt::AlignLeft);
+            copyLayout->addWidget(status,0,Qt::AlignLeft);
+            layout->addWidget(copy,1,Qt::AlignVCenter);
+            if(statusOut) *statusOut=status;
+            return panel;
+        };
+
+        // The supplied logo PNGs contain a soft white outer halo. Reduce low-alpha
+        // pixels while preserving the solid artwork and smooth anti-aliased edges.
+        auto cleanLogo = [](const QPixmap &source) {
+            if(source.isNull()) return source;
+            QImage image = source.toImage().convertToFormat(QImage::Format_ARGB32);
+            for(int y=0;y<image.height();++y) {
+                QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+                for(int x=0;x<image.width();++x) {
+                    const QRgb pixel = line[x];
+                    const int alpha = qAlpha(pixel);
+                    if(alpha < 145) {
+                        line[x] = qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),0);
+                    } else {
+                        const int cleanedAlpha = qMin(255,(alpha-145)*255/110);
+                        line[x] = qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),cleanedAlpha);
+                    }
+                }
+            }
+            return QPixmap::fromImage(image);
+        };
+        auto imageMark = [cleanLogo](const QString &resource,int size,const QString &fallback,const QString &style) -> QWidget * {
+            auto *holder = new QLabel;
+            holder->setFixedSize(size,size);
+            holder->setAlignment(Qt::AlignCenter);
+            QPixmap pix = cleanLogo(QPixmap(resource));
+            if(!pix.isNull()) holder->setPixmap(pix.scaled(size,size,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            else { holder->setText(fallback); holder->setStyleSheet(style); }
+            holder->setStyleSheet(holder->styleSheet()+"background:transparent;border:0;");
+            return holder;
+        };
+
+        auto *statusRow = new QHBoxLayout;
+        statusRow->setSpacing(12);
+        statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),"Game Status",text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
+        statusRow->addWidget(makeStatusCard(imageMark(":/home/discord-logo.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
+        auto *monitorMark = imageMark(":/home/monitoring.png",48,"∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
+        statusRow->addWidget(makeStatusCard(monitorMark,"Monitoring","Coming soon","font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
+        root->addLayout(statusRow);
+
+        auto *overview = card();
+        auto *overviewLayout = new QVBoxLayout(overview);
+        overviewLayout->setContentsMargins(19,16,19,17);
+        overviewLayout->setSpacing(13);
+        overviewLayout->addWidget(label("System Overview","font-size:16px;font-weight:800;color:#F2F7F8;"));
+        auto *items = new QHBoxLayout;
+        items->setSpacing(15);
+        auto addOverviewItem = [items,cleanLogo](const QString &resource,const QString &fallback,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
+            auto *item = new QHBoxLayout;
+            item->setSpacing(10);
+            auto *icon = new QLabel;
+            icon->setFixedSize(42,42);
+            icon->setAlignment(Qt::AlignCenter);
+            const QPixmap pix = cleanLogo(QPixmap(resource));
+            if(!pix.isNull()) icon->setPixmap(pix.scaled(42,42,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            else icon->setText(fallback);
+            icon->setStyleSheet("background:transparent;border:0;");
+            auto *copy = new QVBoxLayout;
+            copy->setSpacing(3);
+            auto *heading = label(name,"font-size:11px;font-weight:700;color:#DCE7EA;");
+            heading->setWordWrap(false);
+            copy->addWidget(heading);
+            auto *status = label(value,QString("font-size:11px;font-weight:750;color:%1;").arg(valueColor));
+            copy->addWidget(status);
+            item->addWidget(icon);
+            item->addLayout(copy);
+            items->addLayout(item,1);
+            if(out) *out=status;
+        };
+        addOverviewItem(":/home/gta-vi-integration.png","VI","GTA VI Integration",text("Not ready"),"#FF6875",&integrationState);
+        addOverviewItem(":/home/telemetry.png","◉","Telemetry","Coming soon 0.6","#8B9AA2");
+        addOverviewItem(":/home/map-services.png","⌖","Map Services","Coming soon","#8B9AA2");
+        addOverviewItem(":/home/updater.png","↻","Updater","Checking…","#8B9AA2",&updaterState);
+        overviewLayout->addLayout(items);
+        root->addWidget(overview);
+        root->addStretch();
         return page;
     }
     QWidget *makePresence() {
@@ -723,6 +868,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.8  ·  Home dashboard and interface foundation","Introduced the redesigned Home dashboard as the foundation for the wider multi-page interface refresh. Added the Leonida sunset hero banner, Game Status, Discord Rich Presence and Monitoring cards, and a System Overview for GTA VI Integration, Telemetry, Map Services and Updater status. Added dedicated artwork for the dashboard cards and overview items, integrated the GTA RichP palm-tree branding into the application sidebar and Windows application icons, and refined card layout, logo sizing and title/status alignment. Improved the banner image presentation when the window is resized. Cleaned up the soft white halo around the Home logos while retaining the original artwork. Monitoring, telemetry and map functionality remain planned work; this release provides their UI foundations only. Launcher and updater improvements remain ongoing and will continue in later updates."},
             {"v0.5.7-hf1  ·  Release workflow branding verification","Fixed a false-positive failure in the Windows release workflow. The generated Visual Studio project contains channel-specific definitions for multiple build configurations, so checking the entire project file incorrectly flagged Stable builds. The workflow now verifies the compiled executable's actual Stable, Beta or Alpha branding. No application behaviour or features have changed."},
             {"v0.5.7  ·  Repository, documentation and packaging cleanup","Focused maintenance release. Reorganised project documentation and release notes, refreshed the README and roadmap links, and cleaned up the Windows portable package to include only the required application files and runtime dependencies. Updated GitHub Actions dependencies to Node.js 24. No new application features; existing Stable functionality is preserved."},
             {translated(language,"v0.5.6 · Updater controls and channel availability"),translated(language,"Moved updater controls into a compact panel at the bottom-left of the sidebar. Added a direct manual update check with confirmation before installation. Beta channel selection is available only when GitHub has a supported published Beta release with a portable ZIP package. Existing Alpha opt-in and channel protections are preserved. No unrelated application features are included.")},
@@ -819,7 +965,7 @@ public:
         auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
         auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
-        auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
+        auto *brand=new QHBoxLayout;auto *mark=new QLabel;mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);mark->setPixmap(QPixmap(":/branding/gta-richp-logo.png").scaled(40,40,Qt::KeepAspectRatio,Qt::SmoothTransformation));
         auto *brandText=new QVBoxLayout;brandText->setSpacing(0);
         brandText->addWidget(label("GTA","font-size:15px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
         brandText->addWidget(label("RichP","font-size:15px;font-weight:800;color:#42E0CE;letter-spacing:1px;"));
@@ -1021,6 +1167,23 @@ public:
             if (pages && pages->currentIndex() == 5) refreshLogs();
         });
         pollTimer.start(1000);
+        auto refreshUpdater = [this] {
+            if (!updaterState) return;
+            const auto update = request("check_update");
+            if (!update.value("ok").toBool()) {
+                updaterState->setText("Unavailable");
+                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#FF6875;");
+            } else if (update.value("data").toObject().value("available").toBool()) {
+                updaterState->setText("Update available");
+                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#F5C76A;");
+            } else {
+                updaterState->setText("Up to date");
+                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#5BE09B;");
+            }
+        };
+        connect(&updaterStatusTimer,&QTimer::timeout,this,refreshUpdater);
+        updaterStatusTimer.start(60000);
+        refreshUpdater();
         applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
