@@ -468,8 +468,7 @@ class Window final : public QMainWindow {
         heroLayout->setContentsMargins(28,14,26,14);
         auto *heroText = new QVBoxLayout;
         heroText->setSpacing(1);
-        auto *callout = label("Leonida is calling.","font-size:38px;font-weight:850;color:#FFFFFF;");
-        callout->setStyleSheet("color:#FFFFFF;background:transparent;");
+        auto *callout = label("Leonida is calling.","font-size:38px;font-weight:850;color:#FFFFFF;background:transparent;");
         heroText->addWidget(callout);
         auto *heroHint = label("Your GTA VI companion is ready when the game is detected.","font-size:12px;color:#F1E8F4;");
         heroHint->setStyleSheet("color:#F1E8F4;background:transparent;");
@@ -514,7 +513,7 @@ class Window final : public QMainWindow {
         auto *statusRow = new QHBoxLayout;
         statusRow->setSpacing(12);
         statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),"Game Status",text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
-        statusRow->addWidget(makeStatusCard(imageMark(":/home/Discord_Logo_sans_texte.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
+        statusRow->addWidget(makeStatusCard(imageMark(":/home/discord-logo.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
         auto *monitorMark = label("∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
         monitorMark->setFixedSize(48,48); monitorMark->setAlignment(Qt::AlignCenter);
         statusRow->addWidget(makeStatusCard(monitorMark,"Monitoring","Coming soon","font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
