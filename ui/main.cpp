@@ -524,8 +524,7 @@ class Window final : public QMainWindow {
         statusRow->setSpacing(12);
         statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),"Game Status",text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
         statusRow->addWidget(makeStatusCard(imageMark(":/home/discord-logo.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
-        auto *monitorMark = label("∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
-        monitorMark->setFixedSize(48,48); monitorMark->setAlignment(Qt::AlignCenter);
+        auto *monitorMark = imageMark(":/home/monitoring.png",48,"∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
         statusRow->addWidget(makeStatusCard(monitorMark,"Monitoring","Coming soon","font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
         root->addLayout(statusRow);
 
@@ -536,15 +535,21 @@ class Window final : public QMainWindow {
         overviewLayout->addWidget(label("System Overview","font-size:16px;font-weight:800;color:#F2F7F8;"));
         auto *items = new QHBoxLayout;
         items->setSpacing(15);
-        auto addOverviewItem = [items](const QString &symbol,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
+        auto addOverviewItem = [items](const QString &resource,const QString &fallback,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
             auto *item = new QHBoxLayout;
             item->setSpacing(10);
-            auto *icon = label(symbol,"font-size:23px;font-weight:750;color:#42D9CB;background:#17343A;border:1px solid #28565B;border-radius:10px;");
+            auto *icon = new QLabel;
             icon->setFixedSize(42,42);
             icon->setAlignment(Qt::AlignCenter);
+            const QPixmap pix(resource);
+            if(!pix.isNull()) icon->setPixmap(pix.scaled(42,42,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            else icon->setText(fallback);
+            icon->setStyleSheet("background:transparent;border:0;");
             auto *copy = new QVBoxLayout;
             copy->setSpacing(3);
-            copy->addWidget(label(name,"font-size:11px;font-weight:700;color:#DCE7EA;"));
+            auto *heading = label(name,"font-size:11px;font-weight:700;color:#DCE7EA;");
+            heading->setWordWrap(false);
+            copy->addWidget(heading);
             auto *status = label(value,QString("font-size:11px;font-weight:750;color:%1;").arg(valueColor));
             copy->addWidget(status);
             item->addWidget(icon);
@@ -552,10 +557,10 @@ class Window final : public QMainWindow {
             items->addLayout(item,1);
             if(out) *out=status;
         };
-        addOverviewItem("VI","GTA VI Integration",text("Not ready"),"#FF6875",&integrationState);
-        addOverviewItem("◉","Telemetry","Coming soon 0.6","#8B9AA2");
-        addOverviewItem("⌖","Map Services","Coming soon","#8B9AA2");
-        addOverviewItem("↻","Updater","Checking…","#8B9AA2",&updaterState);
+        addOverviewItem(":/home/gta-vi-integration.png","VI","GTA VI Integration",text("Not ready"),"#FF6875",&integrationState);
+        addOverviewItem(":/home/telemetry.png","◉","Telemetry","Coming soon 0.6","#8B9AA2");
+        addOverviewItem(":/home/map-services.png","⌖","Map Services","Coming soon","#8B9AA2");
+        addOverviewItem(":/home/updater.png","↻","Updater","Checking…","#8B9AA2",&updaterState);
         overviewLayout->addLayout(items);
         root->addWidget(overview);
         root->addStretch();

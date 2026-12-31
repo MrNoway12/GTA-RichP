@@ -16,7 +16,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network)
 qt_add_executable(GTA-RichP main.cpp)
 qt_add_resources(GTA-RichP "home_assets"
   PREFIX "/home"
-  FILES "neon-palm-city-sunset.png" "images.jpg" "discord-logo.png"
+  FILES "neon-palm-city-sunset.png" "images.jpg" "discord-logo.png" "monitoring.png" "gta-vi-integration.png" "telemetry.png" "map-services.png" "updater.png"
 )
 qt_add_resources(GTA-RichP "brand_assets"
   PREFIX "/branding"
