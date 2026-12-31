@@ -44,6 +44,7 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QPixmap>
+#include <QImage>
 #include <QUrl>
 #include <QRegularExpression>
 
@@ -509,11 +510,31 @@ class Window final : public QMainWindow {
             return panel;
         };
 
-        auto imageMark = [](const QString &resource,int size,const QString &fallback,const QString &style) -> QWidget * {
+        // The supplied logo PNGs contain a soft white outer halo. Reduce low-alpha
+        // pixels while preserving the solid artwork and smooth anti-aliased edges.
+        auto cleanLogo = [](const QPixmap &source) {
+            if(source.isNull()) return source;
+            QImage image = source.toImage().convertToFormat(QImage::Format_ARGB32);
+            for(int y=0;y<image.height();++y) {
+                QRgb *line = reinterpret_cast<QRgb *>(image.scanLine(y));
+                for(int x=0;x<image.width();++x) {
+                    const QRgb pixel = line[x];
+                    const int alpha = qAlpha(pixel);
+                    if(alpha < 145) {
+                        line[x] = qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),0);
+                    } else {
+                        const int cleanedAlpha = qMin(255,(alpha-145)*255/110);
+                        line[x] = qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),cleanedAlpha);
+                    }
+                }
+            }
+            return QPixmap::fromImage(image);
+        };
+        auto imageMark = [cleanLogo](const QString &resource,int size,const QString &fallback,const QString &style) -> QWidget * {
             auto *holder = new QLabel;
             holder->setFixedSize(size,size);
             holder->setAlignment(Qt::AlignCenter);
-            QPixmap pix(resource);
+            QPixmap pix = cleanLogo(QPixmap(resource));
             if(!pix.isNull()) holder->setPixmap(pix.scaled(size,size,Qt::KeepAspectRatio,Qt::SmoothTransformation));
             else { holder->setText(fallback); holder->setStyleSheet(style); }
             holder->setStyleSheet(holder->styleSheet()+"background:transparent;border:0;");
@@ -541,7 +562,7 @@ class Window final : public QMainWindow {
             auto *icon = new QLabel;
             icon->setFixedSize(42,42);
             icon->setAlignment(Qt::AlignCenter);
-            const QPixmap pix(resource);
+            const QPixmap pix = cleanLogo(QPixmap(resource));
             if(!pix.isNull()) icon->setPixmap(pix.scaled(42,42,Qt::KeepAspectRatio,Qt::SmoothTransformation));
             else icon->setText(fallback);
             icon->setStyleSheet("background:transparent;border:0;");
