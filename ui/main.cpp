@@ -31,6 +31,7 @@
 #include <QElapsedTimer>
 #include <QStyle>
 #include <QSettings>
+#include <QStandardItemModel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QFileInfo>
@@ -903,7 +904,7 @@ class Window final : public QMainWindow {
         channelChoice->addItem("Stable","stable");
         channelChoice->addItem("Beta","beta");
         const int betaIndex=channelChoice->findData("beta");
-        channelChoice->setItemEnabled(betaIndex,availability.value("ok").toBool()&&available.value("beta").toBool());
+        if(auto *model=qobject_cast<QStandardItemModel*>(channelChoice->model()))if(auto *item=model->item(betaIndex))item->setEnabled(availability.value("ok").toBool()&&available.value("beta").toBool());
         if(installed=="alpha")channelChoice->addItem("Alpha","alpha");
         channelChoice->setCurrentIndex(qMax(0,channelChoice->findData(state.value("update_channel").toString("stable"))));
         channelRow->addWidget(channelChoice);channelLayout->addLayout(channelRow);
