@@ -487,10 +487,11 @@ class Window final : public QMainWindow {
             if(disabled) panel->setStyleSheet("QFrame#card{background:#151F27;border:1px solid #29343C;border-radius:12px;}");
             auto *layout = new QHBoxLayout(panel);
             layout->setContentsMargins(10,10,10,10);
-            layout->setSpacing(6);
+            layout->setSpacing(9);
             layout->addWidget(mark,0,Qt::AlignVCenter);
             auto *copy = new QVBoxLayout;
-            copy->setSpacing(4);
+            copy->setContentsMargins(0,0,0,0);
+            copy->setSpacing(0);
             copy->addWidget(label(title,"font-size:12px;font-weight:750;color:#F0F5F6;"));
             auto *status = label(initial,statusStyle);
             copy->addWidget(status);
