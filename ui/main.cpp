@@ -269,7 +269,8 @@ QPushButton *action(const QString &text, bool primary = false) {
 class Window final : public QMainWindow {
     QStackedWidget *pages{};
     QList<QPushButton*> nav;
-    QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};\n    QLabel *monitoringState{}, *integrationState{}, *updaterState{};
+    QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};
+    QLabel *monitoringState{}, *integrationState{}, *updaterState{};
     QPushButton *presenceToggle{};
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
