@@ -277,6 +277,7 @@ class Window final : public QMainWindow {
     QPlainTextEdit *logView{};
     QSystemTrayIcon *tray{};
     QTimer pollTimer;
+    QTimer updaterStatusTimer;
     int language = 0;
     bool backendStarted = false;
     bool exiting = false;
@@ -372,19 +373,8 @@ class Window final : public QMainWindow {
             integrationState->setText(running ? "Ready" : "Not ready");
             integrationState->setStyleSheet(running ? "font-size:10px;font-weight:750;color:#5BE09B;" : "font-size:10px;font-weight:750;color:#FF6875;");
         }
-        if (updaterState) {
-            const auto update = request("check_update");
-            if (!update.value("ok").toBool()) {
-                updaterState->setText("Unavailable");
-                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#FF6875;");
-            } else if (update.value("data").toObject().value("available").toBool()) {
-                updaterState->setText("Update available");
-                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#F5C76A;");
-            } else {
-                updaterState->setText("Up to date");
-                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#5BE09B;");
-            }
-        }
+        // Update availability is refreshed on its own slower timer; the
+        // normal one-second game poll must never trigger a network request.
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
         if (presenceToggle) {
             presenceToggle->setText(enabled ? text("Pause presence") : text("PAUSED"));
@@ -1109,6 +1099,23 @@ public:
             if (pages && pages->currentIndex() == 5) refreshLogs();
         });
         pollTimer.start(1000);
+        auto refreshUpdater = [this] {
+            if (!updaterState) return;
+            const auto update = request("check_update");
+            if (!update.value("ok").toBool()) {
+                updaterState->setText("Unavailable");
+                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#FF6875;");
+            } else if (update.value("data").toObject().value("available").toBool()) {
+                updaterState->setText("Update available");
+                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#F5C76A;");
+            } else {
+                updaterState->setText("Up to date");
+                updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#5BE09B;");
+            }
+        };
+        connect(&updaterStatusTimer,&QTimer::timeout,this,refreshUpdater);
+        updaterStatusTimer.start(60000);
+        refreshUpdater();
         applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
