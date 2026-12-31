@@ -491,9 +491,14 @@ class Window final : public QMainWindow {
             layout->addWidget(mark,0,Qt::AlignVCenter);
             auto *copy = new QVBoxLayout;
             copy->setContentsMargins(0,0,0,0);
-            copy->setSpacing(0);
-            copy->addWidget(label(title,"font-size:12px;font-weight:750;color:#F0F5F6;"));
+            copy->setSpacing(1);
+            auto *titleLabel = label(title,"font-size:12px;font-weight:750;color:#F0F5F6;");
+            titleLabel->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+            titleLabel->setFixedHeight(titleLabel->sizeHint().height());
             auto *status = label(initial,statusStyle);
+            status->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+            status->setFixedHeight(status->sizeHint().height());
+            copy->addWidget(titleLabel);
             copy->addWidget(status);
             layout->addLayout(copy,1);
             if(statusOut) *statusOut=status;
