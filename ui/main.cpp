@@ -489,16 +489,22 @@ class Window final : public QMainWindow {
             layout->setContentsMargins(10,10,10,10);
             layout->setSpacing(9);
             layout->addWidget(mark,0,Qt::AlignVCenter);
-            auto *copy = new QVBoxLayout;
-            copy->setContentsMargins(0,0,0,0);
-            copy->setSpacing(3);
+
+            // Keep the title and status as one compact, vertically centred text group.
+            auto *copy = new QWidget(panel);
+            copy->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+            auto *copyLayout = new QVBoxLayout(copy);
+            copyLayout->setContentsMargins(0,0,0,0);
+            copyLayout->setSpacing(3);
             auto *titleLabel = label(title,"font-size:11px;font-weight:700;color:#DCE7EA;");
             titleLabel->setWordWrap(false);
+            titleLabel->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
             auto *status = label(initial,statusStyle);
             status->setWordWrap(false);
-            copy->addWidget(titleLabel);
-            copy->addWidget(status);
-            layout->addLayout(copy,1);
+            status->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);
+            copyLayout->addWidget(titleLabel,0,Qt::AlignLeft);
+            copyLayout->addWidget(status,0,Qt::AlignLeft);
+            layout->addWidget(copy,1,Qt::AlignVCenter);
             if(statusOut) *statusOut=status;
             return panel;
         };
