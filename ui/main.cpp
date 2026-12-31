@@ -30,6 +30,7 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QStyle>
+#include <QSettings>
 #include <QPainter>
 #include <QPainterPath>
 #include <QFileInfo>
@@ -830,30 +831,67 @@ class Window final : public QMainWindow {
         return page;
     }
     QWidget *makeSettings() {
-        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
-        l->addWidget(label(text("SETTINGS  /  APPLICATION"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label(text("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
-        auto *c=card(); auto *cl=new QVBoxLayout(c); cl->setContentsMargins(22,20,22,20); cl->setSpacing(16);
-        auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
-        ll->addWidget(label(text("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
-        ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
-        lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
-        startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
+        auto *page=new QWidget;
+        auto *root=new QVBoxLayout(page); root->setContentsMargins(30,26,30,24); root->setSpacing(14);
+        root->addWidget(label("SETTINGS","color:#7F969F;font-size:10px;font-weight:750;letter-spacing:2px;"));
+        root->addWidget(label("Configure GTA RichP to your preferences.","font-size:12px;color:#91A5AD;"));
+        auto *workspace=new QHBoxLayout; workspace->setSpacing(14);
+        auto *menu=card(); menu->setFixedWidth(190);
+        auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
+        auto *contentStack=new QStackedWidget;
+        const QStringList sections={"General","Appearance","Telemetry","Map","Updater"};
+        QList<QPushButton*> sectionButtons;
+        for(int i=0;i<sections.size();++i){
+            auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setCursor(i==0||i==4?Qt::PointingHandCursor:Qt::ArrowCursor);
+            button->setStyleSheet("QPushButton{text-align:left;background:transparent;color:#A9BBC1;border:0;border-radius:7px;padding:10px 12px;font-size:11px;font-weight:650;} QPushButton:checked{background:#155B58;color:#E9FFFF;} QPushButton:disabled{color:#53666E;background:transparent;}");
+            if(i==1||i==2||i==3){button->setEnabled(false);button->setToolTip("Foundation only — planned for a future release.");}
+            sectionButtons.push_back(button); menuLayout->addWidget(button);
+            if(i==0||i==4) connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{contentStack->setCurrentIndex(i==4?1:0);for(int j=0;j<sectionButtons.size();++j)sectionButtons[j]->setChecked(j==i);});
+        }
+        menuLayout->addStretch();
+        auto *general=new QWidget; auto *generalLayout=new QVBoxLayout(general); generalLayout->setContentsMargins(4,2,4,2); generalLayout->setSpacing(12);
+        generalLayout->addWidget(label("General","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        auto addSetting=[this,generalLayout](const QString &heading,const QString &description,QWidget *control){
+            auto *row=card();auto *layout=new QHBoxLayout(row);layout->setContentsMargins(16,12,16,12);layout->setSpacing(12);
+            auto *copy=new QVBoxLayout;copy->setSpacing(3);copy->addWidget(label(heading,"font-size:12px;font-weight:700;color:#EAF1F3;"));copy->addWidget(label(description,"font-size:10px;color:#8FA4AD;"));
+            layout->addLayout(copy,1);layout->addWidget(control,0,Qt::AlignVCenter);generalLayout->addWidget(row);
+        };
+        auto *languageRow=new QWidget;auto *languageLayout=new QHBoxLayout(languageRow);languageLayout->setContentsMargins(0,0,0,0);
+        languageCombo=new ArrowComboBox;languageCombo->addItems(languages);languageCombo->setFixedWidth(145);languageLayout->addWidget(languageCombo);
+        addSetting("Language","Choose the language used throughout the app.",languageRow);
+        startupCheck=new QCheckBox;startupCheck->setCursor(Qt::PointingHandCursor);startupCheck->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        addSetting("Start with Windows","Launch GTA RichP automatically when Windows starts.",startupCheck);
+        auto *minimiseDummy=new QCheckBox;minimiseDummy->setCursor(Qt::PointingHandCursor);minimiseDummy->setToolTip("Visual preview only. System-tray minimise behaviour is not enabled yet.");
+        minimiseDummy->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        addSetting("Minimise to system tray","Keep the application running in the background.",minimiseDummy);
+        auto *autoUpdates=new QCheckBox;autoUpdates->setCursor(Qt::PointingHandCursor);
+        autoUpdates->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        autoUpdates->setChecked(QSettings().value("updates/automatic_checks",true).toBool());
+        addSetting("Check for updates automatically","Automatically check for updates on startup.",autoUpdates);
+        generalLayout->addStretch();
+        auto *appearance=placeholderSettingsPage("Appearance","Appearance controls will be introduced in a future update.");
+        auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
+        auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
+        auto *updater=placeholderSettingsPage("Updater","Update channels, version selection and downgrade controls will be expanded here as the updater evolves.");
+        contentStack->addWidget(general);contentStack->addWidget(updater);
+        workspace->addWidget(menu);workspace->addWidget(contentStack,1);root->addLayout(workspace,1);
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
-            auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
-            else {language=index; rebuildLanguage();}
+            auto r=request("set_language",index);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());else{language=index;rebuildLanguage();}
         });
         connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){
             auto r=request("set_startup",enabled);
-            if(!r.value("ok").toBool()) {
-                const QString error=r.value("error").toString().isEmpty() ? "Windows could not change the startup setting. No additional error details were returned." : r.value("error").toString();
-                startupCheck->blockSignals(true); startupCheck->setChecked(!enabled); startupCheck->blockSignals(false);
-                QMessageBox::critical(this, text(enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows"), text(error));
-            } else {
-                QMessageBox::information(this,"GTA RichP",text(enabled ? "GTA RichP will start when you sign in to Windows." : "GTA RichP will no longer start automatically with Windows."));
-            }
+            if(!r.value("ok").toBool()){const QString error=r.value("error").toString().isEmpty()?"Windows could not change the startup setting.":r.value("error").toString();startupCheck->blockSignals(true);startupCheck->setChecked(!enabled);startupCheck->blockSignals(false);QMessageBox::critical(this,text("Startup setting"),text(error));}
         });
-        l->addWidget(c); l->addStretch(); return page;
+        connect(autoUpdates,&QCheckBox::toggled,this,[](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);});
+        sectionButtons[0]->setChecked(true);
+        return page;
+    }
+    QWidget *placeholderSettingsPage(const QString &heading,const QString &description) {
+        auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
+        layout->addWidget(label(heading,"font-size:22px;font-weight:750;color:#F2F7F8;"));
+        auto *panel=card();auto *panelLayout=new QVBoxLayout(panel);panelLayout->setContentsMargins(18,16,18,16);
+        panelLayout->addWidget(label(description,"font-size:11px;color:#8FA4AD;"));
+        layout->addWidget(panel);layout->addStretch();return page;
     }
     QWidget *makeNotes() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
@@ -868,6 +906,7 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"v0.5.9  ·  Settings and interface consistency foundation","Introduced a Settings workspace inspired by the v1.0 concept, with a dedicated category sidebar and a General page. Added controls for language, Windows startup and automatic update checks, plus a clearly marked placeholder for the future system-tray minimise behaviour. Appearance, Telemetry and Map are visible as disabled foundations. Added an Updater section as the planned home for release-channel, version-selection and downgrade management; those expanded controls remain ongoing work."},
             {"v0.5.8  ·  Home dashboard and interface foundation","Introduced the redesigned Home dashboard as the foundation for the wider multi-page interface refresh. Added the Leonida sunset hero banner, Game Status, Discord Rich Presence and Monitoring cards, and a System Overview for GTA VI Integration, Telemetry, Map Services and Updater status. Added dedicated artwork for the dashboard cards and overview items, integrated the GTA RichP palm-tree branding into the application sidebar and Windows application icons, and refined card layout, logo sizing and title/status alignment. Improved the banner image presentation when the window is resized. Cleaned up the soft white halo around the Home logos while retaining the original artwork. Monitoring, telemetry and map functionality remain planned work; this release provides their UI foundations only. Launcher and updater improvements remain ongoing and will continue in later updates."},
             {"v0.5.7-hf1  ·  Release workflow branding verification","Fixed a false-positive failure in the Windows release workflow. The generated Visual Studio project contains channel-specific definitions for multiple build configurations, so checking the entire project file incorrectly flagged Stable builds. The workflow now verifies the compiled executable's actual Stable, Beta or Alpha branding. No application behaviour or features have changed."},
             {"v0.5.7  ·  Repository, documentation and packaging cleanup","Focused maintenance release. Reorganised project documentation and release notes, refreshed the README and roadmap links, and cleaned up the Windows portable package to include only the required application files and runtime dependencies. Updated GitHub Actions dependencies to Node.js 24. No new application features; existing Stable functionality is preserved."},

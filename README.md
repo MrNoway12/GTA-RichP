@@ -16,11 +16,11 @@ No Rust, Cargo or Qt installation is required to run a packaged release. Keep th
 
 ## Current Stable release
 
-**v0.5.8 is the current development release.**
+**v0.5.8 is the latest Stable release.**
 
 v0.5.8 introduces the redesigned Home dashboard and the foundation for a broader multi-page interface refresh. It adds the Leonida banner, Game Status, Discord Rich Presence and Monitoring cards, System Overview items for GTA VI Integration, Telemetry, Map Services and Updater status, dedicated dashboard artwork, updated palm-tree branding and refined layout details. Monitoring, telemetry and map functionality are UI foundations for future work, not completed services.
 
-Launcher and updater development remains ongoing. Further improvements to the update experience and release-channel handling will continue in subsequent releases.
+The v0.5.9 development branch is focused on Settings and interface consistency. Its Settings workspace introduces the General page and foundations for Appearance, Telemetry, Map and expanded Updater management. Launcher and updater development remains ongoing.
 
 See the [GitHub Releases](https://github.com/MrNoway12/GTA-RichP/releases) page for downloads and release-specific notes.
 
@@ -58,6 +58,7 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | **v0.5.7** | Repository and project cleanup | Delivered: refreshed README and documentation, reorganised release notes, cleaned up Windows portable packaging and updated GitHub Actions dependencies. |
 | **v0.5.7-hf1** | Release workflow hotfix | Correct the false-positive Windows release branding check while retaining executable-level Stable, Beta and Alpha verification. |
 | **v0.5.8** | Home dashboard and UI foundation | Delivered: redesigned Home dashboard, Leonida banner, live status cards, System Overview, custom artwork, updated application branding and layout refinements. Launcher and updater work remains ongoing. |
+| **v0.5.9** | Settings and UI consistency | In development: Settings workspace inspired by the v1.0 concept, General preferences, and foundations for Appearance, Telemetry, Map and expanded Updater management. |
 | **v0.6.x** | Discord Rich Presence integration | Prepare the next phase of live GTA VI activity detection and Discord Rich Presence integration. The work will enter Beta for implementation testing and validation before Stable release. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
 | **v0.8.x** | Game integration preparation | Prepare broader game integration based on validated and permitted data sources. |
