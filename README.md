@@ -16,11 +16,11 @@ No Rust, Cargo or Qt installation is required to run a packaged release. Keep th
 
 ## Current Stable release
 
-**v0.5.7-hf1 is the prepared Stable hotfix.**
+**v0.5.8 is the current development release.**
 
-This focused hotfix corrects the Windows tagged-release workflow's branding verification. The generated Visual Studio project lists channel-specific compile definitions across multiple configurations, so checking the entire project file produced a false-positive failure for Stable builds. The workflow now verifies the compiled executable's actual channel branding. No application behaviour or features have changed.
+v0.5.8 introduces the redesigned Home dashboard and the foundation for a broader multi-page interface refresh. It adds the Leonida banner, Game Status, Discord Rich Presence and Monitoring cards, System Overview items for GTA VI Integration, Telemetry, Map Services and Updater status, dedicated dashboard artwork, updated palm-tree branding and refined layout details. Monitoring, telemetry and map functionality are UI foundations for future work, not completed services.
 
-The previous v0.5.6 release delivered the updater improvements: the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability.
+Launcher and updater development remains ongoing. Further improvements to the update experience and release-channel handling will continue in subsequent releases.
 
 See the [GitHub Releases](https://github.com/MrNoway12/GTA-RichP/releases) page for downloads and release-specific notes.
 
@@ -57,8 +57,8 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | **v0.5.6** | Updater improvements | Delivered: bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
 | **v0.5.7** | Repository and project cleanup | Delivered: refreshed README and documentation, reorganised release notes, cleaned up Windows portable packaging and updated GitHub Actions dependencies. |
 | **v0.5.7-hf1** | Release workflow hotfix | Correct the false-positive Windows release branding check while retaining executable-level Stable, Beta and Alpha verification. |
-| **v0.5.8** | UI modernisation | Begin the Settings redesign and broader interface modernisation, with usability and functionality validated before Stable promotion. |
-| **v0.6.x** | Telemetry foundation | Develop and validate the telemetry integration foundation. |
+| **v0.5.8** | Home dashboard and UI foundation | Delivered: redesigned Home dashboard, Leonida banner, live status cards, System Overview, custom artwork, updated application branding and layout refinements. Launcher and updater work remains ongoing. |
+| **v0.6.x** | Discord Rich Presence integration | Prepare the next phase of live GTA VI activity detection and Discord Rich Presence integration. The work will enter Beta for implementation testing and validation before Stable release. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
 | **v0.8.x** | Game integration preparation | Prepare broader game integration based on validated and permitted data sources. |
 | **v0.9.x** | Optimisation and architecture | Improve performance, simplify architecture, address remaining edge cases and complete regression testing. |
@@ -125,6 +125,7 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.6 | Added the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
 | v0.5.7 | Reorganised project documentation and release notes, refreshed the README and roadmap, cleaned up Windows portable packaging and updated GitHub Actions dependencies to Node.js 24. |
 | v0.5.7-hf1 | Fixed the Windows tagged-release workflow's false-positive branding check while preserving executable-level channel verification. |
+| v0.5.8 | Introduced the redesigned Home dashboard, Leonida banner, status cards, System Overview, custom artwork, updated palm-tree branding and UI refinements. |
 
 ### Beta and Release Candidate history
 
