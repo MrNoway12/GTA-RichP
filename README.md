@@ -16,13 +16,11 @@ No Rust, Cargo or Qt installation is required to run a packaged release. Keep th
 
 ## Current Stable release
 
-**v0.5.6 is the latest public Stable release.**
+**v0.5.7 is the prepared Stable release.**
 
-The v0.5.6 update focused on the updater experience:
-- Moved updater controls into a compact panel at the bottom-left of the sidebar.
-- Added a manual update check with an install confirmation.
-- Made Beta availability release-aware; the Beta option is disabled when no supported portable Beta release is available.
-- Preserved the existing Settings page and the protections around deliberate Alpha opt-in.
+This maintenance release focuses on repository organisation, documentation and Windows portable packaging. It refreshes the README and roadmap, reorganises historical release notes, removes unnecessary files from the portable package while preserving required runtime dependencies, and updates GitHub Actions dependencies to Node.js 24. Existing application functionality is preserved; no new application features are introduced.
+
+The previous v0.5.6 release delivered the updater improvements: the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability.
 
 See the [GitHub Releases](https://github.com/MrNoway12/GTA-RichP/releases) page for downloads and release-specific notes.
 
@@ -57,7 +55,8 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | Version | Focus | Planned work |
 |---|---|---|
 | **v0.5.6** | Updater improvements | Delivered: bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
-| **v0.5.7** | Repository and project cleanup | Refresh the README and documentation, improve repository organisation, and review release/package organisation. No unrelated feature work. |
+| **v0.5.7** | Repository and project cleanup | Delivered: refreshed README and documentation, reorganised release notes, cleaned up Windows portable packaging and updated GitHub Actions dependencies. |
+| **v0.5.8** | UI modernisation | Begin the Settings redesign and broader interface modernisation, with usability and functionality validated before Stable promotion. |
 | **v0.6.x** | Telemetry foundation | Develop and validate the telemetry integration foundation. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
 | **v0.8.x** | Game integration preparation | Prepare broader game integration based on validated and permitted data sources. |
@@ -123,6 +122,7 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.5 | Improved installed-channel identity, downgrade metadata, rollback protection and regression coverage; documented preliminary telemetry SDK research. |
 | v0.5.5-hf1 | Fixed the Stable-to-Alpha update handoff after explicit Alpha opt-in. |
 | v0.5.6 | Added the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
+| v0.5.7 | Reorganised project documentation and release notes, refreshed the README and roadmap, cleaned up Windows portable packaging and updated GitHub Actions dependencies to Node.js 24. |
 
 ### Beta and Release Candidate history
 
