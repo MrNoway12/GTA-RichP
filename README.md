@@ -16,9 +16,9 @@ No Rust, Cargo or Qt installation is required to run a packaged release. Keep th
 
 ## Current Stable release
 
-**v0.5.7 is the prepared Stable release.**
+**v0.5.7-hf1 is the prepared Stable hotfix.**
 
-This maintenance release focuses on repository organisation, documentation and Windows portable packaging. It refreshes the README and roadmap, reorganises historical release notes, removes unnecessary files from the portable package while preserving required runtime dependencies, and updates GitHub Actions dependencies to Node.js 24. Existing application functionality is preserved; no new application features are introduced.
+This focused hotfix corrects the Windows tagged-release workflow's branding verification. The generated Visual Studio project lists channel-specific compile definitions across multiple configurations, so checking the entire project file produced a false-positive failure for Stable builds. The workflow now verifies the compiled executable's actual channel branding. No application behaviour or features have changed.
 
 The previous v0.5.6 release delivered the updater improvements: the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability.
 
@@ -56,6 +56,7 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 |---|---|---|
 | **v0.5.6** | Updater improvements | Delivered: bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
 | **v0.5.7** | Repository and project cleanup | Delivered: refreshed README and documentation, reorganised release notes, cleaned up Windows portable packaging and updated GitHub Actions dependencies. |
+| **v0.5.7-hf1** | Release workflow hotfix | Correct the false-positive Windows release branding check while retaining executable-level Stable, Beta and Alpha verification. |
 | **v0.5.8** | UI modernisation | Begin the Settings redesign and broader interface modernisation, with usability and functionality validated before Stable promotion. |
 | **v0.6.x** | Telemetry foundation | Develop and validate the telemetry integration foundation. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
@@ -123,6 +124,7 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.5-hf1 | Fixed the Stable-to-Alpha update handoff after explicit Alpha opt-in. |
 | v0.5.6 | Added the bottom-left updater panel, manual update checks, install confirmation and release-aware Beta availability. |
 | v0.5.7 | Reorganised project documentation and release notes, refreshed the README and roadmap, cleaned up Windows portable packaging and updated GitHub Actions dependencies to Node.js 24. |
+| v0.5.7-hf1 | Fixed the Windows tagged-release workflow's false-positive branding check while preserving executable-level channel verification. |
 
 ### Beta and Release Candidate history
 
