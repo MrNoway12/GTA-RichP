@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=icon.ico");
     #[cfg(target_os = "windows")]
     {
         let mut res = winres::WindowsResource::new();

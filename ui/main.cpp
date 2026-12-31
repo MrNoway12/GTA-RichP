@@ -487,7 +487,7 @@ class Window final : public QMainWindow {
             if(disabled) panel->setStyleSheet("QFrame#card{background:#151F27;border:1px solid #29343C;border-radius:12px;}");
             auto *layout = new QHBoxLayout(panel);
             layout->setContentsMargins(10,10,10,10);
-            layout->setSpacing(9);
+            layout->setSpacing(6);
             layout->addWidget(mark,0,Qt::AlignVCenter);
             auto *copy = new QVBoxLayout;
             copy->setSpacing(4);
@@ -504,7 +504,7 @@ class Window final : public QMainWindow {
             holder->setFixedSize(size,size);
             holder->setAlignment(Qt::AlignCenter);
             QPixmap pix(resource);
-            if(!pix.isNull()) holder->setPixmap(pix.scaled(size-4,size-4,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            if(!pix.isNull()) holder->setPixmap(pix.scaled(size,size,Qt::KeepAspectRatio,Qt::SmoothTransformation));
             else { holder->setText(fallback); holder->setStyleSheet(style); }
             holder->setStyleSheet(holder->styleSheet()+"background:transparent;border:0;");
             return holder;
