@@ -840,12 +840,31 @@ class Window final : public QMainWindow {
         auto *menu=card(); menu->setFixedWidth(190);
         auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
         auto *contentStack=new QStackedWidget;
-        const QStringList sections={"General","Appearance","Telemetry","Map","Updater"};
+        const QStringList sections={"General","Appearance (Coming soon)","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
         QList<QPushButton*> sectionButtons;
+        auto cleanSettingsLogo = [](const QString &resource) {
+            QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
+            if(image.isNull()) return QPixmap();
+            for(int y=0;y<image.height();++y){
+                QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                for(int x=0;x<image.width();++x){
+                    const QRgb pixel=line[x]; const int alpha=qAlpha(pixel);
+                    if(alpha<145) line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),0);
+                    else line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),qMin(255,(alpha-145)*255/110));
+                }
+            }
+            return QPixmap::fromImage(image);
+        };
+        const QStringList sectionIcons={"", "", ":/home/telemetry.png", ":/home/map-services.png", ":/home/updater.png"};
         for(int i=0;i<sections.size();++i){
-            auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setCursor(i==0||i==4?Qt::PointingHandCursor:Qt::ArrowCursor);
+            auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setAutoExclusive(false);
+            button->setCursor(i==0||i==4?Qt::PointingHandCursor:Qt::ArrowCursor);
             button->setStyleSheet("QPushButton{text-align:left;background:transparent;color:#A9BBC1;border:0;border-radius:7px;padding:10px 12px;font-size:11px;font-weight:650;} QPushButton:checked{background:#155B58;color:#E9FFFF;} QPushButton:disabled{color:#53666E;background:transparent;}");
-            if(i==1||i==2||i==3){button->setEnabled(false);button->setToolTip("Foundation only — planned for a future release.");}
+            if(i==2||i==3||i==4){
+                const QPixmap icon=cleanSettingsLogo(sectionIcons[i]);
+                if(!icon.isNull()){button->setIcon(QIcon(icon));button->setIconSize(QSize(19,19));}
+            }
+            if(i==1||i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
             sectionButtons.push_back(button); menuLayout->addWidget(button);
             if(i==0||i==4) connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{contentStack->setCurrentIndex(i==4?1:0);for(int j=0;j<sectionButtons.size();++j)sectionButtons[j]->setChecked(j==i);});
         }
