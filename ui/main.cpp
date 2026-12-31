@@ -556,7 +556,7 @@ class Window final : public QMainWindow {
         overviewLayout->addWidget(label("System Overview","font-size:16px;font-weight:800;color:#F2F7F8;"));
         auto *items = new QHBoxLayout;
         items->setSpacing(15);
-        auto addOverviewItem = [items](const QString &resource,const QString &fallback,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
+        auto addOverviewItem = [items,cleanLogo](const QString &resource,const QString &fallback,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
             auto *item = new QHBoxLayout;
             item->setSpacing(10);
             auto *icon = new QLabel;
