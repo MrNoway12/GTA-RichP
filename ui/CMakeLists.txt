@@ -16,7 +16,7 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Network)
 qt_add_executable(GTA-RichP main.cpp)
 qt_add_resources(GTA-RichP "home_assets"
   PREFIX "/home"
-  FILES "neon-palm-city-sunset.png"
+  FILES "neon-palm-city-sunset.png" "images.jpg" "Discord_Logo_sans_texte.png"
 )
 # Embed the application icon in the Qt executable itself. The portable icon.ico
 # is also shipped for the window and system-tray icons at runtime.

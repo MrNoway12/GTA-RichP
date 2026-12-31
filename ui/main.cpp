@@ -47,6 +47,30 @@
 #include <QUrl>
 #include <QRegularExpression>
 
+class HeroBanner : public QFrame {
+public:
+    using QFrame::QFrame;
+protected:
+    void paintEvent(QPaintEvent *event) override {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        QPixmap image(":/home/neon-palm-city-sunset.png");
+        if (!image.isNull()) {
+            const QSize target=size();
+            const QPixmap scaled=image.scaled(target,Qt::KeepAspectRatioByExpanding,Qt::SmoothTransformation);
+            const QRect source((scaled.width()-target.width())/2,(scaled.height()-target.height())/2,target.width(),target.height());
+            QPainterPath clip; clip.addRoundedRect(rect(),13,13); painter.setClipPath(clip);
+            painter.drawPixmap(rect(),scaled,source);
+            painter.fillRect(rect(),QColor(8,10,24,72));
+        } else {
+            painter.fillRect(rect(),QColor("#28213A"));
+        }
+        painter.setPen(QPen(QColor("#51445F"),1));
+        painter.drawRoundedRect(rect().adjusted(0,0,-1,-1),13,13);
+    }
+};
+
 namespace {
 const QString accent = "#35D6C5";
 const QStringList languages = {"English","Français","Español","Deutsch","Русский","中文","日本語"};
@@ -436,45 +460,39 @@ class Window final : public QMainWindow {
         heading->addWidget(label("Monitor GTA VI, manage your presence and access game services.","font-size:12px;color:#91A5AE;"));
         root->addLayout(heading);
 
-        // Hero banner uses the supplied Leonida sunset artwork. Keep the text
-        // and status separate from the image so it remains readable at every size.
-        auto *banner = new QFrame;
+        auto *banner = new HeroBanner;
         banner->setObjectName("homeHero");
         banner->setMinimumHeight(158);
         banner->setMaximumHeight(190);
-        banner->setStyleSheet("QFrame#homeHero{border:1px solid #3B344F;border-radius:13px;border-image:url(:/home/neon-palm-city-sunset.png) 0 0 0 0 stretch stretch;}");
         auto *heroLayout = new QHBoxLayout(banner);
-        heroLayout->setContentsMargins(26,18,24,18);
+        heroLayout->setContentsMargins(28,14,26,14);
         auto *heroText = new QVBoxLayout;
-        heroText->setSpacing(5);
-        auto *callout = label("Leonida is calling.","font-size:29px;font-weight:800;color:#FFFFFF;");
+        heroText->setSpacing(1);
+        auto *callout = label("Leonida is calling.","font-size:38px;font-weight:850;color:#FFFFFF;");
         callout->setStyleSheet("color:#FFFFFF;background:transparent;");
         heroText->addWidget(callout);
         auto *heroHint = label("Your GTA VI companion is ready when the game is detected.","font-size:12px;color:#F1E8F4;");
+        heroHint->setStyleSheet("color:#F1E8F4;background:transparent;");
         heroText->addWidget(heroHint);
         heroText->addStretch();
         heroLayout->addLayout(heroText,1);
-        auto *vi = label("VI","font-size:43px;font-weight:300;color:#FFFFFF;border:2px solid rgba(255,255,255,180);border-radius:8px;padding:2px 12px;");
+        auto *vi = label("VI","font-size:43px;font-weight:300;color:#FFFFFF;border:2px solid rgba(255,255,255,180);border-radius:8px;padding:2px 12px;background:rgba(10,12,25,90);");
         vi->setAlignment(Qt::AlignCenter);
         vi->setMaximumWidth(105);
         heroLayout->addWidget(vi,0,Qt::AlignVCenter);
         root->addWidget(banner);
 
-        auto makeStatusCard = [this](const QString &symbol,const QString &symbolStyle,const QString &title,const QString &initial,const QString &statusStyle,QLabel **statusOut,bool disabled=false) {
+        auto makeStatusCard = [this](QWidget *mark,const QString &title,const QString &initial,const QString &statusStyle,QLabel **statusOut,bool disabled=false) {
             auto *panel = card();
-            panel->setMinimumHeight(92);
+            panel->setMinimumHeight(104);
             if(disabled) panel->setStyleSheet("QFrame#card{background:#151F27;border:1px solid #29343C;border-radius:12px;}");
             auto *layout = new QHBoxLayout(panel);
-            layout->setContentsMargins(15,13,15,13);
-            layout->setSpacing(12);
-            auto *mark = label(symbol,symbolStyle);
-            mark->setAlignment(Qt::AlignCenter);
-            mark->setFixedSize(40,40);
+            layout->setContentsMargins(16,14,16,14);
+            layout->setSpacing(13);
             layout->addWidget(mark,0,Qt::AlignVCenter);
             auto *copy = new QVBoxLayout;
             copy->setSpacing(4);
-            auto *name = label(title,"font-size:12px;font-weight:750;color:#F0F5F6;");
-            copy->addWidget(name);
+            copy->addWidget(label(title,"font-size:12px;font-weight:750;color:#F0F5F6;"));
             auto *status = label(initial,statusStyle);
             copy->addWidget(status);
             layout->addLayout(copy,1);
@@ -482,30 +500,43 @@ class Window final : public QMainWindow {
             return panel;
         };
 
+        auto imageMark = [](const QString &resource,int size,const QString &fallback,const QString &style) -> QWidget * {
+            auto *holder = new QLabel;
+            holder->setFixedSize(size,size);
+            holder->setAlignment(Qt::AlignCenter);
+            QPixmap pix(resource);
+            if(!pix.isNull()) holder->setPixmap(pix.scaled(size-4,size-4,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            else { holder->setText(fallback); holder->setStyleSheet(style); }
+            holder->setStyleSheet(holder->styleSheet()+"background:transparent;border:0;");
+            return holder;
+        };
+
         auto *statusRow = new QHBoxLayout;
         statusRow->setSpacing(12);
-        statusRow->addWidget(makeStatusCard("VI","font-size:17px;font-weight:800;color:#35D6C5;background:#123D3B;border:1px solid #286A64;border-radius:10px;","Game Status",text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
-        statusRow->addWidget(makeStatusCard("D","font-size:22px;font-weight:900;color:#FFFFFF;background:#5865F2;border-radius:11px;","Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
-        statusRow->addWidget(makeStatusCard("∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:10px;","Monitoring","Coming soon","font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
+        statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),"Game Status",text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
+        statusRow->addWidget(makeStatusCard(imageMark(":/home/Discord_Logo_sans_texte.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
+        auto *monitorMark = label("∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
+        monitorMark->setFixedSize(48,48); monitorMark->setAlignment(Qt::AlignCenter);
+        statusRow->addWidget(makeStatusCard(monitorMark,"Monitoring","Coming soon","font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
         root->addLayout(statusRow);
 
         auto *overview = card();
         auto *overviewLayout = new QVBoxLayout(overview);
-        overviewLayout->setContentsMargins(17,12,17,13);
-        overviewLayout->setSpacing(10);
-        overviewLayout->addWidget(label("System Overview","font-size:14px;font-weight:750;color:#F2F7F8;"));
+        overviewLayout->setContentsMargins(19,16,19,17);
+        overviewLayout->setSpacing(13);
+        overviewLayout->addWidget(label("System Overview","font-size:16px;font-weight:800;color:#F2F7F8;"));
         auto *items = new QHBoxLayout;
-        items->setSpacing(10);
+        items->setSpacing(15);
         auto addOverviewItem = [items](const QString &symbol,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
             auto *item = new QHBoxLayout;
-            item->setSpacing(8);
-            auto *icon = label(symbol,"font-size:21px;font-weight:700;color:#E5EEF0;");
-            icon->setFixedWidth(27);
+            item->setSpacing(10);
+            auto *icon = label(symbol,"font-size:23px;font-weight:750;color:#42D9CB;background:#17343A;border:1px solid #28565B;border-radius:10px;");
+            icon->setFixedSize(42,42);
             icon->setAlignment(Qt::AlignCenter);
             auto *copy = new QVBoxLayout;
-            copy->setSpacing(2);
-            copy->addWidget(label(name,"font-size:10px;font-weight:650;color:#DCE7EA;"));
-            auto *status = label(value,QString("font-size:10px;font-weight:750;color:%1;").arg(valueColor));
+            copy->setSpacing(3);
+            copy->addWidget(label(name,"font-size:11px;font-weight:700;color:#DCE7EA;"));
+            auto *status = label(value,QString("font-size:11px;font-weight:750;color:%1;").arg(valueColor));
             copy->addWidget(status);
             item->addWidget(icon);
             item->addLayout(copy);
