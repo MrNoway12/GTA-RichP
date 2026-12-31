@@ -1230,6 +1230,6 @@ public:
 };
 
 int main(int argc,char **argv) {
-    QApplication app(argc,argv);app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
+    QApplication app(argc,argv);app.setOrganizationName("GTA RichP");app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
     Window window;window.show();return app.exec();
 }
