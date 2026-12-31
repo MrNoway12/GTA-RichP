@@ -7,6 +7,7 @@ on:
       - develop
       - 0.5.6
       - 0.5.7
+      - 0.5.8
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause
@@ -77,23 +78,21 @@ jobs:
         run: |
           cmake --build build-ui --config Release
           if ($LASTEXITCODE -ne 0) { throw "Qt application build failed." }
-          $project = Get-Content "build-ui/GTA-RichP.vcxproj" -Raw
-          $hasBetaDefine = $project.Contains("GTA_RP_BETA")
+          # The configure step validates the exact channel options in CMakeCache.
+          # Scanning generated .vcxproj files or raw Qt executable bytes is not
+          # reliable: project files contain multi-configuration definitions and
+          # Qt string literals are not guaranteed to remain plain binary text.
           $isBeta = $env:APP_RELEASE_CHANNEL -eq "beta"
           $isAlpha = $env:APP_RELEASE_CHANNEL -eq "alpha"
-          $hasAlphaDefine = $project.Contains("GTA_RP_ALPHA")
-          if ($hasBetaDefine -ne $isBeta -or $hasAlphaDefine -ne $isAlpha) {
-            throw "Generated Visual Studio project has incorrect Stable/Beta/Alpha compile definitions."
+          $cache = Get-Content "build-ui/CMakeCache.txt" -Raw
+          $betaEntry = [regex]::Match($cache, "(?m)^APP_BETA_BUILD:BOOL=(ON|OFF)\r?$").Groups[1].Value
+          $alphaEntry = [regex]::Match($cache, "(?m)^APP_ALPHA_BUILD:BOOL=(ON|OFF)\r?$").Groups[1].Value
+          $expectedBeta = if ($isBeta) { "ON" } else { "OFF" }
+          $expectedAlpha = if ($isAlpha) { "ON" } else { "OFF" }
+          if ($betaEntry -ne $expectedBeta -or $alphaEntry -ne $expectedAlpha) {
+            throw "Configured application channel does not match $env:APP_RELEASE_CHANNEL."
           }
-          $exe = "build-ui/Release/GTA-RichP.exe"
-          $exeText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($exe))
-          $exeTextUnicode = [System.Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($exe))
-          $hasBetaWindowTitle = $exeText.Contains("GTA RichP [BETA]") -or $exeTextUnicode.Contains("GTA RichP [BETA]")
-          $hasAlphaWindowTitle = $exeText.Contains("GTA RichP [ALPHA]") -or $exeTextUnicode.Contains("GTA RichP [ALPHA]")
-          if ($hasBetaWindowTitle -ne $isBeta -or $hasAlphaWindowTitle -ne $isAlpha) {
-            throw "Executable branding does not match the expected $env:APP_RELEASE_CHANNEL channel."
-          }
-          Write-Host "Executable branding verified: $env:APP_RELEASE_CHANNEL"
+          Write-Host "Application channel configuration verified: $env:APP_RELEASE_CHANNEL"
       - name: Bundle Qt runtime and assemble portable package
         shell: pwsh
         run: |
