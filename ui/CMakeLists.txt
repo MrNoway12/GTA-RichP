@@ -18,6 +18,10 @@ qt_add_resources(GTA-RichP "home_assets"
   PREFIX "/home"
   FILES "neon-palm-city-sunset.png" "images.jpg" "discord-logo.png"
 )
+qt_add_resources(GTA-RichP "brand_assets"
+  PREFIX "/branding"
+  FILES "gta-richp-logo.png"
+)
 # Embed the application icon in the Qt executable itself. The portable icon.ico
 # is also shipped for the window and system-tray icons at runtime.
 if(WIN32)

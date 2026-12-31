@@ -929,7 +929,7 @@ public:
         auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
         auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
-        auto *brand=new QHBoxLayout;auto *mark=new QLabel("S");mark->setObjectName("brandMark");mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);
+        auto *brand=new QHBoxLayout;auto *mark=new QLabel;mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);mark->setPixmap(QPixmap(":/branding/gta-richp-logo.png").scaled(40,40,Qt::KeepAspectRatio,Qt::SmoothTransformation));
         auto *brandText=new QVBoxLayout;brandText->setSpacing(0);
         brandText->addWidget(label("GTA","font-size:15px;font-weight:800;color:#F2F7F8;letter-spacing:1px;"));
         brandText->addWidget(label("RichP","font-size:15px;font-weight:800;color:#42E0CE;letter-spacing:1px;"));
