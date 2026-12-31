@@ -882,7 +882,7 @@ class Window final : public QMainWindow {
             auto r=request("set_startup",enabled);
             if(!r.value("ok").toBool()){const QString error=r.value("error").toString().isEmpty()?"Windows could not change the startup setting.":r.value("error").toString();startupCheck->blockSignals(true);startupCheck->setChecked(!enabled);startupCheck->blockSignals(false);QMessageBox::critical(this,text("Startup setting"),text(error));}
         });
-        connect(autoUpdates,&QCheckBox::toggled,this,[](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);});
+        connect(autoUpdates,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);if(enabled){const auto result=request("check_update");if(updaterState)updaterState->setText(result.value("ok").toBool()?(result.value("data").toObject().value("available").toBool()?"Update available":"Up to date"):"Unavailable");}});
         sectionButtons[0]->setChecked(true);
         return page;
     }
@@ -1220,9 +1220,10 @@ public:
                 updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#5BE09B;");
             }
         };
-        connect(&updaterStatusTimer,&QTimer::timeout,this,refreshUpdater);
+        connect(&updaterStatusTimer,&QTimer::timeout,this,[this,refreshUpdater]{if(QSettings().value("updates/automatic_checks",true).toBool())refreshUpdater();});
         updaterStatusTimer.start(60000);
-        refreshUpdater();
+        if(QSettings().value("updates/automatic_checks",true).toBool())refreshUpdater();
+        else if(updaterState)updaterState->setText("Automatic checks off");
         applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
