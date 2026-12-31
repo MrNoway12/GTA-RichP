@@ -59,12 +59,11 @@ jobs:
       - name: Verify release branding
         shell: pwsh
         run: |
-          $project = Get-Content "build-ui/GTA-RichP.vcxproj" -Raw
+          # Verify the built executable itself. The generated Visual Studio project
+          # lists compile definitions for multiple configurations, so searching the
+          # whole project file produces false positives for Stable builds.
           $isBeta = $env:APP_RELEASE_CHANNEL -eq "beta"
           $isAlpha = $env:APP_RELEASE_CHANNEL -eq "alpha"
-          if ($project.Contains("GTA_RP_BETA") -ne $isBeta -or $project.Contains("GTA_RP_ALPHA") -ne $isAlpha) {
-            throw "Generated Visual Studio project has incorrect release-channel compile definitions."
-          }
           $exe = "build-ui/Release/GTA-RichP.exe"
           $bytes = [System.IO.File]::ReadAllBytes($exe)
           $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)

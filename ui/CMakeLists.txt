@@ -2,7 +2,11 @@ cmake_minimum_required(VERSION 3.21)
 # Cargo.toml is the single source of truth for the application version.
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../Cargo.toml" CARGO_VERSION_LINE REGEX "^version = ")
 string(REGEX REPLACE "^version = \"([^\"]+)\"$" "\\1" APP_VERSION_STRING "${CARGO_VERSION_LINE}")
-project(GtaRichP VERSION "${APP_VERSION_STRING}" LANGUAGES CXX)
+# CMake project VERSION accepts only numeric components. Keep the complete
+# Cargo version (including hotfix/prerelease suffixes) for the application,
+# and use its numeric prefix for CMake project metadata.
+string(REGEX REPLACE "-.*$" "" APP_CMAKE_VERSION "${APP_VERSION_STRING}")
+project(GtaRichP VERSION "${APP_CMAKE_VERSION}" LANGUAGES CXX)
 option(APP_BETA_BUILD "Build with beta branding" OFF)
 option(APP_ALPHA_BUILD "Build with Alpha branding" OFF)
 set(CMAKE_CXX_STANDARD 17)

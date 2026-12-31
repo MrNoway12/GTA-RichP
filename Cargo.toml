@@ -1,6 +1,6 @@
 [package]
 name = "gta-richp"
-version = "0.5.7"
+version = "0.5.7-hf1"
 edition = "2021"
 
 [[bin]]
