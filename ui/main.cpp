@@ -442,7 +442,7 @@ class Window final : public QMainWindow {
         banner->setObjectName("homeHero");
         banner->setMinimumHeight(158);
         banner->setMaximumHeight(190);
-        banner->setStyleSheet("QFrame#homeHero{border:1px solid #3B344F;border-radius:13px;background:#28213A;}");
+        banner->setStyleSheet("QFrame#homeHero{border:1px solid #3B344F;border-radius:13px;border-image:url(:/home/neon-palm-city-sunset.png) 0 0 0 0 stretch stretch;}");
         auto *heroLayout = new QHBoxLayout(banner);
         heroLayout->setContentsMargins(26,18,24,18);
         auto *heroText = new QVBoxLayout;
