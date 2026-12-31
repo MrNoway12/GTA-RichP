@@ -21,7 +21,3 @@
 - Kept user settings outside the package replacement process.
 - Retained SHA-256 verification, staged installation, backup and rollback behaviour.
 - This release adds updater groundwork only. It does not include GTA VI telemetry or live game integration.
-
-## Versioning
-
-The user-facing Alpha sequence remains `Alpha.1`, `Alpha.2`, and so on. Cargo and GitHub tags use semantic versions such as `0.5.5-alpha.1` and `v0.5.5-alpha.1`; Alpha hotfixes use suffixes such as `Alpha.1hf1`.
