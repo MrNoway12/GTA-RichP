@@ -8,7 +8,6 @@ on:
       - 0.5.6
       - 0.5.7
       - 0.5.8
-      - 0.5.9
       - release/**
       - feature/beta-6-custom-images
       - feature/beta-7-reset-validation-pause

@@ -872,7 +872,7 @@ class Window final : public QMainWindow {
         auto *appearance=placeholderSettingsPage("Appearance","Appearance controls will be introduced in a future update.");
         auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
         auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
-        auto *updater=placeholderSettingsPage("Updater","Update channels, version selection and downgrade controls will be expanded here as the updater evolves.");
+        auto *updater=makeUpdaterSettingsPage();
         contentStack->addWidget(general);contentStack->addWidget(updater);
         workspace->addWidget(menu);workspace->addWidget(contentStack,1);root->addLayout(workspace,1);
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
@@ -885,6 +885,54 @@ class Window final : public QMainWindow {
         connect(autoUpdates,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);if(enabled){const auto result=request("check_update");if(updaterState)updaterState->setText(result.value("ok").toBool()?(result.value("data").toObject().value("available").toBool()?"Update available":"Up to date"):"Unavailable");}});
         sectionButtons[0]->setChecked(true);
         return page;
+    }
+    QWidget *makeUpdaterSettingsPage() {
+        auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
+        layout->addWidget(label("Updater","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        layout->addWidget(label("Manage update checks and choose the release channel for this installation.","font-size:11px;color:#8FA4AD;"));
+        auto *channelCard=card();auto *channelLayout=new QVBoxLayout(channelCard);channelLayout->setContentsMargins(16,14,16,14);channelLayout->setSpacing(9);
+        channelLayout->addWidget(label("Update channel","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        auto *channelRow=new QHBoxLayout;auto *channelInfo=new QVBoxLayout;channelInfo->setSpacing(3);
+        channelInfo->addWidget(label("Stable and Beta releases","font-size:11px;font-weight:650;color:#DCE8EB;"));
+        channelInfo->addWidget(label("Beta is available only when a supported published build exists.","font-size:10px;color:#8FA4AD;"));
+        channelRow->addLayout(channelInfo,1);
+        auto *channelChoice=new ArrowComboBox;channelChoice->setFixedWidth(130);
+        const auto availability=request("list_available_channels");const auto available=availability.value("data").toObject();
+        const auto state=request("get_state").value("data").toObject();
+        const QString installed=state.value("installed_channel").toString("stable");
+        channelChoice->addItem("Stable","stable");
+        channelChoice->addItem("Beta","beta");
+        const int betaIndex=channelChoice->findData("beta");
+        channelChoice->setItemEnabled(betaIndex,availability.value("ok").toBool()&&available.value("beta").toBool());
+        if(installed=="alpha")channelChoice->addItem("Alpha","alpha");
+        channelChoice->setCurrentIndex(qMax(0,channelChoice->findData(state.value("update_channel").toString("stable"))));
+        channelRow->addWidget(channelChoice);channelLayout->addLayout(channelRow);
+        auto *applyChannel=action("Apply channel",true);applyChannel->setFixedWidth(120);
+        connect(applyChannel,&QPushButton::clicked,this,[this,channelChoice]{
+            const QString value=channelChoice->currentData().toString();
+            const auto response=request("set_channel",value);
+            if(!response.value("ok").toBool())QMessageBox::warning(this,"Update channel",response.value("error").toString());
+            else QMessageBox::information(this,"Update channel",value=="stable"?"Stable selected.":value=="beta"?"Beta selected.":"Alpha selected.");
+        });
+        channelLayout->addWidget(applyChannel,0,Qt::AlignRight);layout->addWidget(channelCard);
+        auto *checkCard=card();auto *checkLayout=new QVBoxLayout(checkCard);checkLayout->setContentsMargins(16,14,16,14);checkLayout->setSpacing(8);
+        checkLayout->addWidget(label("Update availability","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        checkLayout->addWidget(label("Check the selected channel for a newer supported release.","font-size:10px;color:#8FA4AD;"));
+        auto *checkButton=action("Check for updates",true);checkButton->setFixedWidth(150);
+        connect(checkButton,&QPushButton::clicked,this,[this]{
+            const auto checked=request("check_update");
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            const auto data=checked.value("data").toObject();
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
+                const auto installed=request("install_update",QCoreApplication::applicationPid());
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
+            }
+        });
+        checkLayout->addWidget(checkButton,0,Qt::AlignLeft);layout->addWidget(checkCard);
+        layout->addWidget(label("Version selection and downgrade controls will be introduced as the updater evolves.","font-size:10px;color:#718891;"));
+        layout->addStretch();return page;
     }
     QWidget *placeholderSettingsPage(const QString &heading,const QString &description) {
         auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
