@@ -85,7 +85,7 @@ QString translated(int language, const QString &source) {
         {"Your GTA VI companion is ready when the game is detected.",["Your GTA VI companion is ready when the game is detected.","Votre compagnon GTA VI est prêt dès que le jeu est détecté.","Tu compañero de GTA VI estará listo cuando se detecte el juego.","Dein GTA-VI-Begleiter ist bereit, sobald das Spiel erkannt wird.","Ваш помощник GTA VI готов, когда игра обнаружена.","检测到游戏后，您的 GTA VI 助手即可使用。","ゲームが検出されるとGTA VIコンパニオンを利用できます。"]},
         {text("Game Status"),[text("Game Status"),"État du jeu","Estado del juego","Spielstatus","Состояние игры","游戏状态","ゲーム状態"]},
         {text("Monitoring"),[text("Monitoring"),"Surveillance","Supervisión","Überwachung","Мониторинг","监控","モニタリング"]},
-        {text(text("Coming soon")),[text(text("Coming soon")),"Bientôt disponible","Próximamente","Demnächst verfügbar","Скоро","即将推出","近日公開"]},
+        {"Coming soon",{"Coming soon","Bientôt disponible","Próximamente","Demnächst verfügbar","Скоро","即将推出","近日公開"}},
         {"System Overview",["System Overview","Vue d’ensemble du système","Resumen del sistema","Systemübersicht","Обзор системы","系统概览","システム概要"]},
         {text("GTA VI Integration"),[text("GTA VI Integration"),"Intégration GTA VI","Integración de GTA VI","GTA-VI-Integration","Интеграция GTA VI","GTA VI 集成","GTA VI連携"]},
         {text("Telemetry"),[text("Telemetry"),"Télémétrie","Telemetría","Telemetrie","Телеметрия","遥测","テレメトリー"]},
@@ -612,7 +612,7 @@ class Window final : public QMainWindow {
             discordState->setText(connected ? text("Connected") : text("Not connected"));
             discordState->setStyleSheet(connected ? "font-size:11px;font-weight:700;color:#5BE09B;" : "font-size:11px;font-weight:700;color:#FF6B78;");
         }
-        if (monitoringState) monitoringState->setText(text(text("Coming soon")));
+        if (monitoringState) monitoringState->setText(text("Coming soon"));
         if (integrationState) {
             integrationState->setText(running ? text("Ready") : text("Not ready"));
             integrationState->setStyleSheet(running ? "font-size:10px;font-weight:750;color:#5BE09B;" : "font-size:10px;font-weight:750;color:#FF6875;");
@@ -761,7 +761,7 @@ class Window final : public QMainWindow {
         statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),text("Game Status"),text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
         statusRow->addWidget(makeStatusCard(imageMark(":/home/discord-logo.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
         auto *monitorMark = imageMark(":/home/monitoring.png",48,"∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
-        statusRow->addWidget(makeStatusCard(monitorMark,text("Monitoring"),text(text("Coming soon")),"font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
+        statusRow->addWidget(makeStatusCard(monitorMark,text("Monitoring"),text("Coming soon"),"font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
         root->addLayout(statusRow);
 
         auto *overview = card();
@@ -796,14 +796,14 @@ class Window final : public QMainWindow {
         };
         addOverviewItem(":/home/gta-vi-integration.png","VI",text("GTA VI Integration"),text("Not ready"),"#FF6875",&integrationState);
         addOverviewItem(":/home/telemetry.png","◉",text("Telemetry"),"Coming soon 0.6","#8B9AA2");
-        addOverviewItem(":/home/map-services.png","⌖",text("Map Services"),text(text("Coming soon")),"#8B9AA2");
+        addOverviewItem(":/home/map-services.png","⌖",text("Map Services"),text("Coming soon"),"#8B9AA2");
         addOverviewItem(":/home/updater.png","↻",text("Updater"),"Checking…","#8B9AA2",&updaterState);
         overviewLayout->addLayout(items);
         root->addWidget(overview);
         auto *presencePanel=card();
         auto *presenceRow=new QHBoxLayout(presencePanel); presenceRow->setContentsMargins(19,12,19,12); presenceRow->setSpacing(10);
         auto *presenceCopy=new QVBoxLayout; presenceCopy->setSpacing(3);
-        presenceCopy->addWidget(label(text(text("Discord Presence")),"font-size:11px;font-weight:700;color:#DCE7EA;"));
+        presenceCopy->addWidget(label(text("Discord Presence"),"font-size:11px;font-weight:700;color:#DCE7EA;"));
         presenceBadge=label(text("Presence enabled"),"font-size:10px;font-weight:700;color:#5BE09B;"); presenceCopy->addWidget(presenceBadge);
         presenceRow->addLayout(presenceCopy); presenceRow->addStretch();
         presenceToggle=action(text("Pause presence"),true);
@@ -1175,7 +1175,7 @@ class Window final : public QMainWindow {
     }
     QWidget *makeUpdaterSettingsPage() {
         auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
-        layout->addWidget(label(text(text("Updater")),"font-size:22px;font-weight:750;color:#F2F7F8;"));
+        layout->addWidget(label(text("Updater"),"font-size:22px;font-weight:750;color:#F2F7F8;"));
         layout->addWidget(label(text("Manage update checks and choose the release channel for this installation."),"font-size:11px;color:#8FA4AD;"));
         auto *channelCard=card();auto *channelLayout=new QVBoxLayout(channelCard);channelLayout->setContentsMargins(16,14,16,14);channelLayout->setSpacing(9);
         channelLayout->addWidget(label(text("Update channel"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
