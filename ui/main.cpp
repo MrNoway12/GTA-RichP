@@ -301,9 +301,10 @@ QPushButton *action(const QString &text, bool primary = false) {
 class Window final : public QMainWindow {
     QStackedWidget *pages{};
     QList<QPushButton*> nav;
-    QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{}, *elapsed{};
+    QLabel *gameState{}, *discordState{}, *presenceBadge{}, *heroState{};
     QLabel *monitoringState{}, *integrationState{}, *updaterState{};
     QPushButton *presenceToggle{};
+    QFrame *sidebar{};
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
@@ -426,8 +427,8 @@ class Window final : public QMainWindow {
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
-        pages->addWidget(makeHome()); pages->addWidget(makePresence()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes()); pages->addWidget(makeLogs());
-        const QStringList names={text("Home"),text("Presence"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
+        pages->addWidget(makeHome()); pages->addWidget(makeLiveActivity()); pages->addWidget(makeCustomPresence()); pages->addWidget(makeSettings()); pages->addWidget(makeNotes()); pages->addWidget(makeLogs());
+        const QStringList names={text("Home"),text("Live Activity"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<nav.size();++i) nav[i]->setText(names.value(i));
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
@@ -1221,7 +1222,8 @@ public:
         const auto initialState=request("get_state");
         if(initialState.value("ok").toBool()) language=initialState.value("data").toObject().value("language").toInt();
         auto *central=new QWidget;auto *outer=new QHBoxLayout(central);outer->setContentsMargins(0,0,0,0);outer->setSpacing(0);
-        auto *side=new QFrame;side->setObjectName("sidebar");side->setFixedWidth(226);
+        sidebar=new QFrame;sidebar->setObjectName("sidebar");sidebar->setFixedWidth(226);
+        auto *side=sidebar;
         auto *sl=new QVBoxLayout(side);sl->setContentsMargins(18,24,18,18);sl->setSpacing(8);
         auto *brand=new QHBoxLayout;auto *mark=new QLabel;mark->setFixedSize(40,40);mark->setAlignment(Qt::AlignCenter);mark->setPixmap(QPixmap(":/branding/gta-richp-logo.png").scaled(40,40,Qt::KeepAspectRatio,Qt::SmoothTransformation));
         auto *brandText=new QVBoxLayout;brandText->setSpacing(0);
@@ -1309,7 +1311,7 @@ public:
         manageButton->setMenu(manageMenu); updateRow->addWidget(manageButton); updateLayout->addLayout(updateRow);
         sl->addStretch(); sl->addWidget(updatePanel);
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
-        pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
+        pages->addWidget(makeHome());pages->addWidget(makeLiveActivity());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
