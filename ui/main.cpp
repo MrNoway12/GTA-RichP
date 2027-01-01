@@ -79,6 +79,31 @@ const QString accent = "#35D6C5";
 const QStringList languages = {"English","Français","Español","Deutsch","Русский","中文","日本語"};
 QString translated(int language, const QString &source) {
     static const QHash<QString, QStringList> words = {
+        {"Live Activity",{"Live Activity","Activité en direct","Actividad en directo","Live-Aktivität","Активность в реальном времени","实时活动","ライブアクティビティ"}},
+        {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
+        {"Logs",{"Logs","Journaux","Registros","Protokolle","Журналы","日志","ログ"}},
+        {"Not connected",{"Not connected","Non connecté","No conectado","Nicht verbunden","Не подключено","未连接","未接続"}},
+        {"Not ready",{"Not ready","Pas prêt","No está listo","Nicht bereit","Не готово","未就绪","準備未完了"}},
+        {"Enable Live Activity",{"Enable Live Activity","Activer l’activité en direct","Activar actividad en directo","Live-Aktivität aktivieren","Включить активность в реальном времени","启用实时活动","ライブアクティビティを有効化"}},
+        {"Show Map Area",{"Show Map Area","Afficher la zone de la carte","Mostrar zona del mapa","Kartenbereich anzeigen","Показывать область карты","显示地图区域","マップエリアを表示"}},
+        {"Show Vehicle Activity",{"Show Vehicle Activity","Show vehicle activity","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать активность транспорта","显示载具活动","車両アクティビティを表示"}},
+        {"Show Mission Status",{"Show Mission Status","Afficher l’état de mission","Mostrar estado de misión","Missionsstatus anzeigen","Показывать статус задания","显示任务状态","ミッション状態を表示"}},
+        {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
+        {"Customise the Details and State shown in your Discord Rich Presence.",{"Customise the Details and State shown in your Discord Rich Presence.","Personnalisez les détails et l’état affichés dans votre présence Discord.","Personaliza los detalles y el estado de tu presencia de Discord.","Passe Details und Status deiner Discord-Präsenz an.","Настройте подробности и статус, отображаемые в Discord.","自定义 Discord 状态中显示的详细信息和状态。","Discordプレゼンスに表示する詳細とステータスをカスタマイズします。"}},
+        {"Enable Custom Presence customisation",{"Enable Custom Presence customisation","Activer la personnalisation de la présence","Activar la personalización de presencia","Anpassung der Präsenz aktivieren","Включить настройку статуса","启用自定义状态","カスタムプレゼンスのカスタマイズを有効化"}},
+        {"Details",{"Details","Détails","Detalles","Details","Подробности","详情","詳細"}},
+        {"State",{"State","État","Estado","Status","Состояние","状态","ステータス"}},
+        {"IMAGE CUSTOMISATION",{"IMAGE CUSTOMISATION","PERSONNALISATION DES IMAGES","PERSONALIZACIÓN DE IMÁGENES","BILDER ANPASSEN","НАСТРОЙКА ИЗОБРАЖЕНИЙ","图像自定义","画像のカスタマイズ"}},
+        {"Main Discord image asset",{"Main Discord image asset","Image principale Discord","Imagen principal de Discord","Discord-Hauptbild","Основное изображение Discord","Discord 主图资源","Discordメイン画像アセット"}},
+        {"Small Discord image asset (optional)",{"Small Discord image asset (optional)","Petite image Discord (facultatif)","Imagen pequeña de Discord (opcional)","Kleines Discord-Bild (optional)","Маленькое изображение Discord (необязательно)","Discord 小图资源（可选）","Discordサブ画像（任意）"}},
+        {"Refresh Discord assets",{"Refresh Discord assets","Actualiser les ressources Discord","Actualizar recursos de Discord","Discord-Assets aktualisieren","Обновить ресурсы Discord","刷新 Discord 资源","Discordアセットを更新"}},
+        {"Apply to Discord",{"Apply to Discord","Appliquer à Discord","Aplicar a Discord","Auf Discord anwenden","Применить в Discord","应用到 Discord","Discordに適用"}},
+        {"Reset to defaults",{"Reset to defaults","Réinitialiser par défaut","Restablecer valores","Auf Standard zurücksetzen","Сбросить настройки","恢复默认设置","既定値に戻す"}},
+        {"Load profile",{"Load profile","Charger un profil","Cargar perfil","Profil laden","Загрузить профиль","加载配置","プロファイルを読み込む"}},
+        {"Save profile",{"Save profile","Enregistrer le profil","Guardar perfil","Profil speichern","Сохранить профиль","保存配置","プロファイルを保存"}},
+        {"Delete profile",{"Delete profile","Supprimer le profil","Eliminar perfil","Profil löschen","Удалить профиль","删除配置","プロファイルを削除"}},
+        {"What's new",{"What's new","Nouveautés","Novedades","Neuigkeiten","Что нового","更新内容","新着情報"}},
+        {"Recent background-service events and diagnostics.",{"Recent background-service events and diagnostics.","Événements récents et diagnostics du service en arrière-plan.","Eventos recientes y diagnósticos del servicio en segundo plano.","Letzte Ereignisse und Diagnosen des Hintergrunddienstes.","Последние события и диагностика фоновой службы.","后台服务的近期事件和诊断信息。","バックグラウンドサービスの最近のイベントと診断情報。"}},
         {"Home",{"Home","Accueil","Inicio","Startseite","Главная","主页","ホーム"}},
         {"Presence",{"Presence","Présence","Presencia","Präsenz","Присутствие","状态","プレゼンス"}},
         {"Settings",{"Settings","Paramètres","Ajustes","Einstellungen","Настройки","设置","設定"}},
@@ -602,8 +627,8 @@ class Window final : public QMainWindow {
 
         auto *heading = new QVBoxLayout;
         heading->setSpacing(2);
-        heading->addWidget(label("Game Session","font-size:25px;font-weight:750;color:#F2F7F8;"));
-        heading->addWidget(label("Monitor GTA VI, manage your presence and access game services.","font-size:12px;color:#91A5AE;"));
+        heading->addWidget(label(text("Game Session"),"font-size:25px;font-weight:750;color:#F2F7F8;"));
+        heading->addWidget(label(text("Monitor GTA VI, manage your presence and access game services."),"font-size:12px;color:#91A5AE;"));
         root->addLayout(heading);
 
         auto *banner = new HeroBanner;
@@ -616,7 +641,7 @@ class Window final : public QMainWindow {
         heroText->setSpacing(1);
         auto *callout = label("Leonida is calling.","font-size:38px;font-weight:850;color:#FFFFFF;background:transparent;");
         heroText->addWidget(callout);
-        auto *heroHint = label("Your GTA VI companion is ready when the game is detected.","font-size:12px;color:#F1E8F4;");
+        auto *heroHint = label(text("Your GTA VI companion is ready when the game is detected."),"font-size:12px;color:#F1E8F4;");
         heroHint->setStyleSheet("color:#F1E8F4;background:transparent;");
         heroText->addWidget(heroHint);
         heroText->addStretch();
@@ -698,7 +723,7 @@ class Window final : public QMainWindow {
         auto *overviewLayout = new QVBoxLayout(overview);
         overviewLayout->setContentsMargins(19,16,19,17);
         overviewLayout->setSpacing(13);
-        overviewLayout->addWidget(label("System Overview","font-size:16px;font-weight:800;color:#F2F7F8;"));
+        overviewLayout->addWidget(label(text("System Overview"),"font-size:16px;font-weight:800;color:#F2F7F8;"));
         auto *items = new QHBoxLayout;
         items->setSpacing(15);
         auto addOverviewItem = [items,cleanLogo](const QString &resource,const QString &fallback,const QString &name,const QString &value,const QString &valueColor,QLabel **out=nullptr) {
@@ -733,7 +758,7 @@ class Window final : public QMainWindow {
         auto *presencePanel=card();
         auto *presenceRow=new QHBoxLayout(presencePanel); presenceRow->setContentsMargins(19,12,19,12); presenceRow->setSpacing(10);
         auto *presenceCopy=new QVBoxLayout; presenceCopy->setSpacing(3);
-        presenceCopy->addWidget(label("Discord Presence","font-size:11px;font-weight:700;color:#DCE7EA;"));
+        presenceCopy->addWidget(label(text("Discord Presence"),"font-size:11px;font-weight:700;color:#DCE7EA;"));
         presenceBadge=label("Presence enabled","font-size:10px;font-weight:700;color:#5BE09B;"); presenceCopy->addWidget(presenceBadge);
         presenceRow->addLayout(presenceCopy); presenceRow->addStretch();
         presenceToggle=action(text("Pause presence"),true);
@@ -746,21 +771,21 @@ class Window final : public QMainWindow {
     QWidget *makeLiveActivity() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28); root->setSpacing(14);
-        root->addWidget(label("LIVE ACTIVITY  /  BETA","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        root->addWidget(label("Live Activity","font-size:29px;font-weight:700;color:#F2F7F8;"));
-        root->addWidget(label("Automatic game activity uses supported telemetry when available. Custom Presence takes priority while enabled.","font-size:13px;color:#8FA4AD;"));
+        root->addWidget(label(text("LIVE ACTIVITY  /  BETA"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("Live Activity"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label(text("Automatic game activity uses supported telemetry when available. Custom Presence takes priority while enabled."),"font-size:13px;color:#8FA4AD;"));
         const auto initial=request("get_state").value("data").toObject();
         auto *controls=card(); auto *cl=new QVBoxLayout(controls); cl->setContentsMargins(20,18,20,18); cl->setSpacing(12);
         auto *enabled=new QCheckBox(text("Enable Live Activity")); enabled->setChecked(initial.value("automatic_activity_enabled").toBool(false));
         enabled->setStyleSheet("color:#F2F7F8;font-size:13px;font-weight:700;"); cl->addWidget(enabled);
-        cl->addWidget(label("Custom Presence overrides Live Activity whenever Custom Presence is enabled.","font-size:11px;color:#8298A1;"));
+        cl->addWidget(label(text("Custom Presence overrides Live Activity whenever Custom Presence is enabled."),"font-size:11px;color:#8298A1;"));
         auto *mapArea=new QCheckBox(text("Show Map Area")); auto *vehicle=new QCheckBox(text("Show Vehicle Activity")); auto *mission=new QCheckBox(text("Show Mission Status"));
         for(auto *item:{mapArea,vehicle,mission}) { item->setStyleSheet("color:#D8E3E6;font-size:12px;"); cl->addWidget(item); }
         mapArea->setChecked(initial.value("show_map_area").toBool(true)); vehicle->setChecked(initial.value("show_vehicle_activity").toBool(true)); mission->setChecked(initial.value("show_mission_status").toBool(true));
         auto *statusCard=card(); auto *sl=new QVBoxLayout(statusCard); sl->setContentsMargins(20,18,20,18); sl->setSpacing(8);
-        sl->addWidget(label("TELEMETRY CONNECTION","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        sl->addWidget(label(text("TELEMETRY CONNECTION"),"font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         auto *status=label(initial.value("telemetry_status").toString("Waiting for compatible game telemetry"),"font-size:13px;font-weight:650;color:#DCE7EA;"); sl->addWidget(status);
-        sl->addWidget(label("The current integration reports player availability and on-foot or in-vehicle state. Map area and mission details are not yet available.","font-size:11px;color:#8298A1;"));
+        sl->addWidget(label(text("The current integration reports player availability and on-foot or in-vehicle state. Map area and mission details are not yet available."),"font-size:11px;color:#8298A1;"));
         auto updateEnabled=[enabled,mapArea,vehicle,mission](bool active){mapArea->setEnabled(active);vehicle->setEnabled(active);mission->setEnabled(active);}; updateEnabled(enabled->isChecked());
         auto save=[this,enabled,mapArea,vehicle,mission,status]{const auto r=request("set_automatic_activity",QJsonObject{{"enabled",enabled->isChecked()},{"show_map_area",mapArea->isChecked()},{"show_vehicle_activity",vehicle->isChecked()},{"show_mission_status",mission->isChecked()}}); if(!r.value("ok").toBool()){status->setText(r.value("error").toString());status->setStyleSheet("font-size:11px;color:#FF8795;");}};
         connect(enabled,&QCheckBox::toggled,this,[updateEnabled,save](bool active){updateEnabled(active);save();});
@@ -988,8 +1013,8 @@ class Window final : public QMainWindow {
     QWidget *makeSettings() {
         auto *page=new QWidget;
         auto *root=new QVBoxLayout(page); root->setContentsMargins(30,26,30,24); root->setSpacing(14);
-        root->addWidget(label("SETTINGS","color:#7F969F;font-size:10px;font-weight:750;letter-spacing:2px;"));
-        root->addWidget(label("Configure GTA RichP to your preferences.","font-size:12px;color:#91A5AD;"));
+        root->addWidget(label(text("SETTINGS"),"color:#7F969F;font-size:10px;font-weight:750;letter-spacing:2px;"));
+        root->addWidget(label(text("Configure GTA RichP to your preferences."),"font-size:12px;color:#91A5AD;"));
         auto *workspace=new QHBoxLayout; workspace->setSpacing(14);
         auto *menu=card(); menu->setFixedWidth(190);
         auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
@@ -1043,7 +1068,7 @@ class Window final : public QMainWindow {
         menu->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Minimum);
         menu->setMaximumHeight(menuLayout->sizeHint().height()+20);
         auto *general=new QWidget; auto *generalLayout=new QVBoxLayout(general); generalLayout->setContentsMargins(4,2,4,2); generalLayout->setSpacing(12);
-        generalLayout->addWidget(label("General","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        generalLayout->addWidget(label(text("General"),"font-size:22px;font-weight:750;color:#F2F7F8;"));
         auto addSetting=[this,generalLayout](const QString &heading,const QString &description,QWidget *control){
             auto *row=card();auto *layout=new QHBoxLayout(row);layout->setContentsMargins(16,12,16,12);layout->setSpacing(12);
             auto *copy=new QVBoxLayout;copy->setSpacing(3);copy->addWidget(label(heading,"font-size:12px;font-weight:700;color:#EAF1F3;"));copy->addWidget(label(description,"font-size:10px;color:#8FA4AD;"));
@@ -1064,14 +1089,14 @@ class Window final : public QMainWindow {
         generalLayout->addStretch();
         auto *appearance=new QWidget;auto *appearanceLayout=new QVBoxLayout(appearance);
         appearanceLayout->setContentsMargins(4,2,4,2);appearanceLayout->setSpacing(12);
-        appearanceLayout->addWidget(label("Appearance (BETA)","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        appearanceLayout->addWidget(label(text("Appearance (BETA)"),"font-size:22px;font-weight:750;color:#F2F7F8;"));
         auto *lightMode=new QCheckBox;lightMode->setCursor(Qt::PointingHandCursor);
         lightMode->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
         lightMode->setChecked(QSettings().value("appearance/light_mode",false).toBool());
         auto *themeRow=card();auto *themeLayout=new QHBoxLayout(themeRow);themeLayout->setContentsMargins(16,12,16,12);themeLayout->setSpacing(12);
         auto *themeCopy=new QVBoxLayout;themeCopy->setSpacing(3);
-        themeCopy->addWidget(label("Light Mode","font-size:12px;font-weight:700;color:#EAF1F3;"));
-        themeCopy->addWidget(label("Switch the application to a brighter colour scheme.","font-size:10px;color:#8FA4AD;"));
+        themeCopy->addWidget(label(text("Light Mode"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
+        themeCopy->addWidget(label(text("Switch the application to a brighter colour scheme."),"font-size:10px;color:#8FA4AD;"));
         themeLayout->addLayout(themeCopy,1);themeLayout->addWidget(lightMode,0,Qt::AlignVCenter);
         appearanceLayout->addWidget(themeRow);
         auto *lightSidebar=new QCheckBox;lightSidebar->setCursor(Qt::PointingHandCursor);
@@ -1079,8 +1104,8 @@ class Window final : public QMainWindow {
         lightSidebar->setChecked(QSettings().value("appearance/light_sidebar",false).toBool());
         auto *sidebarRow=card();auto *sidebarLayout=new QHBoxLayout(sidebarRow);sidebarLayout->setContentsMargins(16,12,16,12);sidebarLayout->setSpacing(12);
         auto *sidebarCopy=new QVBoxLayout;sidebarCopy->setSpacing(3);
-        sidebarCopy->addWidget(label("Light Sidebar","font-size:12px;font-weight:700;color:#EAF1F3;"));
-        sidebarCopy->addWidget(label("Use a light sidebar independently of the main application theme.","font-size:10px;color:#8FA4AD;"));
+        sidebarCopy->addWidget(label(text("Light Sidebar"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
+        sidebarCopy->addWidget(label(text("Use a light sidebar independently of the main application theme."),"font-size:10px;color:#8FA4AD;"));
         sidebarLayout->addLayout(sidebarCopy,1);sidebarLayout->addWidget(lightSidebar,0,Qt::AlignVCenter);
         appearanceLayout->addWidget(sidebarRow);appearanceLayout->addStretch();
         auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
@@ -1105,13 +1130,13 @@ class Window final : public QMainWindow {
     }
     QWidget *makeUpdaterSettingsPage() {
         auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
-        layout->addWidget(label("Updater","font-size:22px;font-weight:750;color:#F2F7F8;"));
-        layout->addWidget(label("Manage update checks and choose the release channel for this installation.","font-size:11px;color:#8FA4AD;"));
+        layout->addWidget(label(text("Updater"),"font-size:22px;font-weight:750;color:#F2F7F8;"));
+        layout->addWidget(label(text("Manage update checks and choose the release channel for this installation."),"font-size:11px;color:#8FA4AD;"));
         auto *channelCard=card();auto *channelLayout=new QVBoxLayout(channelCard);channelLayout->setContentsMargins(16,14,16,14);channelLayout->setSpacing(9);
-        channelLayout->addWidget(label("Update channel","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        channelLayout->addWidget(label(text("Update channel"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
         auto *channelRow=new QHBoxLayout;auto *channelInfo=new QVBoxLayout;channelInfo->setSpacing(3);
-        channelInfo->addWidget(label("Stable and Beta releases","font-size:11px;font-weight:650;color:#DCE8EB;"));
-        channelInfo->addWidget(label("Beta is available only when a supported published build exists.","font-size:10px;color:#8FA4AD;"));
+        channelInfo->addWidget(label(text("Stable and Beta releases"),"font-size:11px;font-weight:650;color:#DCE8EB;"));
+        channelInfo->addWidget(label(text("Beta is available only when a supported published build exists."),"font-size:10px;color:#8FA4AD;"));
         channelRow->addLayout(channelInfo,1);
         auto *channelChoice=new ArrowComboBox;channelChoice->setFixedWidth(130);
         const auto availability=request("list_available_channels");const auto available=availability.value("data").toObject();
@@ -1133,8 +1158,8 @@ class Window final : public QMainWindow {
         });
         channelLayout->addWidget(applyChannel,0,Qt::AlignRight);layout->addWidget(channelCard);
         auto *checkCard=card();auto *checkLayout=new QVBoxLayout(checkCard);checkLayout->setContentsMargins(16,14,16,14);checkLayout->setSpacing(8);
-        checkLayout->addWidget(label("Update availability","font-size:12px;font-weight:700;color:#EAF1F3;"));
-        checkLayout->addWidget(label("Check the selected channel for a newer supported release.","font-size:10px;color:#8FA4AD;"));
+        checkLayout->addWidget(label(text("Update availability"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
+        checkLayout->addWidget(label(text("Check the selected channel for a newer supported release."),"font-size:10px;color:#8FA4AD;"));
         auto *checkButton=action("Check for updates",true);checkButton->setFixedWidth(150);
         connect(checkButton,&QPushButton::clicked,this,[this]{
             const auto checked=request("check_update");
@@ -1148,7 +1173,7 @@ class Window final : public QMainWindow {
             }
         });
         checkLayout->addWidget(checkButton,0,Qt::AlignLeft);layout->addWidget(checkCard);
-        layout->addWidget(label("Version selection and downgrade controls will be introduced as the updater evolves.","font-size:10px;color:#718891;"));
+        layout->addWidget(label(text("Version selection and downgrade controls will be introduced as the updater evolves."),"font-size:10px;color:#718891;"));
         layout->addStretch();return page;
     }
     QWidget *placeholderSettingsPage(const QString &heading,const QString &description) {
@@ -1164,7 +1189,7 @@ class Window final : public QMainWindow {
         // makeNotes() is constructed before applyTheme() during startup, so read
         // the persisted preference directly instead of relying on the theme property.
         const bool lightNotes=QSettings().value("appearance/light_mode",false).toBool();
-        root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY",lightNotes?"color:#52666E;font-size:10px;font-weight:700;letter-spacing:2px;":"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("RELEASE NOTES  /  CHANGE HISTORY"),lightNotes?"color:#52666E;font-size:10px;font-weight:700;letter-spacing:2px;":"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         root->addWidget(label(text("What's new"),lightNotes?"font-size:29px;font-weight:700;color:#172A31;":"font-size:29px;font-weight:700;color:#F2F7F8;"));
 
         auto *scroll=new QScrollArea; scroll->setWidgetResizable(true);
@@ -1313,16 +1338,16 @@ public:
         auto *stableBadge=label("STABLE","background:#176B45;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(stableBadge,0,Qt::AlignTop);
 #endif
         brand->addStretch();sl->addLayout(brand);sl->addSpacing(38);
-        sl->addWidget(label("WORKSPACE","font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
+        sl->addWidget(label(text("WORKSPACE"),"font-size:9px;font-weight:700;color:#627A84;letter-spacing:1.8px;padding-left:10px;padding-bottom:7px;"));
         pages=new QStackedWidget;const QStringList names={text("Home"),text("Live Activity"),text("Custom Presence"),text("Settings"),text("Patch notes"),text("Logs")};
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         auto *updatePanel=new QFrame; updatePanel->setObjectName("sidebarStatus");
         auto *updateLayout=new QVBoxLayout(updatePanel); updateLayout->setContentsMargins(12,11,12,11); updateLayout->setSpacing(7);
-        updateLayout->addWidget(label("UPDATER","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
+        updateLayout->addWidget(label(text("UPDATER"),"font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
         auto *updateRow=new QHBoxLayout;
         auto *updateText=new QVBoxLayout; updateText->setSpacing(2);
-        updateText->addWidget(label("Automatic updates","font-size:11px;font-weight:700;color:#DCE8EB;"));
-        updateText->addWidget(label("Checks at startup and exit","font-size:9px;color:#8298A1;"));
+        updateText->addWidget(label(text("Automatic updates"),"font-size:11px;font-weight:700;color:#DCE8EB;"));
+        updateText->addWidget(label(text("Checks at startup and exit"),"font-size:9px;color:#8298A1;"));
         updateRow->addLayout(updateText,1);
         auto *manageButton=new QPushButton("Manage"); manageButton->setFixedSize(72,28); manageButton->setCursor(Qt::PointingHandCursor);
         manageButton->setStyleSheet("QPushButton{background:#1B3039;border:1px solid #35515C;border-radius:7px;color:#56DCCD;font-size:10px;font-weight:700;padding:0;} QPushButton:hover{background:#24444B;border-color:#4A8B88;}");
