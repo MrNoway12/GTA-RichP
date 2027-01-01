@@ -305,6 +305,8 @@ class Window final : public QMainWindow {
     QLabel *monitoringState{}, *integrationState{}, *updaterState{};
     QPushButton *presenceToggle{};
     QFrame *sidebar{};
+    int logoClickCount = 0;
+    bool secretRedSidebar = false;
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
@@ -426,6 +428,16 @@ class Window final : public QMainWindow {
     }
     void applySidebarTheme(bool light) {
         if(!sidebar) return;
+        if(secretRedSidebar) {
+            sidebar->setStyleSheet(
+                "QFrame#sidebar{background:#241018;border-right:1px solid #612431;}"
+                "QFrame#sidebar #sidebarStatus{background:#351720;border:1px solid #6B2B3B;border-radius:10px;}"
+                "QFrame#sidebar QPushButton#navButton{background:transparent;color:#FF9AAA;border:0;border-radius:8px;text-align:left;padding:12px 13px;font-size:12px;font-weight:600;}"
+                "QFrame#sidebar QPushButton#navButton:hover{background:#54202D;color:#FFFFFF;}"
+                "QFrame#sidebar QPushButton#navButton[active=\"true\"]{background:#6B2B3B;color:#FFFFFF;border-left:3px solid #FF7185;padding-left:10px;}");
+            for(auto *button:nav) { button->style()->unpolish(button); button->style()->polish(button); button->update(); }
+            return;
+        }
         const QString sidebarStyle = light
             ? "QFrame#sidebar{background:#E8EFF1;border-right:1px solid #C7D3D7;}"
               "QFrame#sidebar #sidebarStatus{background:#FFFFFF;border:1px solid #C8D4D8;border-radius:10px;}"
@@ -1242,6 +1254,21 @@ class Window final : public QMainWindow {
         connect(tray,&QSystemTrayIcon::activated,this,[this](QSystemTrayIcon::ActivationReason reason){if(reason==QSystemTrayIcon::Trigger){show();raise();activateWindow();}});
     }
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if(watched && event && event->type()==QEvent::MouseButtonPress) {
+            auto *logo=qobject_cast<QLabel*>(watched);
+            if(logo && logo->cursor().shape()==Qt::PointingHandCursor) {
+                ++logoClickCount;
+                if(logoClickCount>=5) {
+                    logoClickCount=0;
+                    secretRedSidebar=!secretRedSidebar;
+                    applySidebarTheme(QSettings().value("appearance/light_sidebar",false).toBool());
+                }
+                return true;
+            }
+        }
+        return QMainWindow::eventFilter(watched,event);
+    }
     void closeEvent(QCloseEvent *event) override {
         if(!exiting && tray && tray->isVisible()){hide();event->ignore();tray->showMessage("GTA RichP","The application is still running in the system tray.",QSystemTrayIcon::Information,1800);}
         else event->accept();
@@ -1277,6 +1304,8 @@ public:
         shownVersion="v"+shownVersion;
 #endif
         brandText->addWidget(label(shownVersion,"font-size:9px;color:#7F969F;letter-spacing:1px;margin-top:3px;"));
+        mark->setCursor(Qt::PointingHandCursor);
+        mark->installEventFilter(this);
         brand->addWidget(mark);brand->addSpacing(10);brand->addLayout(brandText);
 #ifdef GTA_RP_BETA
         auto *betaBadge=label("BETA","background:#8B5CF6;color:#FFFFFF;border-radius:6px;padding:5px 7px;font-size:9px;font-weight:800;letter-spacing:1px;"); brand->addWidget(betaBadge,0,Qt::AlignTop);
