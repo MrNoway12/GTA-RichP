@@ -90,7 +90,7 @@ QString translated(int language, const QString &source) {
         {"GTA VI Integration",{"GTA VI Integration","Intégration GTA VI","Integración de GTA VI","GTA-VI-Integration","Интеграция GTA VI","GTA VI 集成","GTA VI連携"}},
         {"Telemetry",{"Telemetry","Télémétrie","Telemetría","Telemetrie","Телеметрия","遥测","テレメトリー"}},
         {"Map Services",{"Map Services","Services cartographiques","Servicios de mapas","Kartendienste","Картографические сервисы","地图服务","マップサービス"}},
-        {"Updater",{"Updater","Programme de mise à jour","Actualizador",","Обновление","更新程序","アップデーター"}},
+        {"Updater",{"Updater","Programme de mise à jour","Actualizador","Updater","Обновление","更新程序","アップデーター"}},
         {"Discord Presence",{"Discord Presence","Présence Discord","Presencia de Discord","Discord-Präsenz","Статус Discord","Discord 状态","Discordプレゼンス"}},
         {"Ready",{"Ready","Prêt","Listo","Bereit","Готово","就绪","準備完了"}},
         {"Running",{"Running","En cours","En ejecución","Wird ausgeführt","Работает","运行中","実行中"}},
