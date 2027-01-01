@@ -362,6 +362,7 @@ class Window final : public QMainWindow {
             if(button && button->property("gtaSettingsGlyph").isValid()) {
                 QPixmap glyph(24,24); glyph.fill(Qt::transparent);
                 QPainter painter(&glyph); painter.setRenderHint(QPainter::Antialiasing);
+                painter.scale(0.82,0.82);
                 QPen pen(light?QColor("#172A31"):QColor("#56DCCD"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
                 painter.setPen(pen); painter.setBrush(Qt::NoBrush);
                 if(button->property("gtaSettingsGlyph").toInt()==0) {
@@ -916,6 +917,23 @@ class Window final : public QMainWindow {
         auto *contentStack=new QStackedWidget;
         const QStringList sections={"General","Appearance","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
         QList<QPushButton*> sectionButtons;
+        auto cleanSettingsLogo = [](const QString &resource) {
+            QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
+            if(image.isNull()) return QPixmap();
+            for(int y=0;y<image.height();++y) {
+                QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                for(int x=0;x<image.width();++x) {
+                    const QRgb pixel=line[x];
+                    const int alpha=qAlpha(pixel);
+                    const int minimum=qMin(qRed(pixel),qMin(qGreen(pixel),qBlue(pixel)));
+                    const int maximum=qMax(qRed(pixel),qMax(qGreen(pixel),qBlue(pixel)));
+                    if(minimum>218 && maximum-minimum<28) line[x]=qRgba(0,0,0,0);
+                    else if(alpha<96) line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),0);
+                    else line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),qMin(255,(alpha-96)*255/159));
+                }
+            }
+            return QPixmap::fromImage(image);
+        };
         const QStringList sectionIcons={"", "", ":/home/telemetry.png", ":/home/map-services.png", ":/home/updater.png"};
         for(int i=0;i<sections.size();++i){
             auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setAutoExclusive(false);
@@ -923,7 +941,11 @@ class Window final : public QMainWindow {
             button->setStyleSheet("QPushButton{text-align:left;background:transparent;color:#A9BBC1;border:0;border-radius:7px;padding:10px 12px;font-size:11px;font-weight:650;} QPushButton:checked{background:#155B58;color:#E9FFFF;} QPushButton:disabled{color:#53666E;background:transparent;}");
             if(i==0)button->setProperty("gtaSettingsGlyph",0);
             else if(i==1)button->setProperty("gtaSettingsGlyph",1);
-            else if(i>=2)button->setProperty("gtaSettingsLogo",sectionIcons[i]);
+            else if(i>=2) {
+                button->setProperty("gtaSettingsLogo",sectionIcons[i]);
+                const QPixmap cleaned=cleanSettingsLogo(sectionIcons[i]);
+                if(!cleaned.isNull()) button->setIcon(QIcon(cleaned));
+            }
             button->setIconSize(QSize(19,19));
             if(i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
             sectionButtons.push_back(button); menuLayout->addWidget(button);
