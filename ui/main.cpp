@@ -353,6 +353,26 @@ class Window final : public QMainWindow {
                 widget->setProperty("gtaDarkStyle",widget->styleSheet());
             const QString original=widget->property("gtaDarkStyle").toString();
             widget->setStyleSheet(light?recolour(original):original);
+            auto *overviewLogo=qobject_cast<QLabel*>(widget);
+            if(overviewLogo && overviewLogo->property("gtaOverviewLogo").isValid()) {
+                QImage image(overviewLogo->property("gtaOverviewLogo").toString());
+                if(!image.isNull()) {
+                    image=image.convertToFormat(QImage::Format_ARGB32);
+                    for(int y=0;y<image.height();++y) {
+                        QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                        for(int x=0;x<image.width();++x) {
+                            const QRgb pixel=line[x];
+                            const int alpha=qAlpha(pixel);
+                            const int whiteness=qMin(qRed(pixel),qMin(qGreen(pixel),qBlue(pixel)));
+                            const int halo=qBound(0,(whiteness-205)*255/50,255);
+                            const int cleanedAlpha=alpha*(255-halo)/255;
+                            if(light) line[x]=qRgba(23,42,49,cleanedAlpha);
+                            else line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),cleanedAlpha);
+                        }
+                    }
+                    overviewLogo->setPixmap(QPixmap::fromImage(image).scaled(30,30,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+                }
+            }
             auto *button=qobject_cast<QPushButton*>(widget);
             if(button && button->property("gtaSettingsLogo").isValid()) {
                 QImage image(button->property("gtaSettingsLogo").toString());
@@ -649,8 +669,9 @@ class Window final : public QMainWindow {
             auto *icon = new QLabel;
             icon->setFixedSize(42,42);
             icon->setAlignment(Qt::AlignCenter);
-            const QPixmap pix = cleanLogo(QPixmap(resource));
-            if(!pix.isNull()) icon->setPixmap(pix.scaled(42,42,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            icon->setProperty("gtaOverviewLogo",resource);
+            const QPixmap pix(resource);
+            if(!pix.isNull()) icon->setPixmap(pix.scaled(30,30,Qt::KeepAspectRatio,Qt::SmoothTransformation));
             else icon->setText(fallback);
             icon->setStyleSheet("background:transparent;border:0;");
             auto *copy = new QVBoxLayout;
