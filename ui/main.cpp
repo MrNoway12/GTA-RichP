@@ -313,35 +313,43 @@ class Window final : public QMainWindow {
 
     QString text(const QString &source) const { return translated(language, source); }
     void applyTheme(bool light) {
+        // Rebuild every themed stylesheet from its original dark definition.
+        // Only colours change; geometry, spacing, borders and widget hierarchy stay untouched.
         const QList<QPair<QString,QString>> colours = {
-            {"#0B1218","#F3F6F7"},{"#0D171E","#FFFFFF"},{"#111F27","#FFFFFF"},{"#111E26","#FFFFFF"},{"#101C24","#F8FAFB"},
-            {"#14242D","#FFFFFF"},{"#12212A","#FFFFFF"},{"#172B34","#F0F6F7"},{"#192D37","#E8F0F1"},{"#1A2B34","#E8EFF1"},
-            {"#1A2B33","#E8EFF1"},{"#1A343D","#DDE8EA"},{"#1B3039","#E6EFF0"},{"#1D3039","#D8E1E4"},{"#20343E","#D7E1E4"},
-            {"#203640","#D7E1E4"},{"#223B44","#DDE8EA"},{"#243740","#D7E1E4"},{"#2A414B","#C6D3D7"},{"#2B414B","#C6D3D7"},
-            {"#304650","#C6D3D7"},{"#35515C","#B8C9CE"},{"#42636C","#35AFA5"},{"#17343A","#DDF5F2"},{"#155B58","#DDF5F2"},
-            {"#91A5AD","#52666E"},{"#91A5AE","#52666E"},{"#8FA4AD","#64777E"},{"#8298A1","#687B82"},{"#7F969F","#657980"},
-            {"#718891","#657980"},{"#627A84","#657980"},{"#A9BBC1","#344B53"},{"#AFC1C6","#344B53"},{"#C8D6DA","#344B53"},
-            {"#DCE8EB","#263C44"},{"#DCE7EA","#263C44"},{"#EAF1F3","#172A31"},{"#F2F7F8","#14272E"},{"#42E0CE","#159F93"},
-            {"#4AE0D0","#159F93"},{"#56DCCD","#159F93"},{"#66E2D3","#159F93"},{"#72E6D8","#159F93"},{"#7BEBDD","#159F93"}
+            {"#0B1218","#F3F6F7"}, {"#0D171E","#E8EFF1"},
+            {"#111F27","#FFFFFF"}, {"#111E26","#FFFFFF"}, {"#101C24","#FFFFFF"},
+            {"#14242D","#F5F8F9"}, {"#12212A","#FFFFFF"}, {"#172B34","#F0F5F6"},
+            {"#192D37","#E8EFF1"}, {"#1A2B34","#E8EFF1"}, {"#1A2B33","#E8EFF1"},
+            {"#1A343D","#DDE8EA"}, {"#1B3039","#E4ECEE"}, {"#1D3039","#D8E1E4"},
+            {"#20343E","#D7E1E4"}, {"#203640","#D7E1E4"}, {"#223B44","#DDE8EA"},
+            {"#243740","#D7E1E4"}, {"#2A414B","#B8C8CD"}, {"#2B414B","#B8C8CD"},
+            {"#304650","#B8C8CD"}, {"#35515C","#A9BBC1"},
+            {"#17343A","#DDF5F2"}, {"#155B58","#DDF5F2"},
+            {"#153B35","#E0F4EC"}, {"#245C4D","#A8D8C8"},
+            {"#91A5AD","#52666E"}, {"#91A5AE","#52666E"}, {"#8FA4AD","#64777E"},
+            {"#8298A1","#687B82"}, {"#7F969F","#657980"}, {"#718891","#657980"},
+            {"#627A84","#657980"}, {"#A9BBC1","#344B53"}, {"#AFC1C6","#344B53"},
+            {"#C8D6DA","#344B53"}, {"#DCE8EB","#263C44"}, {"#DCE7EA","#263C44"},
+            {"#EAF1F3","#172A31"}, {"#F2F7F8","#14272E"},
+            {"#42E0CE","#159F93"}, {"#4AE0D0","#159F93"}, {"#56DCCD","#159F93"},
+            {"#66E2D3","#159F93"}, {"#72E6D8","#159F93"}, {"#7BEBDD","#159F93"}
         };
-        auto recolour=[&colours](QString css){for(const auto &pair:colours)css.replace(pair.first,pair.second,Qt::CaseInsensitive);return css;};
-        for(QWidget *widget:findChildren<QWidget*>()){
-            if(!widget->property("gtaDarkStyle").isValid())widget->setProperty("gtaDarkStyle",widget->styleSheet());
+        auto recolour=[&colours](QString css) {
+            for(const auto &pair:colours) css.replace(pair.first,pair.second,Qt::CaseInsensitive);
+            return css;
+        };
+        for(QWidget *widget:findChildren<QWidget*>()) {
+            if(!widget->property("gtaDarkStyle").isValid())
+                widget->setProperty("gtaDarkStyle",widget->styleSheet());
             const QString original=widget->property("gtaDarkStyle").toString();
             widget->setStyleSheet(light?recolour(original):original);
         }
-        if(!property("gtaDarkStyle").isValid())setProperty("gtaDarkStyle",styleSheet());
+        if(!property("gtaDarkStyle").isValid())
+            setProperty("gtaDarkStyle",styleSheet());
         const QString original=property("gtaDarkStyle").toString();
         setStyleSheet(light?recolour(original):original);
-        QPalette palette=qApp->palette();
-        palette.setColor(QPalette::Window,QColor(light?"#F3F6F7":"#0B1218"));
-        palette.setColor(QPalette::WindowText,QColor(light?"#172A31":"#EAF1F3"));
-        palette.setColor(QPalette::Base,QColor(light?"#FFFFFF":"#101C24"));
-        palette.setColor(QPalette::AlternateBase,QColor(light?"#E8EFF1":"#111E26"));
-        palette.setColor(QPalette::Text,QColor(light?"#172A31":"#EAF1F3"));
-        palette.setColor(QPalette::Button,QColor(light?"#E8EFF1":"#1A2B34"));
-        palette.setColor(QPalette::ButtonText,QColor(light?"#172A31":"#C8D6DA"));
-        qApp->setPalette(palette);setProperty("gtaLightMode",light);update();
+        setProperty("gtaLightMode",light);
+        update();
     }
     void rebuildLanguage() {
         const int current = pages->currentIndex();
@@ -938,7 +946,9 @@ class Window final : public QMainWindow {
         auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
         auto *updater=makeUpdaterSettingsPage();
         contentStack->addWidget(general);contentStack->addWidget(updater);contentStack->addWidget(appearance);
-        workspace->addWidget(menu);workspace->addWidget(contentStack,1);root->addLayout(workspace,1);
+        workspace->addWidget(menu,0,Qt::AlignTop);
+        workspace->addWidget(contentStack,1,Qt::AlignTop);
+        root->addLayout(workspace,1);
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());else{language=index;rebuildLanguage();}
         });
@@ -1205,7 +1215,6 @@ public:
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
-        applyTheme(QSettings().value("appearance/light_mode",false).toBool());
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
             #sidebar { background:#0D171E; border-right:1px solid #1D3039; }
@@ -1312,6 +1321,7 @@ public:
             QCheckBox { spacing:10px; }
             QCheckBox::indicator { width:17px; height:17px; }
         )");
+        applyTheme(QSettings().value("appearance/light_mode",false).toBool());
         setupTray();
         const auto finalChannelState=request("get_state").value("data").toObject();
         if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(finalChannelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
