@@ -242,9 +242,9 @@ protected:
 QString patchNoteHtml(const QString &description, bool lightMode = false) {
     const QStringList sentences = description.split(
         QRegularExpression(QStringLiteral("(?<=[.!?])\\s+")), Qt::SkipEmptyParts);
-    const QString body = lightMode ? "#42545B" : "#A9BBC1";
-    const QString strong = lightMode ? "#172A31" : "#EAF1F3";
-    const QString heading = lightMode ? "#263C44" : "#DCE8EB";
+    const QString body = lightMode ? "#172A31" : "#A9BBC1";
+    const QString strong = lightMode ? "#101D22" : "#EAF1F3";
+    const QString heading = lightMode ? "#172A31" : "#DCE8EB";
     const QString rule = lightMode ? "#D5E0E3" : "#2B414B";
     QString html = QStringLiteral(
         "<div style='color:%1; font-size:12px; line-height:150%;'>"
@@ -1103,7 +1103,9 @@ class Window final : public QMainWindow {
     QWidget *makeNotes() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28); root->setSpacing(14);
-        const bool lightNotes=property("gtaLightMode").toBool();
+        // makeNotes() is constructed before applyTheme() during startup, so read
+        // the persisted preference directly instead of relying on the theme property.
+        const bool lightNotes=QSettings().value("appearance/light_mode",false).toBool();
         root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY",lightNotes?"color:#52666E;font-size:10px;font-weight:700;letter-spacing:2px;":"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
         root->addWidget(label(text("What's new"),lightNotes?"font-size:29px;font-weight:700;color:#172A31;":"font-size:29px;font-weight:700;color:#F2F7F8;"));
 
