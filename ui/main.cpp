@@ -1289,9 +1289,6 @@ public:
         for(int i=0;i<names.size();++i){auto *b=new QPushButton(names[i]);b->setObjectName("navButton");b->setCheckable(true);b->setCursor(Qt::PointingHandCursor);nav.push_back(b);sl->addWidget(b);connect(b,&QPushButton::clicked,this,[this,i]{selectPage(i);});}
         auto *updatePanel=new QFrame; updatePanel->setObjectName("sidebarStatus");
         auto *updateLayout=new QVBoxLayout(updatePanel); updateLayout->setContentsMargins(12,11,12,11); updateLayout->setSpacing(7);
-        updateLayout->addWidget(label("SYSTEM STATUS","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
-        updateLayout->addWidget(label("Application ready","font-size:11px;color:#AFC1C6;"));
-        updateLayout->addSpacing(5);
         updateLayout->addWidget(label("UPDATER","font-size:9px;font-weight:800;color:#718891;letter-spacing:1.5px;"));
         auto *updateRow=new QHBoxLayout;
         auto *updateText=new QVBoxLayout; updateText->setSpacing(2);
