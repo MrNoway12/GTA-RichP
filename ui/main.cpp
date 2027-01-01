@@ -949,7 +949,17 @@ class Window final : public QMainWindow {
             button->setIconSize(QSize(19,19));
             if(i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
             sectionButtons.push_back(button); menuLayout->addWidget(button);
-            if(i==0||i==1||i==4)connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{contentStack->setCurrentIndex(i==0?0:i==4?1:2);for(int j=0;j<sectionButtons.size();++j)sectionButtons[j]->setChecked(j==i);});
+        }
+        // Connect only after the complete button list exists. Capturing the list
+        // inside the construction loop copied a partial list, leaving stale
+        // checked states when navigating back from Updater to General.
+        for(int i : {0,1,4}) {
+            auto *button=sectionButtons[i];
+            connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{
+                contentStack->setCurrentIndex(i==0?0:i==4?1:2);
+                for(int j=0;j<sectionButtons.size();++j)
+                    sectionButtons[j]->setChecked(j==i);
+            });
         }
         menu->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Minimum);
         menu->setMaximumHeight(menuLayout->sizeHint().height()+20);
