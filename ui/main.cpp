@@ -365,15 +365,10 @@ class Window final : public QMainWindow {
                             const QRgb pixel=line[x];
                             const int alpha=qAlpha(pixel);
                             const int red=qRed(pixel), green=qGreen(pixel), blue=qBlue(pixel);
-                            const int minimum=qMin(red,qMin(green,blue));
-                            const int maximum=qMax(red,qMax(green,blue));
-                            const int spread=maximum-minimum;
-                            // These supplied PNGs contain a pale matte baked into the
-                            // artwork. Treat the image as a shape mask: discard faint,
-                            // near-neutral edge pixels and render the remaining shape in
-                            // a high-contrast theme colour instead of preserving washed-out RGB.
-                            const bool paleMatte=(minimum>178 && spread<58);
-                            const int cleanedAlpha=(alpha<96 || paleMatte)?0:alpha;
+                            // Keep the source alpha mask, discard only its faint fringe,
+                            // and recolour every retained pixel. Do not classify pale-looking
+                            // icon strokes as a halo: these assets use light grey artwork.
+                            const int cleanedAlpha=alpha<105?0:alpha;
                             const QColor ink=light?QColor("#172A31"):QColor("#DCE7EA");
                             line[x]=qRgba(ink.red(),ink.green(),ink.blue(),cleanedAlpha);
                         }
