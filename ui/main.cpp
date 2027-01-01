@@ -305,6 +305,7 @@ class Window final : public QMainWindow {
     QLabel *monitoringState{}, *integrationState{}, *updaterState{};
     QPushButton *presenceToggle{};
     QFrame *sidebar{};
+    QFrame *sidebar{};
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
@@ -526,10 +527,6 @@ class Window final : public QMainWindow {
         if (startupCheck && startupCheck->isChecked()!=s.value("start_with_windows").toBool()) {
             startupCheck->blockSignals(true); startupCheck->setChecked(s.value("start_with_windows").toBool()); startupCheck->blockSignals(false);
         }
-        if (elapsed && startedAt > 0) {
-            const qint64 seconds = QDateTime::currentSecsSinceEpoch() - startedAt;
-            elapsed->setText("Elapsed time  ·  " + QTime(0,0).addSecs(seconds).toString("hh:mm:ss"));
-        } else if (elapsed) elapsed->setText("Elapsed time  ·  00:00:00");
     }
     void refreshLogs() {
         if (!logView) return;
