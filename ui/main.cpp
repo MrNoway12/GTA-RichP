@@ -30,6 +30,8 @@
 #include <QDateTime>
 #include <QElapsedTimer>
 #include <QStyle>
+#include <QSettings>
+#include <QStandardItemModel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QFileInfo>
@@ -237,22 +239,27 @@ protected:
     }
 };
 
-QString patchNoteHtml(const QString &description) {
+QString patchNoteHtml(const QString &description, bool lightMode = false) {
     const QStringList sentences = description.split(
         QRegularExpression(QStringLiteral("(?<=[.!?])\\s+")), Qt::SkipEmptyParts);
+    const QString body = lightMode ? "#172A31" : "#A9BBC1";
+    const QString strong = lightMode ? "#101D22" : "#EAF1F3";
+    const QString heading = lightMode ? "#172A31" : "#DCE8EB";
+    const QString rule = lightMode ? "#D5E0E3" : "#2B414B";
     QString html = QStringLiteral(
-        "<div style='color:#A9BBC1; font-size:12px; line-height:150%;'>"
-        "<hr style='border:0; border-top:1px solid #2B414B; margin:2px 0 12px 0;'/>");
+        "<div style='color:%1; font-size:12px; line-height:150%;'>"
+        "<hr style='border:0; border-top:1px solid %2; margin:2px 0 12px 0;'/>")
+        .arg(body, rule);
 
     if (!sentences.isEmpty()) {
-        html += QStringLiteral("<p style='margin:0 0 12px 0;'><b style='color:#EAF1F3;'>%1</b></p>")
-                    .arg(sentences.first().toHtmlEscaped());
+        html += QStringLiteral("<p style='margin:0 0 12px 0;'><b style='color:%1;'>%2</b></p>")
+                    .arg(strong, sentences.first().toHtmlEscaped());
     }
 
     if (sentences.size() > 1) {
         html += QStringLiteral(
-            "<p style='margin:0 0 7px 0; color:#DCE8EB;'><b>What's included in this update</b></p>"
-            "<ul style='margin-top:0; margin-bottom:0; padding-left:20px;'>");
+            "<p style='margin:0 0 7px 0; color:%1;'><b>What's included in this update</b></p>"
+            "<ul style='margin-top:0; margin-bottom:0; padding-left:20px;'>").arg(heading);
         for (int i = 1; i < sentences.size(); ++i) {
             const QString sentence = sentences.at(i).trimmed();
             const int colon = sentence.indexOf(':');
@@ -267,8 +274,8 @@ QString patchNoteHtml(const QString &description) {
                 lead = words.mid(0, leadWords).join(' ');
                 remainder = words.mid(leadWords).join(' ');
             }
-            html += QStringLiteral("<li style='margin:0 0 7px 0; padding-left:3px;'><b style='color:#EAF1F3;'>%1</b>%2%3</li>")
-                        .arg(lead.toHtmlEscaped(),
+            html += QStringLiteral("<li style='margin:0 0 7px 0; padding-left:3px;'><b style='color:%1;'>%2</b>%3%4</li>")
+                        .arg(strong, lead.toHtmlEscaped(),
                              remainder.isEmpty() ? QString() : QStringLiteral(" "),
                              remainder.toHtmlEscaped());
         }
@@ -310,6 +317,112 @@ class Window final : public QMainWindow {
     qint64 startedAt = 0;
 
     QString text(const QString &source) const { return translated(language, source); }
+    void applyTheme(bool light) {
+        // Rebuild every themed stylesheet from its original dark definition.
+        // Only colours change; geometry, spacing, borders and widget hierarchy stay untouched.
+        const QList<QPair<QString,QString>> colours = {
+            {"#0B1218","#F3F6F7"}, {"#0D171E","#E8EFF1"},
+            {"#151F27","#FFFFFF"}, {"#29343C","#D5E0E3"},
+            {"#27323A","#E5ECEE"}, {"#3B4850","#C5D1D5"},
+            {"#172832","#FFFFFF"}, {"#2B414B","#B8C8CD"},
+            {"#14232B","#EDF2F3"}, {"#243942","#C4D0D4"},
+            {"#87939A","#53666E"}, {"#82919A","#53666E"},
+            {"#111F27","#FFFFFF"}, {"#111E26","#FFFFFF"}, {"#101C24","#FFFFFF"},
+            {"#14242D","#F5F8F9"}, {"#12212A","#FFFFFF"}, {"#172B34","#F0F5F6"},
+            {"#192D37","#E8EFF1"}, {"#1A2B34","#E8EFF1"}, {"#1A2B33","#E8EFF1"},
+            {"#1A343D","#DDE8EA"}, {"#1B3039","#E4ECEE"}, {"#1D3039","#D8E1E4"},
+            {"#20343E","#D7E1E4"}, {"#203640","#D7E1E4"}, {"#223B44","#DDE8EA"},
+            {"#243740","#D7E1E4"}, {"#2A414B","#B8C8CD"}, {"#2B414B","#B8C8CD"},
+            {"#304650","#B8C8CD"}, {"#35515C","#A9BBC1"},
+            {"#17343A","#DDF5F2"}, {"#155B58","#DDF5F2"},
+            {"#E9FFFF","#172A31"},
+            {"#153B35","#E0F4EC"}, {"#245C4D","#A8D8C8"},
+            {"#91A5AD","#52666E"}, {"#91A5AE","#52666E"}, {"#8FA4AD","#64777E"},
+            {"#8298A1","#687B82"}, {"#7F969F","#657980"}, {"#718891","#657980"},
+            {"#627A84","#657980"}, {"#A9BBC1","#344B53"}, {"#AFC1C6","#344B53"},
+            {"#C8D6DA","#344B53"}, {"#DCE8EB","#263C44"}, {"#DCE7EA","#263C44"},
+            {"#EAF1F3","#172A31"}, {"#F2F7F8","#14272E"},
+            {"#42E0CE","#159F93"}, {"#4AE0D0","#159F93"}, {"#56DCCD","#159F93"},
+            {"#66E2D3","#159F93"}, {"#72E6D8","#159F93"}, {"#7BEBDD","#159F93"}
+        };
+        auto recolour=[&colours](QString css) {
+            for(const auto &pair:colours) css.replace(pair.first,pair.second,Qt::CaseInsensitive);
+            return css;
+        };
+        for(QWidget *widget:findChildren<QWidget*>()) {
+            if(!widget->property("gtaDarkStyle").isValid())
+                widget->setProperty("gtaDarkStyle",widget->styleSheet());
+            const QString original=widget->property("gtaDarkStyle").toString();
+            widget->setStyleSheet(light?recolour(original):original);
+            auto *patchNoteLabel=qobject_cast<QLabel*>(widget);
+            if(patchNoteLabel && patchNoteLabel->property("gtaPatchNoteDescription").isValid()) {
+                patchNoteLabel->setText(patchNoteHtml(patchNoteLabel->property("gtaPatchNoteDescription").toString(),light));
+            }
+            auto *overviewLogo=qobject_cast<QLabel*>(widget);
+            if(overviewLogo && overviewLogo->property("gtaOverviewLogo").isValid()) {
+                QImage image(overviewLogo->property("gtaOverviewLogo").toString());
+                if(!image.isNull()) {
+                    image=image.convertToFormat(QImage::Format_ARGB32);
+                    for(int y=0;y<image.height();++y) {
+                        QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                        for(int x=0;x<image.width();++x) {
+                            const QRgb pixel=line[x];
+                            const int alpha=qAlpha(pixel);
+                            const int red=qRed(pixel), green=qGreen(pixel), blue=qBlue(pixel);
+                            // Keep the source alpha mask, discard only its faint fringe,
+                            // and recolour every retained pixel. Do not classify pale-looking
+                            // icon strokes as a halo: these assets use light grey artwork.
+                            const int cleanedAlpha=alpha<105?0:alpha;
+                            const QColor ink=light?QColor("#172A31"):QColor("#DCE7EA");
+                            line[x]=qRgba(ink.red(),ink.green(),ink.blue(),cleanedAlpha);
+                        }
+                    }
+                    overviewLogo->setPixmap(QPixmap::fromImage(image).scaled(48,48,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+                }
+            }
+            auto *button=qobject_cast<QPushButton*>(widget);
+            if(button && button->property("gtaSettingsLogo").isValid()) {
+                QImage image(button->property("gtaSettingsLogo").toString());
+                if(!image.isNull()) {
+                    image=image.convertToFormat(QImage::Format_ARGB32);
+                    const QColor ink=light?QColor("#172A31"):QColor("#56DCCD");
+                    for(int y=0;y<image.height();++y) {
+                        QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                        for(int x=0;x<image.width();++x) {
+                            const int alpha=qAlpha(line[x]);
+                            line[x]=qRgba(ink.red(),ink.green(),ink.blue(),alpha);
+                        }
+                    }
+                    button->setIcon(QIcon(QPixmap::fromImage(image)));
+                }
+            }
+            if(button && button->property("gtaSettingsGlyph").isValid()) {
+                QPixmap glyph(24,24); glyph.fill(Qt::transparent);
+                QPainter painter(&glyph); painter.setRenderHint(QPainter::Antialiasing);
+                painter.scale(0.82,0.82);
+                QPen pen(light?QColor("#172A31"):QColor("#56DCCD"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
+                painter.setPen(pen); painter.setBrush(Qt::NoBrush);
+                if(button->property("gtaSettingsGlyph").toInt()==0) {
+                    painter.drawEllipse(QRectF(3,3,18,18));
+                    painter.drawLine(12,10,12,16);
+                    painter.drawPoint(QPointF(12,7));
+                } else {
+                    painter.drawEllipse(QRectF(7,7,10,10));
+                    painter.drawLine(12,1,12,4); painter.drawLine(12,20,12,23);
+                    painter.drawLine(1,12,4,12); painter.drawLine(20,12,23,12);
+                    painter.drawLine(4.2,4.2,6.3,6.3); painter.drawLine(17.7,17.7,19.8,19.8);
+                    painter.drawLine(4.2,19.8,6.3,17.7); painter.drawLine(17.7,6.3,19.8,4.2);
+                }
+                painter.end(); button->setIcon(QIcon(glyph));
+            }
+        }
+        if(!property("gtaDarkStyle").isValid())
+            setProperty("gtaDarkStyle",styleSheet());
+        const QString original=property("gtaDarkStyle").toString();
+        setStyleSheet(light?recolour(original):original);
+        setProperty("gtaLightMode",light);
+        update();
+    }
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
@@ -319,6 +432,7 @@ class Window final : public QMainWindow {
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         selectPage(current);
+        applyTheme(QSettings().value("appearance/light_mode",false).toBool());
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
@@ -560,10 +674,11 @@ class Window final : public QMainWindow {
             auto *item = new QHBoxLayout;
             item->setSpacing(10);
             auto *icon = new QLabel;
-            icon->setFixedSize(42,42);
+            icon->setFixedSize(48,48);
             icon->setAlignment(Qt::AlignCenter);
-            const QPixmap pix = cleanLogo(QPixmap(resource));
-            if(!pix.isNull()) icon->setPixmap(pix.scaled(42,42,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            icon->setProperty("gtaOverviewLogo",resource);
+            const QPixmap pix(resource);
+            if(!pix.isNull()) icon->setPixmap(pix.scaled(48,48,Qt::KeepAspectRatio,Qt::SmoothTransformation));
             else icon->setText(fallback);
             icon->setStyleSheet("background:transparent;border:0;");
             auto *copy = new QVBoxLayout;
@@ -830,36 +945,176 @@ class Window final : public QMainWindow {
         return page;
     }
     QWidget *makeSettings() {
-        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
-        l->addWidget(label(text("SETTINGS  /  APPLICATION"),"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label(text("Preferences"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
-        auto *c=card(); auto *cl=new QVBoxLayout(c); cl->setContentsMargins(22,20,22,20); cl->setSpacing(16);
-        auto *lang=new QHBoxLayout; auto *ll=new QVBoxLayout;
-        ll->addWidget(label(text("Language"),"font-size:14px;font-weight:600;color:#F2F7F8;"));
-        ll->addWidget(label(text("Choose the language used throughout the app."),"font-size:12px;color:#8FA4AD;"));
-        lang->addLayout(ll); lang->addStretch(); languageCombo=new ArrowComboBox; languageCombo->addItems(languages); languageCombo->setFixedWidth(150); lang->addWidget(languageCombo); cl->addLayout(lang);
-        startupCheck=new QCheckBox(text("Start with Windows")); startupCheck->setStyleSheet("color:#EAF1F3;font-size:13px;"); cl->addWidget(startupCheck);
+        auto *page=new QWidget;
+        auto *root=new QVBoxLayout(page); root->setContentsMargins(30,26,30,24); root->setSpacing(14);
+        root->addWidget(label("SETTINGS","color:#7F969F;font-size:10px;font-weight:750;letter-spacing:2px;"));
+        root->addWidget(label("Configure GTA RichP to your preferences.","font-size:12px;color:#91A5AD;"));
+        auto *workspace=new QHBoxLayout; workspace->setSpacing(14);
+        auto *menu=card(); menu->setFixedWidth(190);
+        auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
+        auto *contentStack=new QStackedWidget;
+        const QStringList sections={"General","Appearance (BETA)","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
+        QList<QPushButton*> sectionButtons;
+        auto cleanSettingsLogo = [](const QString &resource) {
+            QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
+            if(image.isNull()) return QPixmap();
+            for(int y=0;y<image.height();++y) {
+                QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                for(int x=0;x<image.width();++x) {
+                    const QRgb pixel=line[x];
+                    const int alpha=qAlpha(pixel);
+                    const int minimum=qMin(qRed(pixel),qMin(qGreen(pixel),qBlue(pixel)));
+                    const int maximum=qMax(qRed(pixel),qMax(qGreen(pixel),qBlue(pixel)));
+                    if(minimum>218 && maximum-minimum<28) line[x]=qRgba(0,0,0,0);
+                    else if(alpha<96) line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),0);
+                    else line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),qMin(255,(alpha-96)*255/159));
+                }
+            }
+            return QPixmap::fromImage(image);
+        };
+        const QStringList sectionIcons={"", "", ":/home/telemetry.png", ":/home/map-services.png", ":/home/updater.png"};
+        for(int i=0;i<sections.size();++i){
+            auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setAutoExclusive(false);
+            button->setCursor(i==0||i==4?Qt::PointingHandCursor:Qt::ArrowCursor);
+            button->setStyleSheet("QPushButton{text-align:left;background:transparent;color:#A9BBC1;border:0;border-radius:7px;padding:10px 12px;font-size:11px;font-weight:650;} QPushButton:checked{background:#155B58;color:#E9FFFF;} QPushButton:disabled{color:#53666E;background:transparent;}");
+            if(i==0)button->setProperty("gtaSettingsGlyph",0);
+            else if(i==1)button->setProperty("gtaSettingsGlyph",1);
+            else if(i>=2) {
+                button->setProperty("gtaSettingsLogo",sectionIcons[i]);
+                const QPixmap cleaned=cleanSettingsLogo(sectionIcons[i]);
+                if(!cleaned.isNull()) button->setIcon(QIcon(cleaned));
+            }
+            button->setIconSize(QSize(19,19));
+            if(i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
+            sectionButtons.push_back(button); menuLayout->addWidget(button);
+        }
+        // Connect only after the complete button list exists. Capturing the list
+        // inside the construction loop copied a partial list, leaving stale
+        // checked states when navigating back from Updater to General.
+        for(int i : {0,1,4}) {
+            auto *button=sectionButtons[i];
+            connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{
+                contentStack->setCurrentIndex(i==0?0:i==4?1:2);
+                for(int j=0;j<sectionButtons.size();++j)
+                    sectionButtons[j]->setChecked(j==i);
+            });
+        }
+        menu->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Minimum);
+        menu->setMaximumHeight(menuLayout->sizeHint().height()+20);
+        auto *general=new QWidget; auto *generalLayout=new QVBoxLayout(general); generalLayout->setContentsMargins(4,2,4,2); generalLayout->setSpacing(12);
+        generalLayout->addWidget(label("General","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        auto addSetting=[this,generalLayout](const QString &heading,const QString &description,QWidget *control){
+            auto *row=card();auto *layout=new QHBoxLayout(row);layout->setContentsMargins(16,12,16,12);layout->setSpacing(12);
+            auto *copy=new QVBoxLayout;copy->setSpacing(3);copy->addWidget(label(heading,"font-size:12px;font-weight:700;color:#EAF1F3;"));copy->addWidget(label(description,"font-size:10px;color:#8FA4AD;"));
+            layout->addLayout(copy,1);layout->addWidget(control,0,Qt::AlignVCenter);generalLayout->addWidget(row);
+        };
+        auto *languageRow=new QWidget;auto *languageLayout=new QHBoxLayout(languageRow);languageLayout->setContentsMargins(0,0,0,0);
+        languageCombo=new ArrowComboBox;languageCombo->addItems(languages);languageCombo->setFixedWidth(145);languageLayout->addWidget(languageCombo);
+        addSetting("Language","Choose the language used throughout the app.",languageRow);
+        startupCheck=new QCheckBox;startupCheck->setCursor(Qt::PointingHandCursor);startupCheck->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        addSetting("Start with Windows","Launch GTA RichP automatically when Windows starts.",startupCheck);
+        auto *minimiseDummy=new QCheckBox;minimiseDummy->setCursor(Qt::PointingHandCursor);minimiseDummy->setToolTip("Visual preview only. System-tray minimise behaviour is not enabled yet.");
+        minimiseDummy->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        addSetting("Minimise to system tray","Keep the application running in the background.",minimiseDummy);
+        auto *autoUpdates=new QCheckBox;autoUpdates->setCursor(Qt::PointingHandCursor);
+        autoUpdates->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        autoUpdates->setChecked(QSettings().value("updates/automatic_checks",true).toBool());
+        addSetting("Check for updates automatically","Automatically check for updates on startup.",autoUpdates);
+        generalLayout->addStretch();
+        auto *appearance=new QWidget;auto *appearanceLayout=new QVBoxLayout(appearance);
+        appearanceLayout->setContentsMargins(4,2,4,2);appearanceLayout->setSpacing(12);
+        appearanceLayout->addWidget(label("Appearance (BETA)","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        auto *lightMode=new QCheckBox;lightMode->setCursor(Qt::PointingHandCursor);
+        lightMode->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        lightMode->setChecked(QSettings().value("appearance/light_mode",false).toBool());
+        auto *themeRow=card();auto *themeLayout=new QHBoxLayout(themeRow);themeLayout->setContentsMargins(16,12,16,12);themeLayout->setSpacing(12);
+        auto *themeCopy=new QVBoxLayout;themeCopy->setSpacing(3);
+        themeCopy->addWidget(label("Light Mode","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        themeCopy->addWidget(label("Switch the application to a brighter colour scheme.","font-size:10px;color:#8FA4AD;"));
+        themeLayout->addLayout(themeCopy,1);themeLayout->addWidget(lightMode,0,Qt::AlignVCenter);
+        appearanceLayout->addWidget(themeRow);appearanceLayout->addStretch();
+        auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
+        auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
+        auto *updater=makeUpdaterSettingsPage();
+        contentStack->addWidget(general);contentStack->addWidget(updater);contentStack->addWidget(appearance);
+        workspace->addWidget(menu,0,Qt::AlignTop);
+        workspace->addWidget(contentStack,1,Qt::AlignTop);
+        root->addLayout(workspace,1);
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
-            auto r=request("set_language",index); if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());
-            else {language=index; rebuildLanguage();}
+            auto r=request("set_language",index);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());else{language=index;rebuildLanguage();}
         });
         connect(startupCheck,&QCheckBox::toggled,this,[this](bool enabled){
             auto r=request("set_startup",enabled);
-            if(!r.value("ok").toBool()) {
-                const QString error=r.value("error").toString().isEmpty() ? "Windows could not change the startup setting. No additional error details were returned." : r.value("error").toString();
-                startupCheck->blockSignals(true); startupCheck->setChecked(!enabled); startupCheck->blockSignals(false);
-                QMessageBox::critical(this, text(enabled ? "Could not enable Start with Windows" : "Could not disable Start with Windows"), text(error));
-            } else {
-                QMessageBox::information(this,"GTA RichP",text(enabled ? "GTA RichP will start when you sign in to Windows." : "GTA RichP will no longer start automatically with Windows."));
+            if(!r.value("ok").toBool()){const QString error=r.value("error").toString().isEmpty()?"Windows could not change the startup setting.":r.value("error").toString();startupCheck->blockSignals(true);startupCheck->setChecked(!enabled);startupCheck->blockSignals(false);QMessageBox::critical(this,text("Startup setting"),text(error));}
+        });
+        connect(autoUpdates,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);if(enabled){const auto result=request("check_update");if(updaterState)updaterState->setText(result.value("ok").toBool()?(result.value("data").toObject().value("available").toBool()?"Update available":"Up to date"):"Unavailable");}});
+        connect(lightMode,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("appearance/light_mode",enabled);applyTheme(enabled);});
+        sectionButtons[0]->setChecked(true);
+        return page;
+    }
+    QWidget *makeUpdaterSettingsPage() {
+        auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
+        layout->addWidget(label("Updater","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        layout->addWidget(label("Manage update checks and choose the release channel for this installation.","font-size:11px;color:#8FA4AD;"));
+        auto *channelCard=card();auto *channelLayout=new QVBoxLayout(channelCard);channelLayout->setContentsMargins(16,14,16,14);channelLayout->setSpacing(9);
+        channelLayout->addWidget(label("Update channel","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        auto *channelRow=new QHBoxLayout;auto *channelInfo=new QVBoxLayout;channelInfo->setSpacing(3);
+        channelInfo->addWidget(label("Stable and Beta releases","font-size:11px;font-weight:650;color:#DCE8EB;"));
+        channelInfo->addWidget(label("Beta is available only when a supported published build exists.","font-size:10px;color:#8FA4AD;"));
+        channelRow->addLayout(channelInfo,1);
+        auto *channelChoice=new ArrowComboBox;channelChoice->setFixedWidth(130);
+        const auto availability=request("list_available_channels");const auto available=availability.value("data").toObject();
+        const auto state=request("get_state").value("data").toObject();
+        const QString installed=state.value("installed_channel").toString("stable");
+        channelChoice->addItem("Stable","stable");
+        channelChoice->addItem("Beta","beta");
+        const int betaIndex=channelChoice->findData("beta");
+        if(auto *model=qobject_cast<QStandardItemModel*>(channelChoice->model()))if(auto *item=model->item(betaIndex))item->setEnabled(availability.value("ok").toBool()&&available.value("beta").toBool());
+        if(installed=="alpha")channelChoice->addItem("Alpha","alpha");
+        channelChoice->setCurrentIndex(qMax(0,channelChoice->findData(state.value("update_channel").toString("stable"))));
+        channelRow->addWidget(channelChoice);channelLayout->addLayout(channelRow);
+        auto *applyChannel=action("Apply channel",true);applyChannel->setFixedWidth(120);
+        connect(applyChannel,&QPushButton::clicked,this,[this,channelChoice]{
+            const QString value=channelChoice->currentData().toString();
+            const auto response=request("set_channel",value);
+            if(!response.value("ok").toBool())QMessageBox::warning(this,"Update channel",response.value("error").toString());
+            else QMessageBox::information(this,"Update channel",value=="stable"?"Stable selected.":value=="beta"?"Beta selected.":"Alpha selected.");
+        });
+        channelLayout->addWidget(applyChannel,0,Qt::AlignRight);layout->addWidget(channelCard);
+        auto *checkCard=card();auto *checkLayout=new QVBoxLayout(checkCard);checkLayout->setContentsMargins(16,14,16,14);checkLayout->setSpacing(8);
+        checkLayout->addWidget(label("Update availability","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        checkLayout->addWidget(label("Check the selected channel for a newer supported release.","font-size:10px;color:#8FA4AD;"));
+        auto *checkButton=action("Check for updates",true);checkButton->setFixedWidth(150);
+        connect(checkButton,&QPushButton::clicked,this,[this]{
+            const auto checked=request("check_update");
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            const auto data=checked.value("data").toObject();
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
+                const auto installed=request("install_update",QCoreApplication::applicationPid());
+                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
             }
         });
-        l->addWidget(c); l->addStretch(); return page;
+        checkLayout->addWidget(checkButton,0,Qt::AlignLeft);layout->addWidget(checkCard);
+        layout->addWidget(label("Version selection and downgrade controls will be introduced as the updater evolves.","font-size:10px;color:#718891;"));
+        layout->addStretch();return page;
+    }
+    QWidget *placeholderSettingsPage(const QString &heading,const QString &description) {
+        auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
+        layout->addWidget(label(heading,"font-size:22px;font-weight:750;color:#F2F7F8;"));
+        auto *panel=card();auto *panelLayout=new QVBoxLayout(panel);panelLayout->setContentsMargins(18,16,18,16);
+        panelLayout->addWidget(label(description,"font-size:11px;color:#8FA4AD;"));
+        layout->addWidget(panel);layout->addStretch();return page;
     }
     QWidget *makeNotes() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28); root->setSpacing(14);
-        root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        root->addWidget(label(text("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        // makeNotes() is constructed before applyTheme() during startup, so read
+        // the persisted preference directly instead of relying on the theme property.
+        const bool lightNotes=QSettings().value("appearance/light_mode",false).toBool();
+        root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY",lightNotes?"color:#52666E;font-size:10px;font-weight:700;letter-spacing:2px;":"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("What's new"),lightNotes?"font-size:29px;font-weight:700;color:#172A31;":"font-size:29px;font-weight:700;color:#F2F7F8;"));
 
         auto *scroll=new QScrollArea; scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
@@ -868,6 +1123,8 @@ class Window final : public QMainWindow {
         auto *list=new QWidget; auto *items=new QVBoxLayout(list);
         items->setContentsMargins(0,2,8,2); items->setSpacing(12);
         const QList<QPair<QString,QString>> notes={
+            {"Next phase  ·  v0.6.x Beta","The next development phase will take place on the Beta channel (develop). It will bring the live GTA VI telemetry and Rich Presence work currently being explored in the separate Alpha channel into Beta for integration, testing and validation. Alpha remains a separate experimental channel; this work will not be promoted to Stable until it has been validated and explicitly approved."},
+            {"v0.5.9  ·  Settings and interface consistency foundation","Introduced a dedicated Settings workspace with General, Appearance, Telemetry, Map and Updater sections. General includes language selection, Start with Windows and automatic update-check preferences; the minimise-to-system-tray control is clearly marked as a placeholder and is not yet functional. Appearance is labelled BETA and introduces an application-wide Light Mode toggle that applies immediately and persists between launches, with Dark Mode remaining the default. Telemetry and Map remain disabled Coming Soon foundations. Refined Settings navigation so only the active section is highlighted, added and aligned section artwork, and tightened the Settings panel layout. Improved Light Mode contrast and readability across Custom Rich Presence input fields, Patch Notes, selected Settings navigation and Home System Overview artwork, while preserving the original Dark Mode presentation. The existing updater controls remain available for update checks and release-channel management; expanded version-selection and downgrade management remain future work."},
             {"v0.5.8  ·  Home dashboard and interface foundation","Introduced the redesigned Home dashboard as the foundation for the wider multi-page interface refresh. Added the Leonida sunset hero banner, Game Status, Discord Rich Presence and Monitoring cards, and a System Overview for GTA VI Integration, Telemetry, Map Services and Updater status. Added dedicated artwork for the dashboard cards and overview items, integrated the GTA RichP palm-tree branding into the application sidebar and Windows application icons, and refined card layout, logo sizing and title/status alignment. Improved the banner image presentation when the window is resized. Cleaned up the soft white halo around the Home logos while retaining the original artwork. Monitoring, telemetry and map functionality remain planned work; this release provides their UI foundations only. Launcher and updater improvements remain ongoing and will continue in later updates."},
             {"v0.5.7-hf1  ·  Release workflow branding verification","Fixed a false-positive failure in the Windows release workflow. The generated Visual Studio project contains channel-specific definitions for multiple build configurations, so checking the entire project file incorrectly flagged Stable builds. The workflow now verifies the compiled executable's actual Stable, Beta or Alpha branding. No application behaviour or features have changed."},
             {"v0.5.7  ·  Repository, documentation and packaging cleanup","Focused maintenance release. Reorganised project documentation and release notes, refreshed the README and roadmap links, and cleaned up the Windows portable package to include only the required application files and runtime dependencies. Updated GitHub Actions dependencies to Node.js 24. No new application features; existing Stable functionality is preserved."},
@@ -908,7 +1165,8 @@ class Window final : public QMainWindow {
             const QString noteDescription = translatedNote(language, entry.second);
             auto *title=new QPushButton(QString::fromUtf8("▸  ")+noteTitle);
             title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
-            auto *description=label(patchNoteHtml(noteDescription));
+            auto *description=label(patchNoteHtml(noteDescription,lightNotes));
+            description->setProperty("gtaPatchNoteDescription",noteDescription);
             description->setTextFormat(Qt::RichText);
             description->setTextInteractionFlags(Qt::TextSelectableByMouse);
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
@@ -1159,6 +1417,7 @@ public:
             QCheckBox { spacing:10px; }
             QCheckBox::indicator { width:17px; height:17px; }
         )");
+        applyTheme(QSettings().value("appearance/light_mode",false).toBool());
         setupTray();
         const auto finalChannelState=request("get_state").value("data").toObject();
         if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(finalChannelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
@@ -1181,15 +1440,16 @@ public:
                 updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#5BE09B;");
             }
         };
-        connect(&updaterStatusTimer,&QTimer::timeout,this,refreshUpdater);
+        connect(&updaterStatusTimer,&QTimer::timeout,this,[this,refreshUpdater]{if(QSettings().value("updates/automatic_checks",true).toBool())refreshUpdater();});
         updaterStatusTimer.start(60000);
-        refreshUpdater();
+        if(QSettings().value("updates/automatic_checks",true).toBool())refreshUpdater();
+        else if(updaterState)updaterState->setText("Automatic checks off");
         applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
 };
 
 int main(int argc,char **argv) {
-    QApplication app(argc,argv);app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
+    QApplication app(argc,argv);app.setOrganizationName("GTA RichP");app.setApplicationName("GTA RichP");app.setQuitOnLastWindowClosed(false);
     Window window;window.show();return app.exec();
 }
