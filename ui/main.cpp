@@ -704,29 +704,29 @@ class Window final : public QMainWindow {
         return page;
     }
     QWidget *makeLiveActivity() {
-        auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
-        l->addWidget(label("LIVE ACTIVITY  /  BETA","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label("Live Activity","font-size:29px;font-weight:700;color:#F2F7F8;"));
-        l->addWidget(label("Configure automatic game activity and Discord presence.","font-size:13px;color:#8FA4AD;"));
-        auto *preview=card(); auto *pl=new QVBoxLayout(preview); pl->setContentsMargins(24,22,24,22); pl->setSpacing(12);
-        pl->addWidget(label("PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
-        pl->addWidget(label("Grand Theft Auto VI","font-size:20px;font-weight:650;color:#F2F7F8;"));
-        pl->addWidget(label("Playing Grand Theft Auto VI","font-size:13px;color:#B4C4C9;"));
-        elapsed=label("Elapsed time  ·  00:00:00","font-size:11px;color:#7F969F;"); pl->addWidget(elapsed); l->addWidget(preview);
-        auto *controls=card(); auto *cl=new QHBoxLayout(controls); cl->setContentsMargins(22,18,22,18);
-        auto *desc=new QVBoxLayout; desc->addWidget(label("Presence status","font-size:14px;font-weight:600;color:#F2F7F8;"));
-        desc->addWidget(label("Pause or resume the Discord activity display.","font-size:12px;color:#8FA4AD;"));
-        cl->addLayout(desc); cl->addStretch(); presenceToggle=action(text("Pause presence"),true); cl->addWidget(presenceToggle);
-        connect(presenceToggle,&QPushButton::clicked,this,[this]{
-            const bool wasEnabled=request("get_state").value("data").toObject().value("presence_enabled").toBool(true);
-            auto r=request("toggle_presence");
-            if(!r.value("ok").toBool()){QMessageBox::warning(this,"GTA RichP",r.value("error").toString());return;}
-            if(wasEnabled) {
-                presenceToggle->setStyleSheet("QPushButton{background:#E34B5B;color:#FFFFFF;border:1px solid #FF9AA5;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:1px;}");
-                QTimer::singleShot(220,this,[this]{applyState();});
-            } else applyState();
-        });
-        l->addWidget(controls); l->addStretch(); return page;
+        auto *page=new QWidget; auto *root=new QVBoxLayout(page);
+        root->setContentsMargins(34,30,34,28); root->setSpacing(14);
+        root->addWidget(label("LIVE ACTIVITY  /  BETA","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label("Live Activity","font-size:29px;font-weight:700;color:#F2F7F8;"));
+        root->addWidget(label("Automatic game activity uses supported telemetry when available. Custom Presence takes priority while enabled.","font-size:13px;color:#8FA4AD;"));
+        const auto initial=request("get_state").value("data").toObject();
+        auto *controls=card(); auto *cl=new QVBoxLayout(controls); cl->setContentsMargins(20,18,20,18); cl->setSpacing(12);
+        auto *enabled=new QCheckBox(text("Enable Live Activity")); enabled->setChecked(initial.value("automatic_activity_enabled").toBool(false));
+        enabled->setStyleSheet("color:#F2F7F8;font-size:13px;font-weight:700;"); cl->addWidget(enabled);
+        cl->addWidget(label("Custom Presence overrides Live Activity whenever Custom Presence is enabled.","font-size:11px;color:#8298A1;"));
+        auto *mapArea=new QCheckBox(text("Show Map Area")); auto *vehicle=new QCheckBox(text("Show Vehicle Activity")); auto *mission=new QCheckBox(text("Show Mission Status"));
+        for(auto *item:{mapArea,vehicle,mission}) { item->setStyleSheet("color:#D8E3E6;font-size:12px;"); cl->addWidget(item); }
+        mapArea->setChecked(initial.value("show_map_area").toBool(true)); vehicle->setChecked(initial.value("show_vehicle_activity").toBool(true)); mission->setChecked(initial.value("show_mission_status").toBool(true));
+        auto *statusCard=card(); auto *sl=new QVBoxLayout(statusCard); sl->setContentsMargins(20,18,20,18); sl->setSpacing(8);
+        sl->addWidget(label("TELEMETRY CONNECTION","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
+        auto *status=label(initial.value("telemetry_status").toString("Waiting for compatible game telemetry"),"font-size:13px;font-weight:650;color:#DCE7EA;"); sl->addWidget(status);
+        sl->addWidget(label("The current integration reports player availability and on-foot or in-vehicle state. Map area and mission details are not yet available.","font-size:11px;color:#8298A1;"));
+        auto updateEnabled=[enabled,mapArea,vehicle,mission](bool active){mapArea->setEnabled(active);vehicle->setEnabled(active);mission->setEnabled(active);}; updateEnabled(enabled->isChecked());
+        auto save=[this,enabled,mapArea,vehicle,mission,status]{const auto r=request("set_automatic_activity",QJsonObject{{"enabled",enabled->isChecked()},{"show_map_area",mapArea->isChecked()},{"show_vehicle_activity",vehicle->isChecked()},{"show_mission_status",mission->isChecked()}}); if(!r.value("ok").toBool()){status->setText(r.value("error").toString());status->setStyleSheet("font-size:11px;color:#FF8795;");}};
+        connect(enabled,&QCheckBox::toggled,this,[updateEnabled,save](bool active){updateEnabled(active);save();});
+        connect(mapArea,&QCheckBox::toggled,this,[save](bool){save();}); connect(vehicle,&QCheckBox::toggled,this,[save](bool){save();}); connect(mission,&QCheckBox::toggled,this,[save](bool){save();});
+        auto *timer=new QTimer(page); connect(timer,&QTimer::timeout,this,[this,status]{const auto r=request("get_state");if(r.value("ok").toBool())status->setText(r.value("data").toObject().value("telemetry_status").toString("Waiting for compatible game telemetry"));}); timer->start(2000);
+        root->addWidget(controls); root->addWidget(statusCard); root->addStretch(); return page;
     }
     QWidget *makeCustomPresence() {
         auto *page=new QWidget;
