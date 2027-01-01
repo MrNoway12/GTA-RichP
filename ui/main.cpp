@@ -701,15 +701,17 @@ class Window final : public QMainWindow {
         addOverviewItem(":/home/map-services.png","⌖","Map Services","Coming soon","#8B9AA2");
         addOverviewItem(":/home/updater.png","↻","Updater","Checking…","#8B9AA2",&updaterState);
         overviewLayout->addLayout(items);
-        auto *presenceRow=new QHBoxLayout; presenceRow->setSpacing(10);
+        root->addWidget(overview);
+        auto *presencePanel=card();
+        auto *presenceRow=new QHBoxLayout(presencePanel); presenceRow->setContentsMargins(19,12,19,12); presenceRow->setSpacing(10);
         auto *presenceCopy=new QVBoxLayout; presenceCopy->setSpacing(3);
         presenceCopy->addWidget(label("Discord Presence","font-size:11px;font-weight:700;color:#DCE7EA;"));
         presenceBadge=label("Presence enabled","font-size:10px;font-weight:700;color:#5BE09B;"); presenceCopy->addWidget(presenceBadge);
         presenceRow->addLayout(presenceCopy); presenceRow->addStretch();
         presenceToggle=action(text("Pause presence"),true);
         connect(presenceToggle,&QPushButton::clicked,this,[this]{const auto r=request("toggle_presence");if(!r.value("ok").toBool()){QMessageBox::warning(this,"GTA RichP",r.value("error").toString());return;}applyState();});
-        presenceRow->addWidget(presenceToggle); overviewLayout->addLayout(presenceRow);
-        root->addWidget(overview);
+        presenceRow->addWidget(presenceToggle);
+        root->addWidget(presencePanel);
         root->addStretch();
         return page;
     }
