@@ -703,11 +703,11 @@ class Window final : public QMainWindow {
         root->addStretch();
         return page;
     }
-    QWidget *makePresence() {
+    QWidget *makeLiveActivity() {
         auto *page=new QWidget; auto *l=new QVBoxLayout(page); l->setContentsMargins(34,30,34,28); l->setSpacing(18);
-        l->addWidget(label("PRESENCE  /  DISCORD","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        l->addWidget(label("Rich Presence","font-size:29px;font-weight:700;color:#F2F7F8;"));
-        l->addWidget(label(text("Check what Discord displays while VODKA is running."),"font-size:13px;color:#8FA4AD;"));
+        l->addWidget(label("LIVE ACTIVITY  /  BETA","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        l->addWidget(label("Live Activity","font-size:29px;font-weight:700;color:#F2F7F8;"));
+        l->addWidget(label("Configure automatic game activity and Discord presence.","font-size:13px;color:#8FA4AD;"));
         auto *preview=card(); auto *pl=new QVBoxLayout(preview); pl->setContentsMargins(24,22,24,22); pl->setSpacing(12);
         pl->addWidget(label("PREVIEW","font-size:10px;font-weight:700;letter-spacing:1.5px;color:#8FA4AD;"));
         pl->addWidget(label("Grand Theft Auto VI","font-size:20px;font-weight:650;color:#F2F7F8;"));
