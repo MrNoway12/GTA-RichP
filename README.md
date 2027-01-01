@@ -22,12 +22,13 @@ v0.5.9 completes the Settings and interface-consistency foundation. It adds a de
 
 The release also improves theme consistency and readability across the interface, including Custom Rich Presence input fields, Patch Notes, selected Settings navigation items and Home System Overview artwork. Settings navigation and icon presentation have been refined, and the in-app Patch Notes now document the v0.5.9 changes.
 
-**Beta development:** v0.6.0-beta.1 is the first Beta build based on the v0.5.9 Stable baseline. It introduces the selected Live Activity telemetry foundation, moves Discord Presence pause/resume controls into Home under System Overview, replaces the old Presence page with Live Activity, and adds an independent Light Sidebar preference. Custom Presence retains priority. Current telemetry reports player availability and on-foot / in-vehicle state; map area and mission details are not yet available. This is a development build, not a Stable release.
+**Beta development:** v0.6.0-beta.1 is the first Beta build based on the v0.5.9 Stable baseline. It introduces the selected Live Activity telemetry foundation, moves Discord Presence pause/resume controls into Home in a separate card below System Overview, replaces the old Presence page with Live Activity, and adds an independent Light Sidebar preference. Custom Presence retains priority. Current telemetry reports player availability and on-foot / in-vehicle state; map area and mission details are not yet available. The Beta interface localisation has also been refreshed across the seven supported languages: English, French, Spanish, German, Russian, Chinese and Japanese, covering the main workspaces, navigation, settings, status labels and common controls. This is a development build, not a Stable release.
 
 See the [GitHub Releases](https://github.com/MrNoway12/GTA-RichP/releases) page for downloads and release-specific notes.
 
 ## Features
 
+- Interface localisation in seven languages: English, French, Spanish, German, Russian, Chinese and Japanese, with language selection saved between launches.
 - Automatic GTA VI detection, including compatibility with VODKA and Tequila 1.0.0.
 - Discord Rich Presence integration.
 - Customise your Rich Presence Details and State, and save multiple named profiles.
@@ -61,7 +62,7 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | **v0.5.7-hf1** | Release workflow hotfix | Correct the false-positive Windows release branding check while retaining executable-level Stable, Beta and Alpha verification. |
 | **v0.5.8** | Home dashboard and UI foundation | Delivered: redesigned Home dashboard, Leonida banner, live status cards, System Overview, custom artwork, updated application branding and layout refinements. Launcher and updater work remains ongoing. |
 | **v0.5.9** | Settings and UI consistency | Delivered: Settings workspace, General preferences, Beta Appearance page with persistent Light Mode, disabled Telemetry and Map foundations, improved theme contrast, refreshed icons and readable Patch Notes. |
-| **v0.6.x** | Beta Live Activity and telemetry | In progress on `develop`: selected telemetry foundation, Live Activity workspace, Home presence controls, and independent sidebar appearance. Expand and validate telemetry before any Stable promotion. |
+| **v0.6.x** | Beta Live Activity, telemetry and interface polish | In progress on `develop`: selected telemetry foundation, Live Activity workspace, Home presence controls, independent sidebar appearance, and refreshed seven-language localisation. Expand and validate telemetry before any Stable promotion. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
 | **v0.8.x** | Game integration preparation | Prepare broader game integration based on validated and permitted data sources. |
 | **v0.9.x** | Optimisation and architecture | Improve performance, simplify architecture, address remaining edge cases and complete regression testing. |
@@ -130,6 +131,7 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.7-hf1 | Fixed the Windows tagged-release workflow's false-positive branding check while preserving executable-level channel verification. |
 | v0.5.8 | Introduced the redesigned Home dashboard, Leonida banner, status cards, System Overview, custom artwork, updated palm-tree branding and UI refinements. |
 | v0.5.9 | Added the Settings workspace and General preferences, Beta Appearance with persistent Light Mode, improved theme consistency and contrast, refreshed Settings and System Overview icons, and updated in-app Patch Notes. |
+| v0.6.0-beta.1 | Introduced the Live Activity telemetry foundation and workspace, moved Discord Presence controls to a separate Home card below System Overview, added independent Light Sidebar styling, and refreshed localisation across the seven supported languages. |
 
 ### Beta development history
 
