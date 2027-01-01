@@ -946,7 +946,7 @@ class Window final : public QMainWindow {
         auto *menu=card(); menu->setFixedWidth(190);
         auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
         auto *contentStack=new QStackedWidget;
-        const QStringList sections={"General","Appearance","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
+        const QStringList sections={"General","Appearance (BETA)","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
         QList<QPushButton*> sectionButtons;
         auto cleanSettingsLogo = [](const QString &resource) {
             QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
@@ -1016,7 +1016,7 @@ class Window final : public QMainWindow {
         generalLayout->addStretch();
         auto *appearance=new QWidget;auto *appearanceLayout=new QVBoxLayout(appearance);
         appearanceLayout->setContentsMargins(4,2,4,2);appearanceLayout->setSpacing(12);
-        appearanceLayout->addWidget(label("Appearance","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        appearanceLayout->addWidget(label("Appearance (BETA)","font-size:22px;font-weight:750;color:#F2F7F8;"));
         auto *lightMode=new QCheckBox;lightMode->setCursor(Qt::PointingHandCursor);
         lightMode->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
         lightMode->setChecked(QSettings().value("appearance/light_mode",false).toBool());
