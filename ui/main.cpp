@@ -368,12 +368,14 @@ class Window final : public QMainWindow {
                             const int minimum=qMin(red,qMin(green,blue));
                             const int maximum=qMax(red,qMax(green,blue));
                             const int spread=maximum-minimum;
-                            // Remove the pale, low-saturation matte around the supplied
-                            // artwork without fading the darker icon strokes themselves.
-                            const int halo=qBound(0,(minimum-188)*255/62,255) * (spread<48?1:0);
-                            const int cleanedAlpha=alpha*(255-halo)/255;
-                            if(light) line[x]=qRgba(23,42,49,cleanedAlpha);
-                            else line[x]=qRgba(red,green,blue,cleanedAlpha);
+                            // These supplied PNGs contain a pale matte baked into the
+                            // artwork. Treat the image as a shape mask: discard faint,
+                            // near-neutral edge pixels and render the remaining shape in
+                            // a high-contrast theme colour instead of preserving washed-out RGB.
+                            const bool paleMatte=(minimum>178 && spread<58);
+                            const int cleanedAlpha=(alpha<96 || paleMatte)?0:alpha;
+                            const QColor ink=light?QColor("#172A31"):QColor("#DCE7EA");
+                            line[x]=qRgba(ink.red(),ink.green(),ink.blue(),cleanedAlpha);
                         }
                     }
                     overviewLogo->setPixmap(QPixmap::fromImage(image).scaled(48,48,Qt::KeepAspectRatio,Qt::SmoothTransformation));
