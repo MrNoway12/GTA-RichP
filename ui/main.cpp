@@ -239,22 +239,27 @@ protected:
     }
 };
 
-QString patchNoteHtml(const QString &description) {
+QString patchNoteHtml(const QString &description, bool lightMode = false) {
     const QStringList sentences = description.split(
         QRegularExpression(QStringLiteral("(?<=[.!?])\\s+")), Qt::SkipEmptyParts);
+    const QString body = lightMode ? "#42545B" : "#A9BBC1";
+    const QString strong = lightMode ? "#172A31" : "#EAF1F3";
+    const QString heading = lightMode ? "#263C44" : "#DCE8EB";
+    const QString rule = lightMode ? "#D5E0E3" : "#2B414B";
     QString html = QStringLiteral(
-        "<div style='color:#A9BBC1; font-size:12px; line-height:150%;'>"
-        "<hr style='border:0; border-top:1px solid #2B414B; margin:2px 0 12px 0;'/>");
+        "<div style='color:%1; font-size:12px; line-height:150%;'>"
+        "<hr style='border:0; border-top:1px solid %2; margin:2px 0 12px 0;'/>")
+        .arg(body, rule);
 
     if (!sentences.isEmpty()) {
-        html += QStringLiteral("<p style='margin:0 0 12px 0;'><b style='color:#EAF1F3;'>%1</b></p>")
-                    .arg(sentences.first().toHtmlEscaped());
+        html += QStringLiteral("<p style='margin:0 0 12px 0;'><b style='color:%1;'>%2</b></p>")
+                    .arg(strong, sentences.first().toHtmlEscaped());
     }
 
     if (sentences.size() > 1) {
         html += QStringLiteral(
-            "<p style='margin:0 0 7px 0; color:#DCE8EB;'><b>What's included in this update</b></p>"
-            "<ul style='margin-top:0; margin-bottom:0; padding-left:20px;'>");
+            "<p style='margin:0 0 7px 0; color:%1;'><b>What's included in this update</b></p>"
+            "<ul style='margin-top:0; margin-bottom:0; padding-left:20px;'>").arg(heading);
         for (int i = 1; i < sentences.size(); ++i) {
             const QString sentence = sentences.at(i).trimmed();
             const int colon = sentence.indexOf(':');
@@ -269,8 +274,8 @@ QString patchNoteHtml(const QString &description) {
                 lead = words.mid(0, leadWords).join(' ');
                 remainder = words.mid(leadWords).join(' ');
             }
-            html += QStringLiteral("<li style='margin:0 0 7px 0; padding-left:3px;'><b style='color:#EAF1F3;'>%1</b>%2%3</li>")
-                        .arg(lead.toHtmlEscaped(),
+            html += QStringLiteral("<li style='margin:0 0 7px 0; padding-left:3px;'><b style='color:%1;'>%2</b>%3%4</li>")
+                        .arg(strong, lead.toHtmlEscaped(),
                              remainder.isEmpty() ? QString() : QStringLiteral(" "),
                              remainder.toHtmlEscaped());
         }
@@ -1077,8 +1082,9 @@ class Window final : public QMainWindow {
     QWidget *makeNotes() {
         auto *page=new QWidget; auto *root=new QVBoxLayout(page);
         root->setContentsMargins(34,30,34,28); root->setSpacing(14);
-        root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY","color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
-        root->addWidget(label(text("What's new"),"font-size:29px;font-weight:700;color:#F2F7F8;"));
+        const bool lightNotes=property("gtaLightMode").toBool();
+        root->addWidget(label("RELEASE NOTES  /  CHANGE HISTORY",lightNotes?"color:#52666E;font-size:10px;font-weight:700;letter-spacing:2px;":"color:#7F969F;font-size:10px;font-weight:700;letter-spacing:2px;"));
+        root->addWidget(label(text("What's new"),lightNotes?"font-size:29px;font-weight:700;color:#172A31;":"font-size:29px;font-weight:700;color:#F2F7F8;"));
 
         auto *scroll=new QScrollArea; scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
@@ -1128,7 +1134,7 @@ class Window final : public QMainWindow {
             const QString noteDescription = translatedNote(language, entry.second);
             auto *title=new QPushButton(QString::fromUtf8("▸  ")+noteTitle);
             title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
-            auto *description=label(patchNoteHtml(noteDescription));
+            auto *description=label(patchNoteHtml(noteDescription,lightNotes));
             description->setTextFormat(Qt::RichText);
             description->setTextInteractionFlags(Qt::TextSelectableByMouse);
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
