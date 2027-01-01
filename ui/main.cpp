@@ -354,6 +354,10 @@ class Window final : public QMainWindow {
                 widget->setProperty("gtaDarkStyle",widget->styleSheet());
             const QString original=widget->property("gtaDarkStyle").toString();
             widget->setStyleSheet(light?recolour(original):original);
+            auto *patchNoteLabel=qobject_cast<QLabel*>(widget);
+            if(patchNoteLabel && patchNoteLabel->property("gtaPatchNoteDescription").isValid()) {
+                patchNoteLabel->setText(patchNoteHtml(patchNoteLabel->property("gtaPatchNoteDescription").toString(),light));
+            }
             auto *overviewLogo=qobject_cast<QLabel*>(widget);
             if(overviewLogo && overviewLogo->property("gtaOverviewLogo").isValid()) {
                 QImage image(overviewLogo->property("gtaOverviewLogo").toString());
@@ -1161,6 +1165,7 @@ class Window final : public QMainWindow {
             auto *title=new QPushButton(QString::fromUtf8("▸  ")+noteTitle);
             title->setCheckable(true); title->setChecked(false); title->setStyleSheet("QPushButton{text-align:left;background:transparent;border:0;padding:2px;color:#35D6C5;font-size:13px;font-weight:700;} QPushButton:hover{color:#7BEBDD;}");
             auto *description=label(patchNoteHtml(noteDescription,lightNotes));
+            description->setProperty("gtaPatchNoteDescription",noteDescription);
             description->setTextFormat(Qt::RichText);
             description->setTextInteractionFlags(Qt::TextSelectableByMouse);
             title->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Minimum);
