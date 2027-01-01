@@ -517,8 +517,9 @@ class Window final : public QMainWindow {
         // Update availability is refreshed on its own slower timer; the
         // normal one-second game poll must never trigger a network request.
         if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
+        if (presenceBadge) presenceBadge->setText(enabled ? text("Presence enabled") : text("Presence paused"));
         if (presenceToggle) {
-            presenceToggle->setText(enabled ? text("Pause presence") : text("PAUSED"));
+            presenceToggle->setText(enabled ? text("Pause presence") : text("Resume presence"));
             presenceToggle->setStyleSheet(enabled ? QString() :
                 "QPushButton{background:#7F2632;color:#FFFFFF;border:1px solid #E05B68;border-radius:8px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:1px;} QPushButton:hover{background:#96313E;border-color:#FF8795;}");
         }
@@ -699,6 +700,14 @@ class Window final : public QMainWindow {
         addOverviewItem(":/home/map-services.png","⌖","Map Services","Coming soon","#8B9AA2");
         addOverviewItem(":/home/updater.png","↻","Updater","Checking…","#8B9AA2",&updaterState);
         overviewLayout->addLayout(items);
+        auto *presenceRow=new QHBoxLayout; presenceRow->setSpacing(10);
+        auto *presenceCopy=new QVBoxLayout; presenceCopy->setSpacing(3);
+        presenceCopy->addWidget(label("Discord Presence","font-size:11px;font-weight:700;color:#DCE7EA;"));
+        presenceBadge=label("Presence enabled","font-size:10px;font-weight:700;color:#5BE09B;"); presenceCopy->addWidget(presenceBadge);
+        presenceRow->addLayout(presenceCopy); presenceRow->addStretch();
+        presenceToggle=action(text("Pause presence"),true);
+        connect(presenceToggle,&QPushButton::clicked,this,[this]{const auto r=request("toggle_presence");if(!r.value("ok").toBool()){QMessageBox::warning(this,"GTA RichP",r.value("error").toString());return;}applyState();});
+        presenceRow->addWidget(presenceToggle); overviewLayout->addLayout(presenceRow);
         root->addWidget(overview);
         root->addStretch();
         return page;
@@ -1232,6 +1241,8 @@ public:
         QString shownVersion=QString::fromLatin1(GTA_RP_VERSION);
 #ifdef GTA_RP_ALPHA
         shownVersion="Alpha."+shownVersion.section("-alpha.",1).replace("hotfix","hf");
+#elif defined(GTA_RP_BETA)
+        shownVersion="Beta."+shownVersion.section("-beta.",1);
 #else
         shownVersion="v"+shownVersion;
 #endif
