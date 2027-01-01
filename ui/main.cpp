@@ -343,6 +343,40 @@ class Window final : public QMainWindow {
                 widget->setProperty("gtaDarkStyle",widget->styleSheet());
             const QString original=widget->property("gtaDarkStyle").toString();
             widget->setStyleSheet(light?recolour(original):original);
+            auto *button=qobject_cast<QPushButton*>(widget);
+            if(button && button->property("gtaSettingsLogo").isValid()) {
+                QImage image(button->property("gtaSettingsLogo").toString());
+                if(!image.isNull()) {
+                    image=image.convertToFormat(QImage::Format_ARGB32);
+                    const QColor ink=light?QColor("#172A31"):QColor("#56DCCD");
+                    for(int y=0;y<image.height();++y) {
+                        QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
+                        for(int x=0;x<image.width();++x) {
+                            const int alpha=qAlpha(line[x]);
+                            line[x]=qRgba(ink.red(),ink.green(),ink.blue(),alpha);
+                        }
+                    }
+                    button->setIcon(QIcon(QPixmap::fromImage(image)));
+                }
+            }
+            if(button && button->property("gtaSettingsGlyph").isValid()) {
+                QPixmap glyph(24,24); glyph.fill(Qt::transparent);
+                QPainter painter(&glyph); painter.setRenderHint(QPainter::Antialiasing);
+                QPen pen(light?QColor("#172A31"):QColor("#56DCCD"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin);
+                painter.setPen(pen); painter.setBrush(Qt::NoBrush);
+                if(button->property("gtaSettingsGlyph").toInt()==0) {
+                    painter.drawEllipse(QRectF(3,3,18,18));
+                    painter.drawLine(12,10,12,16);
+                    painter.drawPoint(QPointF(12,7));
+                } else {
+                    painter.drawEllipse(QRectF(7,7,10,10));
+                    painter.drawLine(12,1,12,4); painter.drawLine(12,20,12,23);
+                    painter.drawLine(1,12,4,12); painter.drawLine(20,12,23,12);
+                    painter.drawLine(4.2,4.2,6.3,6.3); painter.drawLine(17.7,17.7,19.8,19.8);
+                    painter.drawLine(4.2,19.8,6.3,17.7); painter.drawLine(17.7,6.3,19.8,4.2);
+                }
+                painter.end(); button->setIcon(QIcon(glyph));
+            }
         }
         if(!property("gtaDarkStyle").isValid())
             setProperty("gtaDarkStyle",styleSheet());
@@ -900,9 +934,9 @@ class Window final : public QMainWindow {
             auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setAutoExclusive(false);
             button->setCursor(i==0||i==4?Qt::PointingHandCursor:Qt::ArrowCursor);
             button->setStyleSheet("QPushButton{text-align:left;background:transparent;color:#A9BBC1;border:0;border-radius:7px;padding:10px 12px;font-size:11px;font-weight:650;} QPushButton:checked{background:#155B58;color:#E9FFFF;} QPushButton:disabled{color:#53666E;background:transparent;}");
-            if(i==0)button->setIcon(style()->standardIcon(QStyle::SP_FileDialogInfoView));
-            else if(i==1)button->setIcon(style()->standardIcon(QStyle::SP_DesktopIcon));
-            else if(i>=2){const QPixmap icon=cleanSettingsLogo(sectionIcons[i]);if(!icon.isNull())button->setIcon(QIcon(icon));}
+            if(i==0)button->setProperty("gtaSettingsGlyph",0);
+            else if(i==1)button->setProperty("gtaSettingsGlyph",1);
+            else if(i>=2)button->setProperty("gtaSettingsLogo",sectionIcons[i]);
             button->setIconSize(QSize(19,19));
             if(i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
             sectionButtons.push_back(button); menuLayout->addWidget(button);
