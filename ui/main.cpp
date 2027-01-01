@@ -312,6 +312,37 @@ class Window final : public QMainWindow {
     qint64 startedAt = 0;
 
     QString text(const QString &source) const { return translated(language, source); }
+    void applyTheme(bool light) {
+        const QList<QPair<QString,QString>> colours = {
+            {"#0B1218","#F3F6F7"},{"#0D171E","#FFFFFF"},{"#111F27","#FFFFFF"},{"#111E26","#FFFFFF"},{"#101C24","#F8FAFB"},
+            {"#14242D","#FFFFFF"},{"#12212A","#FFFFFF"},{"#172B34","#F0F6F7"},{"#192D37","#E8F0F1"},{"#1A2B34","#E8EFF1"},
+            {"#1A2B33","#E8EFF1"},{"#1A343D","#DDE8EA"},{"#1B3039","#E6EFF0"},{"#1D3039","#D8E1E4"},{"#20343E","#D7E1E4"},
+            {"#203640","#D7E1E4"},{"#223B44","#DDE8EA"},{"#243740","#D7E1E4"},{"#2A414B","#C6D3D7"},{"#2B414B","#C6D3D7"},
+            {"#304650","#C6D3D7"},{"#35515C","#B8C9CE"},{"#42636C","#35AFA5"},{"#17343A","#DDF5F2"},{"#155B58","#DDF5F2"},
+            {"#91A5AD","#52666E"},{"#91A5AE","#52666E"},{"#8FA4AD","#64777E"},{"#8298A1","#687B82"},{"#7F969F","#657980"},
+            {"#718891","#657980"},{"#627A84","#657980"},{"#A9BBC1","#344B53"},{"#AFC1C6","#344B53"},{"#C8D6DA","#344B53"},
+            {"#DCE8EB","#263C44"},{"#DCE7EA","#263C44"},{"#EAF1F3","#172A31"},{"#F2F7F8","#14272E"},{"#42E0CE","#159F93"},
+            {"#4AE0D0","#159F93"},{"#56DCCD","#159F93"},{"#66E2D3","#159F93"},{"#72E6D8","#159F93"},{"#7BEBDD","#159F93"}
+        };
+        auto recolour=[&colours](QString css){for(const auto &pair:colours)css.replace(pair.first,pair.second,Qt::CaseInsensitive);return css;};
+        for(QWidget *widget:findChildren<QWidget*>()){
+            if(!widget->property("gtaDarkStyle").isValid())widget->setProperty("gtaDarkStyle",widget->styleSheet());
+            const QString original=widget->property("gtaDarkStyle").toString();
+            widget->setStyleSheet(light?recolour(original):original);
+        }
+        if(!property("gtaDarkStyle").isValid())setProperty("gtaDarkStyle",styleSheet());
+        const QString original=property("gtaDarkStyle").toString();
+        setStyleSheet(light?recolour(original):original);
+        QPalette palette=qApp->palette();
+        palette.setColor(QPalette::Window,QColor(light?"#F3F6F7":"#0B1218"));
+        palette.setColor(QPalette::WindowText,QColor(light?"#172A31":"#EAF1F3"));
+        palette.setColor(QPalette::Base,QColor(light?"#FFFFFF":"#101C24"));
+        palette.setColor(QPalette::AlternateBase,QColor(light?"#E8EFF1":"#111E26"));
+        palette.setColor(QPalette::Text,QColor(light?"#172A31":"#EAF1F3"));
+        palette.setColor(QPalette::Button,QColor(light?"#E8EFF1":"#1A2B34"));
+        palette.setColor(QPalette::ButtonText,QColor(light?"#172A31":"#C8D6DA"));
+        qApp->setPalette(palette);setProperty("gtaLightMode",light);update();
+    }
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
@@ -321,6 +352,7 @@ class Window final : public QMainWindow {
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         selectPage(current);
+        applyTheme(QSettings().value("appearance/light_mode",false).toBool());
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
@@ -840,7 +872,7 @@ class Window final : public QMainWindow {
         auto *menu=card(); menu->setFixedWidth(190);
         auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
         auto *contentStack=new QStackedWidget;
-        const QStringList sections={"General","Appearance (Coming soon)","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
+        const QStringList sections={"General","Appearance","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
         QList<QPushButton*> sectionButtons;
         auto cleanSettingsLogo = [](const QString &resource) {
             QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
@@ -860,15 +892,16 @@ class Window final : public QMainWindow {
             auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setAutoExclusive(false);
             button->setCursor(i==0||i==4?Qt::PointingHandCursor:Qt::ArrowCursor);
             button->setStyleSheet("QPushButton{text-align:left;background:transparent;color:#A9BBC1;border:0;border-radius:7px;padding:10px 12px;font-size:11px;font-weight:650;} QPushButton:checked{background:#155B58;color:#E9FFFF;} QPushButton:disabled{color:#53666E;background:transparent;}");
-            if(i==2||i==3||i==4){
-                const QPixmap icon=cleanSettingsLogo(sectionIcons[i]);
-                if(!icon.isNull()){button->setIcon(QIcon(icon));button->setIconSize(QSize(19,19));}
-            }
-            if(i==1||i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
+            if(i==0)button->setIcon(style()->standardIcon(QStyle::SP_FileDialogInfoView));
+            else if(i==1)button->setIcon(style()->standardIcon(QStyle::SP_DesktopIcon));
+            else if(i>=2){const QPixmap icon=cleanSettingsLogo(sectionIcons[i]);if(!icon.isNull())button->setIcon(QIcon(icon));}
+            button->setIconSize(QSize(19,19));
+            if(i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
             sectionButtons.push_back(button); menuLayout->addWidget(button);
-            if(i==0||i==4) connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{contentStack->setCurrentIndex(i==4?1:0);for(int j=0;j<sectionButtons.size();++j)sectionButtons[j]->setChecked(j==i);});
+            if(i==0||i==1||i==4)connect(button,&QPushButton::clicked,this,[contentStack,sectionButtons,i]{contentStack->setCurrentIndex(i==0?0:i==4?1:2);for(int j=0;j<sectionButtons.size();++j)sectionButtons[j]->setChecked(j==i);});
         }
-        menuLayout->addStretch();
+        menu->setSizePolicy(QSizePolicy::Fixed,QSizePolicy::Minimum);
+        menu->setMaximumHeight(menuLayout->sizeHint().height()+20);
         auto *general=new QWidget; auto *generalLayout=new QVBoxLayout(general); generalLayout->setContentsMargins(4,2,4,2); generalLayout->setSpacing(12);
         generalLayout->addWidget(label("General","font-size:22px;font-weight:750;color:#F2F7F8;"));
         auto addSetting=[this,generalLayout](const QString &heading,const QString &description,QWidget *control){
@@ -889,11 +922,22 @@ class Window final : public QMainWindow {
         autoUpdates->setChecked(QSettings().value("updates/automatic_checks",true).toBool());
         addSetting("Check for updates automatically","Automatically check for updates on startup.",autoUpdates);
         generalLayout->addStretch();
-        auto *appearance=placeholderSettingsPage("Appearance","Appearance controls will be introduced in a future update.");
+        auto *appearance=new QWidget;auto *appearanceLayout=new QVBoxLayout(appearance);
+        appearanceLayout->setContentsMargins(4,2,4,2);appearanceLayout->setSpacing(12);
+        appearanceLayout->addWidget(label("Appearance","font-size:22px;font-weight:750;color:#F2F7F8;"));
+        auto *lightMode=new QCheckBox;lightMode->setCursor(Qt::PointingHandCursor);
+        lightMode->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
+        lightMode->setChecked(QSettings().value("appearance/light_mode",false).toBool());
+        auto *themeRow=card();auto *themeLayout=new QHBoxLayout(themeRow);themeLayout->setContentsMargins(16,12,16,12);themeLayout->setSpacing(12);
+        auto *themeCopy=new QVBoxLayout;themeCopy->setSpacing(3);
+        themeCopy->addWidget(label("Light Mode","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        themeCopy->addWidget(label("Switch the application to a brighter colour scheme.","font-size:10px;color:#8FA4AD;"));
+        themeLayout->addLayout(themeCopy,1);themeLayout->addWidget(lightMode,0,Qt::AlignVCenter);
+        appearanceLayout->addWidget(themeRow);appearanceLayout->addStretch();
         auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
         auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
         auto *updater=makeUpdaterSettingsPage();
-        contentStack->addWidget(general);contentStack->addWidget(updater);
+        contentStack->addWidget(general);contentStack->addWidget(updater);contentStack->addWidget(appearance);
         workspace->addWidget(menu);workspace->addWidget(contentStack,1);root->addLayout(workspace,1);
         connect(languageCombo,qOverload<int>(&QComboBox::currentIndexChanged),this,[this](int index){
             auto r=request("set_language",index);if(!r.value("ok").toBool())QMessageBox::warning(this,"GTA RichP",r.value("error").toString());else{language=index;rebuildLanguage();}
@@ -903,6 +947,7 @@ class Window final : public QMainWindow {
             if(!r.value("ok").toBool()){const QString error=r.value("error").toString().isEmpty()?"Windows could not change the startup setting.":r.value("error").toString();startupCheck->blockSignals(true);startupCheck->setChecked(!enabled);startupCheck->blockSignals(false);QMessageBox::critical(this,text("Startup setting"),text(error));}
         });
         connect(autoUpdates,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);if(enabled){const auto result=request("check_update");if(updaterState)updaterState->setText(result.value("ok").toBool()?(result.value("data").toObject().value("available").toBool()?"Update available":"Up to date"):"Unavailable");}});
+        connect(lightMode,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("appearance/light_mode",enabled);applyTheme(enabled);});
         sectionButtons[0]->setChecked(true);
         return page;
     }
@@ -1160,6 +1205,7 @@ public:
         auto *content=new QWidget;auto *cr=new QVBoxLayout(content);cr->setContentsMargins(0,0,0,0);cr->addWidget(pages);
         pages->addWidget(makeHome());pages->addWidget(makePresence());pages->addWidget(makeCustomPresence());pages->addWidget(makeSettings());pages->addWidget(makeNotes());pages->addWidget(makeLogs());
         outer->addWidget(side);outer->addWidget(content,1);setCentralWidget(central);selectPage(0);
+        applyTheme(QSettings().value("appearance/light_mode",false).toBool());
         setStyleSheet(R"(
             QMainWindow { background:#0B1218; color:#EAF1F3; font-family:"Segoe UI"; }\n            QWidget { background:transparent; color:#EAF1F3; font-family:"Segoe UI"; }
             #sidebar { background:#0D171E; border-right:1px solid #1D3039; }
