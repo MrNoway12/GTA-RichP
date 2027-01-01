@@ -426,7 +426,23 @@ class Window final : public QMainWindow {
     }
     void applySidebarTheme(bool light) {
         if(!sidebar) return;
-        sidebar->setStyleSheet(light ? "QFrame#sidebar{background:#E8EFF1;border-right:1px solid #C7D3D7;} QFrame#sidebar #sidebarStatus{background:#FFFFFF;border:1px solid #C8D4D8;border-radius:10px;}" : "QFrame#sidebar{background:#0D171E;border-right:1px solid #1D3039;} QFrame#sidebar #sidebarStatus{background:#111F27;border:1px solid #203640;border-radius:10px;}");
+        const QString sidebarStyle = light
+            ? "QFrame#sidebar{background:#E8EFF1;border-right:1px solid #C7D3D7;}"
+              "QFrame#sidebar #sidebarStatus{background:#FFFFFF;border:1px solid #C8D4D8;border-radius:10px;}"
+              "QFrame#sidebar QPushButton#navButton{background:transparent;color:#52666E;border:0;border-radius:8px;text-align:left;padding:12px 13px;font-size:12px;font-weight:600;}"
+              "QFrame#sidebar QPushButton#navButton:hover{background:#DCE7EA;color:#172A31;}"
+              "QFrame#sidebar QPushButton#navButton[active=\"true\"]{background:#FFFFFF;color:#147F78;border-left:3px solid #35BFB2;padding-left:10px;}"
+            : "QFrame#sidebar{background:#0D171E;border-right:1px solid #1D3039;}"
+              "QFrame#sidebar #sidebarStatus{background:#111F27;border:1px solid #203640;border-radius:10px;}"
+              "QFrame#sidebar QPushButton#navButton{background:transparent;color:#91A5AD;border:0;border-radius:8px;text-align:left;padding:12px 13px;font-size:12px;font-weight:600;}"
+              "QFrame#sidebar QPushButton#navButton:hover{background:#14242D;color:#EAF1F3;}"
+              "QFrame#sidebar QPushButton#navButton[active=\"true\"]{background:#17343A;color:#4AE0D0;border-left:3px solid #35D6C5;padding-left:10px;}";
+        sidebar->setStyleSheet(sidebarStyle);
+        for(auto *button:nav) {
+            button->style()->unpolish(button);
+            button->style()->polish(button);
+            button->update();
+        }
     }
     void rebuildLanguage() {
         const int current = pages->currentIndex();
