@@ -364,14 +364,19 @@ class Window final : public QMainWindow {
                         for(int x=0;x<image.width();++x) {
                             const QRgb pixel=line[x];
                             const int alpha=qAlpha(pixel);
-                            const int whiteness=qMin(qRed(pixel),qMin(qGreen(pixel),qBlue(pixel)));
-                            const int halo=qBound(0,(whiteness-205)*255/50,255);
+                            const int red=qRed(pixel), green=qGreen(pixel), blue=qBlue(pixel);
+                            const int minimum=qMin(red,qMin(green,blue));
+                            const int maximum=qMax(red,qMax(green,blue));
+                            const int spread=maximum-minimum;
+                            // Remove the pale, low-saturation matte around the supplied
+                            // artwork without fading the darker icon strokes themselves.
+                            const int halo=qBound(0,(minimum-188)*255/62,255) * (spread<48?1:0);
                             const int cleanedAlpha=alpha*(255-halo)/255;
                             if(light) line[x]=qRgba(23,42,49,cleanedAlpha);
-                            else line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),cleanedAlpha);
+                            else line[x]=qRgba(red,green,blue,cleanedAlpha);
                         }
                     }
-                    overviewLogo->setPixmap(QPixmap::fromImage(image).scaled(30,30,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+                    overviewLogo->setPixmap(QPixmap::fromImage(image).scaled(48,48,Qt::KeepAspectRatio,Qt::SmoothTransformation));
                 }
             }
             auto *button=qobject_cast<QPushButton*>(widget);
@@ -668,11 +673,11 @@ class Window final : public QMainWindow {
             auto *item = new QHBoxLayout;
             item->setSpacing(10);
             auto *icon = new QLabel;
-            icon->setFixedSize(42,42);
+            icon->setFixedSize(48,48);
             icon->setAlignment(Qt::AlignCenter);
             icon->setProperty("gtaOverviewLogo",resource);
             const QPixmap pix(resource);
-            if(!pix.isNull()) icon->setPixmap(pix.scaled(30,30,Qt::KeepAspectRatio,Qt::SmoothTransformation));
+            if(!pix.isNull()) icon->setPixmap(pix.scaled(48,48,Qt::KeepAspectRatio,Qt::SmoothTransformation));
             else icon->setText(fallback);
             icon->setStyleSheet("background:transparent;border:0;");
             auto *copy = new QVBoxLayout;
