@@ -916,19 +916,6 @@ class Window final : public QMainWindow {
         auto *contentStack=new QStackedWidget;
         const QStringList sections={"General","Appearance","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
         QList<QPushButton*> sectionButtons;
-        auto cleanSettingsLogo = [](const QString &resource) {
-            QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
-            if(image.isNull()) return QPixmap();
-            for(int y=0;y<image.height();++y){
-                QRgb *line=reinterpret_cast<QRgb*>(image.scanLine(y));
-                for(int x=0;x<image.width();++x){
-                    const QRgb pixel=line[x]; const int alpha=qAlpha(pixel);
-                    if(alpha<145) line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),0);
-                    else line[x]=qRgba(qRed(pixel),qGreen(pixel),qBlue(pixel),qMin(255,(alpha-145)*255/110));
-                }
-            }
-            return QPixmap::fromImage(image);
-        };
         const QStringList sectionIcons={"", "", ":/home/telemetry.png", ":/home/map-services.png", ":/home/updater.png"};
         for(int i=0;i<sections.size();++i){
             auto *button=new QPushButton(sections[i]); button->setCheckable(true); button->setAutoExclusive(false);
