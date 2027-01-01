@@ -305,7 +305,6 @@ class Window final : public QMainWindow {
     QLabel *monitoringState{}, *integrationState{}, *updaterState{};
     QPushButton *presenceToggle{};
     QFrame *sidebar{};
-    QFrame *sidebar{};
     QComboBox *languageCombo{};
     QComboBox *channelCombo{};
     QCheckBox *startupCheck{};
