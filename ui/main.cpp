@@ -317,6 +317,9 @@ class Window final : public QMainWindow {
         // Only colours change; geometry, spacing, borders and widget hierarchy stay untouched.
         const QList<QPair<QString,QString>> colours = {
             {"#0B1218","#F3F6F7"}, {"#0D171E","#E8EFF1"},
+            {"#151F27","#FFFFFF"}, {"#29343C","#D5E0E3"},
+            {"#27323A","#E5ECEE"}, {"#3B4850","#C5D1D5"},
+            {"#87939A","#53666E"}, {"#82919A","#53666E"},
             {"#111F27","#FFFFFF"}, {"#111E26","#FFFFFF"}, {"#101C24","#FFFFFF"},
             {"#14242D","#F5F8F9"}, {"#12212A","#FFFFFF"}, {"#172B34","#F0F5F6"},
             {"#192D37","#E8EFF1"}, {"#1A2B34","#E8EFF1"}, {"#1A2B33","#E8EFF1"},
