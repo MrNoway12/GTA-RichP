@@ -79,6 +79,49 @@ const QString accent = "#35D6C5";
 const QStringList languages = {"English","Français","Español","Deutsch","Русский","中文","日本語"};
 QString translated(int language, const QString &source) {
     static const QHash<QString, QStringList> words = {
+        {"Game Session",["Game Session","Session de jeu","Sesión de juego","Spielsitzung","Игровая сессия","游戏会话","ゲームセッション"]},
+        {"Monitor GTA VI, manage your presence and access game services.",["Monitor GTA VI, manage your presence and access game services.","Surveillez GTA VI, gérez votre présence et accédez aux services du jeu.","Supervisa GTA VI, gestiona tu presencia y accede a los servicios del juego.","Überwache GTA VI, verwalte deine Präsenz und nutze Spieldienste.","Следите за GTA VI, управляйте статусом и используйте игровые сервисы.","监控 GTA VI、管理状态并访问游戏服务。","GTA VIを監視し、プレゼンスを管理してゲームサービスにアクセスします。"]},
+        {"Leonida is calling.",["Leonida is calling.","Leonida vous appelle.","Leonida te llama.","Leonida ruft.","Леонида зовёт.","莱奥尼达在呼唤。","レオニダが呼んでいる。"]},
+        {"Your GTA VI companion is ready when the game is detected.",["Your GTA VI companion is ready when the game is detected.","Votre compagnon GTA VI est prêt dès que le jeu est détecté.","Tu compañero de GTA VI estará listo cuando se detecte el juego.","Dein GTA-VI-Begleiter ist bereit, sobald das Spiel erkannt wird.","Ваш помощник GTA VI готов, когда игра обнаружена.","检测到游戏后，您的 GTA VI 助手即可使用。","ゲームが検出されるとGTA VIコンパニオンを利用できます。"]},
+        {text("Game Status"),[text("Game Status"),"État du jeu","Estado del juego","Spielstatus","Состояние игры","游戏状态","ゲーム状態"]},
+        {text("Monitoring"),[text("Monitoring"),"Surveillance","Supervisión","Überwachung","Мониторинг","监控","モニタリング"]},
+        {text(text("Coming soon")),[text(text("Coming soon")),"Bientôt disponible","Próximamente","Demnächst verfügbar","Скоро","即将推出","近日公開"]},
+        {"System Overview",["System Overview","Vue d’ensemble du système","Resumen del sistema","Systemübersicht","Обзор системы","系统概览","システム概要"]},
+        {text("GTA VI Integration"),[text("GTA VI Integration"),"Intégration GTA VI","Integración de GTA VI","GTA-VI-Integration","Интеграция GTA VI","GTA VI 集成","GTA VI連携"]},
+        {text("Telemetry"),[text("Telemetry"),"Télémétrie","Telemetría","Telemetrie","Телеметрия","遥测","テレメトリー"]},
+        {text("Map Services"),[text("Map Services"),"Services cartographiques","Servicios de mapas","Kartendienste","Картографические сервисы","地图服务","マップサービス"]},
+        {text("Updater"),[text("Updater"),"Programme de mise à jour","Actualizador",text("Updater"),"Обновление","更新程序","アップデーター"]},
+        {text("Discord Presence"),[text("Discord Presence"),"Présence Discord","Presencia de Discord","Discord-Präsenz","Статус Discord","Discord 状态","Discordプレゼンス"]},
+        {"Ready",["Ready","Prêt","Listo","Bereit","Готово","就绪","準備完了"]},
+        {"Running",["Running","En cours","En ejecución","Wird ausgeführt","Работает","运行中","実行中"]},
+        {text("Game detected"),[text("Game detected"),"Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"]},
+        {text("Waiting for game"),[text("Waiting for game"),"En attente du jeu","Esperando al juego","Warte auf das Spiel","Ожидание игры","等待游戏","ゲームを待機中"]},
+        {"Automatic updates",["Automatic updates","Mises à jour automatiques","Actualizaciones automáticas","Automatische Updates","Автоматические обновления","自动更新","自動更新"]},
+        {"Checks at startup and exit",["Checks at startup and exit","Vérification au démarrage et à la fermeture","Comprueba al iniciar y salir","Prüfung beim Start und Beenden","Проверка при запуске и выходе","启动和退出时检查","起動時と終了時に確認"]},
+        {"Manage",["Manage","Gérer","Administrar","Verwalten","Управление","管理","管理"]},
+        {"Check for updates now",["Check for updates now","Rechercher les mises à jour","Buscar actualizaciones ahora","Jetzt nach Updates suchen","Проверить обновления","立即检查更新","今すぐ更新を確認"]},
+        {"Update channel",["Update channel","Canal de mise à jour","Canal de actualización","Update-Kanal","Канал обновлений","更新通道","更新チャンネル"]},
+        {"Stable selected.",["Stable selected.","Canal Stable sélectionné.","Se ha seleccionado Stable.","Stable ausgewählt.","Выбран канал Stable.","已选择 Stable。","Stableを選択しました。"]},
+        {"Beta selected.",["Beta selected.","Canal Beta sélectionné.","Se ha seleccionado Beta.","Beta ausgewählt.","Выбран канал Beta.","已选择 Beta。","Betaを選択しました。"]},
+        {"Alpha selected.",["Alpha selected.","Canal Alpha sélectionné.","Se ha seleccionado Alpha.","Alpha ausgewählt.","Выбран канал Alpha.","已选择 Alpha。","Alphaを選択しました。"]},
+        {"Apply channel",["Apply channel","Appliquer le canal","Aplicar canal","Kanal übernehmen","Применить канал","应用通道","チャンネルを適用"]},
+        {"Light Mode",["Light Mode","Mode clair","Modo claro","Heller Modus","Светлая тема","浅色模式","ライトモード"]},
+        {"Switch the application to a brighter colour scheme.",["Switch the application to a brighter colour scheme.","Passez l’application à une palette de couleurs plus claire.","Cambia la aplicación a una combinación de colores más clara.","Wechsle zu einem helleren Farbschema.","Переключите приложение на светлую цветовую схему.","将应用切换为更明亮的配色方案。","アプリを明るい配色に切り替えます。"]},
+        {"Light Sidebar",["Light Sidebar","Barre latérale claire","Barra lateral clara","Helle Seitenleiste","Светлая боковая панель","浅色侧边栏","ライトサイドバー"]},
+        {"Use a light sidebar independently of the main application theme.",["Use a light sidebar independently of the main application theme.","Utilisez une barre latérale claire indépendamment du thème principal.","Usa una barra lateral clara independientemente del tema principal.","Verwende unabhängig vom Hauptdesign eine helle Seitenleiste.","Используйте светлую боковую панель независимо от основной темы.","侧边栏可单独使用浅色外观，不影响应用主主题。","メインテーマとは独立してサイドバーを明るくします。"]},
+        {"Minimise to system tray",["Minimise to system tray","Réduire dans la zone de notification","Minimizar en la bandeja del sistema","In den Infobereich minimieren","Сворачивать в системный трей","最小化到系统托盘","システムトレイに最小化"]},
+        {"Keep the application running in the background.",["Keep the application running in the background.","Laissez l’application fonctionner en arrière-plan.","Mantén la aplicación ejecutándose en segundo plano.","Die Anwendung im Hintergrund weiter ausführen.","Оставить приложение работающим в фоновом режиме.","让应用在后台继续运行。","アプリをバックグラウンドで実行し続けます。"]},
+        {"Check for updates automatically",["Check for updates automatically","Rechercher automatiquement les mises à jour","Buscar actualizaciones automáticamente","Automatisch nach Updates suchen","Автоматически проверять обновления","自动检查更新","更新を自動確認"]},
+        {"Automatically check for updates on startup.",["Automatically check for updates on startup.","Rechercher automatiquement les mises à jour au démarrage.","Buscar actualizaciones automáticamente al iniciar.","Beim Start automatisch nach Updates suchen.","Автоматически проверять обновления при запуске.","启动时自动检查更新。","起動時に更新を自動確認します。"]},
+        {"Manage update checks and choose the release channel for this installation.",["Manage update checks and choose the release channel for this installation.","Gérez les vérifications et choisissez le canal de publication de cette installation.","Administra las comprobaciones y elige el canal de esta instalación.","Verwalte Update-Prüfungen und wähle den Release-Kanal dieser Installation.","Управляйте проверками и выбирайте канал обновлений для этой установки.","管理更新检查并选择此安装使用的发布通道。","更新確認を管理し、このインストールのリリースチャンネルを選択します。"]},
+        {"Stable and Beta releases",["Stable and Beta releases","Versions Stable et Beta","Versiones Stable y Beta","Stable- und Beta-Versionen","Выпуски Stable и Beta","Stable 和 Beta 版本","StableおよびBetaリリース"]},
+        {"Beta is available only when a supported published build exists.",["Beta is available only when a supported published build exists.","Beta est disponible uniquement lorsqu’une version publiée compatible existe.","Beta solo está disponible cuando existe una versión publicada compatible.","Beta ist nur verfügbar, wenn ein unterstützter Build veröffentlicht wurde.","Beta доступна только при наличии опубликованной поддерживаемой сборки.","仅在存在受支持的已发布版本时，Beta 才可用。","対応する公開ビルドがある場合のみBetaを利用できます。"]},
+        {"Update availability",["Update availability","Disponibilité des mises à jour","Disponibilidad de actualizaciones","Update-Verfügbarkeit","Доступность обновлений","更新可用性","更新の有無"]},
+        {"Check the selected channel for a newer supported release.",["Check the selected channel for a newer supported release.","Recherchez une version compatible plus récente sur le canal sélectionné.","Busca una versión compatible más reciente en el canal seleccionado.","Suche im ausgewählten Kanal nach einer neueren unterstützten Version.","Проверить наличие более новой поддерживаемой версии в выбранном канале.","检查所选通道是否有更新的受支持版本。","選択したチャンネルに新しい対応リリースがあるか確認します。"]},
+        {"Version selection and downgrade controls will be introduced as the updater evolves.",["Version selection and downgrade controls will be introduced as the updater evolves.","La sélection de version et les options de rétrogradation seront ajoutées ultérieurement.","La selección de versiones y las opciones para volver a una versión anterior llegarán más adelante.","Versionsauswahl und Downgrade-Steuerung folgen in einer späteren Version.","Выбор версии и управление откатом появятся в будущих версиях.","版本选择和降级控制将在更新程序后续迭代中推出。","バージョン選択とダウングレード機能は今後追加されます。"]},
+        {"Telemetry settings are a UI foundation for a future release.",["Telemetry settings are a UI foundation for a future release.","Les paramètres de télémétrie constituent une base d’interface pour une prochaine version.","Los ajustes de telemetría son una base de interfaz para una versión futura.","Die Telemetrieeinstellungen bilden die UI-Grundlage für eine zukünftige Version.","Настройки телеметрии — основа интерфейса для будущего выпуска.","遥测设置是未来版本的界面基础。","テレメトリー設定は今後のリリースに向けたUI基盤です。"]},
+        {"Map settings are a UI foundation for a future release.",["Map settings are a UI foundation for a future release.","Les paramètres de carte constituent une base d’interface pour une prochaine version.","Los ajustes del mapa son una base de interfaz para una versión futura.","Die Karteneinstellungen bilden die UI-Grundlage für eine zukünftige Version.","Настройки карты — основа интерфейса для будущего выпуска.","地图设置是未来版本的界面基础。","マップ設定は今後のリリースに向けたUI基盤です。"]},
+        {"Show Vehicle Activity",["Show Vehicle Activity","Afficher l’activité du véhicule","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать активность транспорта","显示载具活动","車両アクティビティを表示"]},
         {"Live Activity",{"Live Activity","Activité en direct","Actividad en directo","Live-Aktivität","Активность в реальном времени","实时活动","ライブアクティビティ"}},
         {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
         {"Logs",{"Logs","Journaux","Registros","Protokolle","Журналы","日志","ログ"}},
@@ -86,7 +129,7 @@ QString translated(int language, const QString &source) {
         {"Not ready",{"Not ready","Pas prêt","No está listo","Nicht bereit","Не готово","未就绪","準備未完了"}},
         {"Enable Live Activity",{"Enable Live Activity","Activer l’activité en direct","Activar actividad en directo","Live-Aktivität aktivieren","Включить активность в реальном времени","启用实时活动","ライブアクティビティを有効化"}},
         {"Show Map Area",{"Show Map Area","Afficher la zone de la carte","Mostrar zona del mapa","Kartenbereich anzeigen","Показывать область карты","显示地图区域","マップエリアを表示"}},
-        {"Show Vehicle Activity",{"Show Vehicle Activity","Show vehicle activity","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать активность транспорта","显示载具活动","車両アクティビティを表示"}},
+        {"Show Vehicle Activity",{"Show Vehicle Activity","Afficher l’activité du véhicule","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать активность транспорта","显示载具活动","車両アクティビティを表示"}},
         {"Show Mission Status",{"Show Mission Status","Afficher l’état de mission","Mostrar estado de misión","Missionsstatus anzeigen","Показывать статус задания","显示任务状态","ミッション状態を表示"}},
         {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
         {"Customise the Details and State shown in your Discord Rich Presence.",{"Customise the Details and State shown in your Discord Rich Presence.","Personnalisez les détails et l’état affichés dans votre présence Discord.","Personaliza los detalles y el estado de tu presencia de Discord.","Passe Details und Status deiner Discord-Präsenz an.","Настройте подробности и статус, отображаемые в Discord.","自定义 Discord 状态中显示的详细信息和状态。","Discordプレゼンスに表示する詳細とステータスをカスタマイズします。"}},
@@ -141,8 +184,8 @@ QString translated(int language, const QString &source) {
         {"Check what Discord displays while VODKA is running.",{"Control what Discord displays while VODKA is running.","Contrôlez ce que Discord affiche lorsque VODKA fonctionne.","Controla lo que muestra Discord mientras VODKA está en ejecución.","Steuere die Discord-Anzeige, während VODKA läuft.","Управляйте отображением Discord во время работы VODKA.","控制 VODKA 运行时 Discord 显示的内容。","VODKA実行中にDiscordに表示する内容を管理します。"}},
         {"What's new",{"What's new","Nouveautés","Novedades","Neuigkeiten","Что нового","更新内容","更新内容"}},
         {"APP READY",{"APP READY","APPLICATION PRÊTE","APLICACIÓN LISTA","APP BEREIT","ПРИЛОЖЕНИЕ ГОТОВО","应用已就绪","アプリ準備完了"}},
-        {"Waiting for game",{"Waiting for game","En attente du jeu","Esperando al juego","Warte auf Spiel","Ожидание игры","等待游戏","ゲーム待機中"}},
-        {"Game detected",{"Game detected","Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
+        {text("Waiting for game"),{text("Waiting for game"),"En attente du jeu","Esperando al juego","Warte auf Spiel","Ожидание игры","等待游戏","ゲーム待機中"}},
+        {text("Game detected"),{text("Game detected"),"Jeu détecté","Juego detectado","Spiel erkannt","Игра обнаружена","已检测到游戏","ゲームを検出"}},
         {"Session monitoring active",{"Session monitoring active","Surveillance de session active","Supervisión de sesión activa","Sitzungsüberwachung aktiv","Мониторинг активен","会话监控已启动","セッション監視中"}},
         {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
         {"Custom Rich Presence",{"Custom Rich Presence","Présence Discord personnalisée","Presencia personalizada de Discord","Benutzerdefinierte Discord-Präsenz","Настраиваемый статус Discord","自定义 Discord 状态","カスタムDiscordプレゼンス"}},
@@ -556,22 +599,22 @@ class Window final : public QMainWindow {
         const bool enabled = s.value("presence_enabled").toBool();
         startedAt = s.value("started_at").toVariant().toLongLong();
         if (heroState) {
-            heroState->setText(text(running ? "Game detected" : "Waiting for game"));
+            heroState->setText(text(running ? text("Game detected") : text("Waiting for game")));
             heroState->setStyleSheet(running
                 ? "background:#153B35;color:#62E0B8;border:1px solid #245C4D;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;"
                 : "background:#3A2028;color:#FF8795;border:1px solid #713B48;border-radius:8px;padding:6px 12px;font-size:9px;font-weight:700;letter-spacing:1px;");
         }
         if (gameState) {
-            gameState->setText(running ? "Running" : text("Not detected"));
+            gameState->setText(running ? text("Running") : text("Not detected"));
             gameState->setStyleSheet(running ? "font-size:11px;font-weight:700;color:#5BE09B;" : "font-size:11px;font-weight:700;color:#FF6B78;");
         }
         if (discordState) {
-            discordState->setText(connected ? "Connected" : text("Not connected"));
+            discordState->setText(connected ? text("Connected") : text("Not connected"));
             discordState->setStyleSheet(connected ? "font-size:11px;font-weight:700;color:#5BE09B;" : "font-size:11px;font-weight:700;color:#FF6B78;");
         }
-        if (monitoringState) monitoringState->setText("Coming soon");
+        if (monitoringState) monitoringState->setText(text(text("Coming soon")));
         if (integrationState) {
-            integrationState->setText(running ? "Ready" : "Not ready");
+            integrationState->setText(running ? text("Ready") : text("Not ready"));
             integrationState->setStyleSheet(running ? "font-size:10px;font-weight:750;color:#5BE09B;" : "font-size:10px;font-weight:750;color:#FF6875;");
         }
         // Update availability is refreshed on its own slower timer; the
@@ -641,7 +684,7 @@ class Window final : public QMainWindow {
         heroLayout->setContentsMargins(28,14,26,14);
         auto *heroText = new QVBoxLayout;
         heroText->setSpacing(1);
-        auto *callout = label("Leonida is calling.","font-size:38px;font-weight:850;color:#FFFFFF;background:transparent;");
+        auto *callout = label(text("Leonida is calling."),"font-size:38px;font-weight:850;color:#FFFFFF;background:transparent;");
         heroText->addWidget(callout);
         auto *heroHint = label(text("Your GTA VI companion is ready when the game is detected."),"font-size:12px;color:#F1E8F4;");
         heroHint->setStyleSheet("color:#F1E8F4;background:transparent;");
@@ -715,10 +758,10 @@ class Window final : public QMainWindow {
 
         auto *statusRow = new QHBoxLayout;
         statusRow->setSpacing(12);
-        statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),"Game Status",text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
+        statusRow->addWidget(makeStatusCard(imageMark(":/home/images.jpg",52,"VI","color:#35D6C5;"),text("Game Status"),text("Not detected"),"font-size:11px;color:#A9BBC1;",&gameState));
         statusRow->addWidget(makeStatusCard(imageMark(":/home/discord-logo.png",48,"D","color:#FFFFFF;background:#5865F2;border-radius:10px;"),"Discord Rich Presence",text("Not connected"),"font-size:11px;font-weight:700;color:#FF6B78;",&discordState));
         auto *monitorMark = imageMark(":/home/monitoring.png",48,"∿","font-size:29px;font-weight:700;color:#82919A;background:#27323A;border:1px solid #3B4850;border-radius:12px;");
-        statusRow->addWidget(makeStatusCard(monitorMark,"Monitoring","Coming soon","font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
+        statusRow->addWidget(makeStatusCard(monitorMark,text("Monitoring"),text(text("Coming soon")),"font-size:11px;font-weight:700;color:#87939A;",&monitoringState,true));
         root->addLayout(statusRow);
 
         auto *overview = card();
@@ -751,17 +794,17 @@ class Window final : public QMainWindow {
             items->addLayout(item,1);
             if(out) *out=status;
         };
-        addOverviewItem(":/home/gta-vi-integration.png","VI","GTA VI Integration",text("Not ready"),"#FF6875",&integrationState);
-        addOverviewItem(":/home/telemetry.png","◉","Telemetry","Coming soon 0.6","#8B9AA2");
-        addOverviewItem(":/home/map-services.png","⌖","Map Services","Coming soon","#8B9AA2");
-        addOverviewItem(":/home/updater.png","↻","Updater","Checking…","#8B9AA2",&updaterState);
+        addOverviewItem(":/home/gta-vi-integration.png","VI",text("GTA VI Integration"),text("Not ready"),"#FF6875",&integrationState);
+        addOverviewItem(":/home/telemetry.png","◉",text("Telemetry"),"Coming soon 0.6","#8B9AA2");
+        addOverviewItem(":/home/map-services.png","⌖",text("Map Services"),text(text("Coming soon")),"#8B9AA2");
+        addOverviewItem(":/home/updater.png","↻",text("Updater"),"Checking…","#8B9AA2",&updaterState);
         overviewLayout->addLayout(items);
         root->addWidget(overview);
         auto *presencePanel=card();
         auto *presenceRow=new QHBoxLayout(presencePanel); presenceRow->setContentsMargins(19,12,19,12); presenceRow->setSpacing(10);
         auto *presenceCopy=new QVBoxLayout; presenceCopy->setSpacing(3);
-        presenceCopy->addWidget(label(text("Discord Presence"),"font-size:11px;font-weight:700;color:#DCE7EA;"));
-        presenceBadge=label("Presence enabled","font-size:10px;font-weight:700;color:#5BE09B;"); presenceCopy->addWidget(presenceBadge);
+        presenceCopy->addWidget(label(text(text("Discord Presence")),"font-size:11px;font-weight:700;color:#DCE7EA;"));
+        presenceBadge=label(text("Presence enabled"),"font-size:10px;font-weight:700;color:#5BE09B;"); presenceCopy->addWidget(presenceBadge);
         presenceRow->addLayout(presenceCopy); presenceRow->addStretch();
         presenceToggle=action(text("Pause presence"),true);
         connect(presenceToggle,&QPushButton::clicked,this,[this]{const auto r=request("toggle_presence");if(!r.value("ok").toBool()){QMessageBox::warning(this,"GTA RichP",r.value("error").toString());return;}applyState();});
@@ -1021,7 +1064,7 @@ class Window final : public QMainWindow {
         auto *menu=card(); menu->setFixedWidth(190);
         auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
         auto *contentStack=new QStackedWidget;
-        const QStringList sections={"General","Appearance (BETA)","Telemetry (Coming soon)","Map (Coming soon)","Updater"};
+        const QStringList sections={"General","Appearance (BETA)","Telemetry (Coming soon)","Map (Coming soon)",text("Updater")};
         QList<QPushButton*> sectionButtons;
         auto cleanSettingsLogo = [](const QString &resource) {
             QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
@@ -1073,21 +1116,21 @@ class Window final : public QMainWindow {
         generalLayout->addWidget(label(text("General"),"font-size:22px;font-weight:750;color:#F2F7F8;"));
         auto addSetting=[this,generalLayout](const QString &heading,const QString &description,QWidget *control){
             auto *row=card();auto *layout=new QHBoxLayout(row);layout->setContentsMargins(16,12,16,12);layout->setSpacing(12);
-            auto *copy=new QVBoxLayout;copy->setSpacing(3);copy->addWidget(label(heading,"font-size:12px;font-weight:700;color:#EAF1F3;"));copy->addWidget(label(description,"font-size:10px;color:#8FA4AD;"));
+            auto *copy=new QVBoxLayout;copy->setSpacing(3);copy->addWidget(label(text(heading),"font-size:12px;font-weight:700;color:#EAF1F3;"));copy->addWidget(label(text(description),"font-size:10px;color:#8FA4AD;"));
             layout->addLayout(copy,1);layout->addWidget(control,0,Qt::AlignVCenter);generalLayout->addWidget(row);
         };
         auto *languageRow=new QWidget;auto *languageLayout=new QHBoxLayout(languageRow);languageLayout->setContentsMargins(0,0,0,0);
         languageCombo=new ArrowComboBox;languageCombo->addItems(languages);languageCombo->setFixedWidth(145);languageLayout->addWidget(languageCombo);
-        addSetting("Language","Choose the language used throughout the app.",languageRow);
+        addSetting(text("Language"),text("Choose the language used throughout the app."),languageRow);
         startupCheck=new QCheckBox;startupCheck->setCursor(Qt::PointingHandCursor);startupCheck->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
-        addSetting("Start with Windows","Launch GTA RichP automatically when Windows starts.",startupCheck);
+        addSetting(text("Start with Windows"),text("Launch GTA RichP automatically when Windows starts."),startupCheck);
         auto *minimiseDummy=new QCheckBox;minimiseDummy->setCursor(Qt::PointingHandCursor);minimiseDummy->setToolTip("Visual preview only. System-tray minimise behaviour is not enabled yet.");
         minimiseDummy->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
-        addSetting("Minimise to system tray","Keep the application running in the background.",minimiseDummy);
+        addSetting(text("Minimise to system tray"),text("Keep the application running in the background."),minimiseDummy);
         auto *autoUpdates=new QCheckBox;autoUpdates->setCursor(Qt::PointingHandCursor);
         autoUpdates->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
         autoUpdates->setChecked(QSettings().value("updates/automatic_checks",true).toBool());
-        addSetting("Check for updates automatically","Automatically check for updates on startup.",autoUpdates);
+        addSetting(text("Check for updates automatically"),text("Automatically check for updates on startup."),autoUpdates);
         generalLayout->addStretch();
         auto *appearance=new QWidget;auto *appearanceLayout=new QVBoxLayout(appearance);
         appearanceLayout->setContentsMargins(4,2,4,2);appearanceLayout->setSpacing(12);
@@ -1110,7 +1153,7 @@ class Window final : public QMainWindow {
         sidebarCopy->addWidget(label(text("Use a light sidebar independently of the main application theme."),"font-size:10px;color:#8FA4AD;"));
         sidebarLayout->addLayout(sidebarCopy,1);sidebarLayout->addWidget(lightSidebar,0,Qt::AlignVCenter);
         appearanceLayout->addWidget(sidebarRow);appearanceLayout->addStretch();
-        auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
+        auto *telemetry=placeholderSettingsPage(text("Telemetry"),"Telemetry settings are a UI foundation for a future release.");
         auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
         auto *updater=makeUpdaterSettingsPage();
         contentStack->addWidget(general);contentStack->addWidget(updater);contentStack->addWidget(appearance);
@@ -1132,7 +1175,7 @@ class Window final : public QMainWindow {
     }
     QWidget *makeUpdaterSettingsPage() {
         auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
-        layout->addWidget(label(text("Updater"),"font-size:22px;font-weight:750;color:#F2F7F8;"));
+        layout->addWidget(label(text(text("Updater")),"font-size:22px;font-weight:750;color:#F2F7F8;"));
         layout->addWidget(label(text("Manage update checks and choose the release channel for this installation."),"font-size:11px;color:#8FA4AD;"));
         auto *channelCard=card();auto *channelLayout=new QVBoxLayout(channelCard);channelLayout->setContentsMargins(16,14,16,14);channelLayout->setSpacing(9);
         channelLayout->addWidget(label(text("Update channel"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
@@ -1144,14 +1187,14 @@ class Window final : public QMainWindow {
         const auto availability=request("list_available_channels");const auto available=availability.value("data").toObject();
         const auto state=request("get_state").value("data").toObject();
         const QString installed=state.value("installed_channel").toString("stable");
-        channelChoice->addItem("Stable","stable");
-        channelChoice->addItem("Beta","beta");
+        channelChoice->addItem(text("Stable"),"stable");
+        channelChoice->addItem(text("Beta"),"beta");
         const int betaIndex=channelChoice->findData("beta");
         if(auto *model=qobject_cast<QStandardItemModel*>(channelChoice->model()))if(auto *item=model->item(betaIndex))item->setEnabled(availability.value("ok").toBool()&&available.value("beta").toBool());
         if(installed=="alpha")channelChoice->addItem("Alpha","alpha");
         channelChoice->setCurrentIndex(qMax(0,channelChoice->findData(state.value("update_channel").toString("stable"))));
         channelRow->addWidget(channelChoice);channelLayout->addLayout(channelRow);
-        auto *applyChannel=action("Apply channel",true);applyChannel->setFixedWidth(120);
+        auto *applyChannel=action(text("Apply channel"),true);applyChannel->setFixedWidth(120);
         connect(applyChannel,&QPushButton::clicked,this,[this,channelChoice]{
             const QString value=channelChoice->currentData().toString();
             const auto response=request("set_channel",value);
@@ -1162,7 +1205,7 @@ class Window final : public QMainWindow {
         auto *checkCard=card();auto *checkLayout=new QVBoxLayout(checkCard);checkLayout->setContentsMargins(16,14,16,14);checkLayout->setSpacing(8);
         checkLayout->addWidget(label(text("Update availability"),"font-size:12px;font-weight:700;color:#EAF1F3;"));
         checkLayout->addWidget(label(text("Check the selected channel for a newer supported release."),"font-size:10px;color:#8FA4AD;"));
-        auto *checkButton=action("Check for updates",true);checkButton->setFixedWidth(150);
+        auto *checkButton=action(text("Check for updates"),true);checkButton->setFixedWidth(150);
         connect(checkButton,&QPushButton::clicked,this,[this]{
             const auto checked=request("check_update");
             if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
@@ -1170,7 +1213,7 @@ class Window final : public QMainWindow {
             if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
             if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
                 const auto installed=request("install_update",QCoreApplication::applicationPid());
-                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                if(installed.value("ok").toBool()){QMessageBox::information(this,text("Updater"),installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
                 else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
             }
         });
@@ -1180,9 +1223,9 @@ class Window final : public QMainWindow {
     }
     QWidget *placeholderSettingsPage(const QString &heading,const QString &description) {
         auto *page=new QWidget;auto *layout=new QVBoxLayout(page);layout->setContentsMargins(4,2,4,2);layout->setSpacing(12);
-        layout->addWidget(label(heading,"font-size:22px;font-weight:750;color:#F2F7F8;"));
+        layout->addWidget(label(text(heading),"font-size:22px;font-weight:750;color:#F2F7F8;"));
         auto *panel=card();auto *panelLayout=new QVBoxLayout(panel);panelLayout->setContentsMargins(18,16,18,16);
-        panelLayout->addWidget(label(description,"font-size:11px;color:#8FA4AD;"));
+        panelLayout->addWidget(label(text(description),"font-size:11px;color:#8FA4AD;"));
         layout->addWidget(panel);layout->addStretch();return page;
     }
     QWidget *makeNotes() {
@@ -1363,7 +1406,7 @@ public:
             if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
             if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
                 const auto installed=request("install_update",QCoreApplication::applicationPid());
-                if(installed.value("ok").toBool()){QMessageBox::information(this,"Updater",installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
+                if(installed.value("ok").toBool()){QMessageBox::information(this,text("Updater"),installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
                 else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
             }
         });
@@ -1384,7 +1427,7 @@ public:
         addChannel("Stable","stable");
         if(installedChannel=="alpha") addChannel("Alpha","alpha");
         else if(installedChannel=="stable" || installedChannel=="beta"){
-            QAction *beta=channels->addAction("Beta");
+            QAction *beta=channels->addAction(text("Beta"));
             const bool betaAvailable=availability.value("ok").toBool() && available.value("beta").toBool();
             beta->setEnabled(betaAvailable);
             beta->setToolTip(betaAvailable?"Use published Beta releases.":"No supported published Beta release with a portable ZIP is currently available.");
