@@ -2,20 +2,22 @@
 
 mod ota;
 mod game_detection;
+mod game_reader;
 
 use discord_rich_presence::{activity::{Activity, Assets, Timestamps}, DiscordIpc, DiscordIpcClient};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
-    io::{BufRead, BufReader, Write},
-    net::{TcpListener, TcpStream},
+    io::{BufRead, BufReader, Read, Write},
+    net::{TcpListener, TcpStream, UdpSocket},
     path::PathBuf,
     process::Command,
     sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     thread,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-use sysinfo::System;
+use sysinfo::{Process, System};
+use sha2::{Digest, Sha256};
 use winreg::enums::HKEY_CURRENT_USER;
 use winreg::RegKey;
 
@@ -23,6 +25,10 @@ const ADDRESS: &str = "127.0.0.1:39142";
 const LANGUAGES: [&str; 7] = ["English", "Français", "Español", "Deutsch", "Русский", "中文", "日本語"];
 static PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
 static CUSTOM_PRESENCE_ENABLED: AtomicBool = AtomicBool::new(true);
+static TEQUILA_SETUP_REPORTED: AtomicBool = AtomicBool::new(false);
+static TEQUILA_CONFLICT_REPORTED: AtomicBool = AtomicBool::new(false);
+const TELEMETRY_ADDRESS: &str = "127.0.0.1:39143";
+const TELEMETRY_PROTOCOL_VERSION: u32 = 1;
 const DEFAULT_DETAILS: &str = "Playing Grand Theft Auto VI";
 const DEFAULT_STATE: &str = "Exploring Leonida";
 const DEFAULT_IMAGE_KEY: &str = "gta6";
@@ -39,6 +45,16 @@ struct Settings {
     large_image_text: String,
     #[serde(default = "default_true")]
     custom_presence_enabled: bool,
+    #[serde(default = "default_true")]
+    minimize_to_tray: bool,
+    #[serde(default)]
+    automatic_activity_enabled: bool,
+    #[serde(default = "default_true")]
+    show_map_area: bool,
+    #[serde(default = "default_true")]
+    show_vehicle_activity: bool,
+    #[serde(default = "default_true")]
+    show_mission_status: bool,
     #[serde(default)]
     custom_large_image_key: String,
     #[serde(default)]
@@ -59,14 +75,23 @@ struct PresenceConfig {
 }
 #[derive(Default, Clone, Serialize)]
 struct BackendState {
+    backend_protocol: u32,
     game_running: bool,
     discord_connected: bool,
     started_at: Option<i64>,
     message: String,
     presence_enabled: bool,
     custom_presence_enabled: bool,
+    automatic_activity_enabled: bool,
+    show_map_area: bool,
+    show_vehicle_activity: bool,
+    show_mission_status: bool,
+    telemetry_connected: bool,
+    telemetry_listener_available: bool,
+    telemetry_status: String,
     language: usize,
     start_with_windows: bool,
+    minimize_to_tray: bool,
     version: String,
     update_channel: String,
     installed_channel: String,
@@ -76,6 +101,20 @@ struct BackendState {
     small_image_key: String,
     large_image_text: String,
     small_image_text: String,
+}
+#[derive(Clone, Deserialize)]
+struct GameTelemetry {
+    protocol_version: u32,
+    game_build: String,
+    sequence: u64,
+    timestamp_unix_ms: u64,
+    game_running: bool,
+    player_available: bool,
+    area: Option<String>,
+    in_vehicle: Option<bool>,
+    vehicle: Option<String>,
+    mission_active: Option<bool>,
+    mission: Option<String>,
 }
 #[derive(Deserialize)]
 struct Request {
@@ -141,20 +180,21 @@ fn alpha_opt_in_enabled() -> bool {
     let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
     value.get("alpha_opt_in").and_then(|v| v.as_bool()).unwrap_or(false)
 }
-fn read_preferences() -> (usize, bool, String) {
+fn read_preferences() -> (usize, bool, String, bool) {
     let raw = fs::read_to_string(settings_path().unwrap_or_default()).unwrap_or_default();
     let value: serde_json::Value = serde_json::from_str(&raw).unwrap_or_default();
     let language = value.get("language").and_then(|x| x.as_u64()).unwrap_or(0).min(6) as usize;
     let installed = installed_channel();
     let configured = value.get("update_channel").and_then(|x| x.as_str()).unwrap_or("");
-    let channel = if installed == "alpha" { "alpha" }
+    let channel = if installed == "alpha" && configured != "stable" { "alpha" }
         else if configured == "alpha" && alpha_opt_in_enabled() { "alpha" }
         else if configured == "stable" || configured == "beta" { configured }
         else if installed == "beta" { "beta" } else { "stable" }.to_string();
     let startup = RegKey::predef(HKEY_CURRENT_USER)
         .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
         .and_then(|key| key.get_value::<String, _>("GTA RP by Sam")).is_ok();
-    (language, startup, channel)
+    let minimize_to_tray = value.get("minimize_to_tray").and_then(|v| v.as_bool()).unwrap_or(true);
+    (language, startup, channel, minimize_to_tray)
 }
 fn write_settings(mut update: impl FnMut(&mut serde_json::Value) -> Result<(), String>) -> Result<(), String> {
     let path = settings_path()?;
@@ -301,8 +341,8 @@ fn read_profiles() -> Result<serde_json::Value, String> {
     Ok(value.get("custom_presence_profiles").cloned().unwrap_or_else(|| serde_json::json!([])))
 }
 fn save_channel(channel: &str) -> Result<(), String> {
-    if installed_channel() == "alpha" { return Err("Alpha installations are locked to the Alpha update channel.".into()); }
-    if channel != "stable" && channel != "beta" { return Err("Invalid update channel. Use the dedicated Alpha opt-in action to join Alpha.".into()); }
+    if !["stable", "beta", "alpha"].contains(&channel) { return Err("Invalid update channel.".into()); }
+    if channel == "alpha" && installed_channel() != "alpha" { return Err("Joining Alpha requires the dedicated Alpha opt-in action.".into()); }
     let path = settings_path()?;
     let raw = fs::read_to_string(&path).map_err(|e| e.to_string())?;
     let mut value: serde_json::Value = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
@@ -358,25 +398,321 @@ fn set_startup(enabled: bool) -> Result<(), String> {
     }
     Ok(())
 }
-fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
+fn telemetry_text(value: &Option<String>, limit: usize) -> Option<String> {
+    value.as_ref().map(|text| text.trim().chars().take(limit).collect::<String>())
+        .filter(|text| !text.is_empty())
+}
+fn telemetry_is_fresh(snapshot: &GameTelemetry) -> bool {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+    snapshot.protocol_version == TELEMETRY_PROTOCOL_VERSION
+        && !snapshot.game_build.trim().is_empty()
+        && snapshot.game_build.len() <= 64
+        && snapshot.sequence > 0
+        && snapshot.timestamp_unix_ms <= now.saturating_add(5_000)
+        && now.saturating_sub(snapshot.timestamp_unix_ms) <= 15_000
+        && snapshot.game_running
+        && snapshot.player_available
+}
+fn telemetry_receiver(state: Arc<Mutex<BackendState>>, telemetry: Arc<Mutex<Option<GameTelemetry>>>) {
+    thread::spawn(move || {
+        let socket = match UdpSocket::bind(TELEMETRY_ADDRESS) {
+            Ok(socket) => socket,
+            Err(error) => {
+                log_warning(&format!("Game telemetry listener could not start on {TELEMETRY_ADDRESS}: {error}"));
+                if let Ok(mut current) = state.lock() {
+                    current.telemetry_status = "Telemetry listener unavailable".to_string();
+                }
+                return;
+            }
+        };
+        log_event(&format!("Loopback game telemetry receiver ready on {TELEMETRY_ADDRESS} (UDP, protocol v{TELEMETRY_PROTOCOL_VERSION})."));
+        if let Ok(mut current) = state.lock() { current.telemetry_listener_available = true; }
+        let mut buffer = [0u8; 16 * 1024];
+        loop {
+            let (length, peer) = match socket.recv_from(&mut buffer) {
+                Ok(value) => value,
+                Err(error) => { log_warning(&format!("Telemetry datagram receive failed: {error}")); continue; }
+            };
+            if !peer.ip().is_loopback() {
+                log_warning("Rejected telemetry datagram from a non-loopback source.");
+                continue;
+            }
+            if length == 0 || length >= buffer.len() {
+                log_warning("Rejected empty or oversized game telemetry datagram.");
+                continue;
+            }
+            let snapshot: GameTelemetry = match serde_json::from_slice(&buffer[..length]) {
+                Ok(snapshot) => snapshot,
+                Err(error) => { log_warning(&format!("Rejected malformed game telemetry: {error}")); continue; }
+            };
+            if snapshot.protocol_version != TELEMETRY_PROTOCOL_VERSION
+                || snapshot.game_build.trim().is_empty()
+                || snapshot.game_build.len() > 64
+                || snapshot.sequence == 0
+            {
+                log_warning("Rejected game telemetry with an unsupported protocol or invalid identity.");
+                continue;
+            }
+            if let Ok(mut current) = telemetry.lock() {
+                let newer = current.as_ref().map(|old| !telemetry_is_fresh(old) || snapshot.sequence > old.sequence).unwrap_or(true);
+                if newer { *current = Some(snapshot); }
+            }
+        }
+    });
+}
+fn automatic_presence(snapshot: &GameTelemetry, show_map_area: bool, show_vehicle_activity: bool, show_mission_status: bool) -> PresenceConfig {
+    let mut parts: Vec<String> = Vec::new();
+    if show_map_area {
+        if let Some(area) = telemetry_text(&snapshot.area, 48) { parts.push(area); }
+    }
+    if show_vehicle_activity {
+        if snapshot.in_vehicle == Some(true) {
+            parts.push(telemetry_text(&snapshot.vehicle, 40).unwrap_or_else(|| "In a vehicle".to_string()));
+        } else if snapshot.in_vehicle == Some(false) {
+            parts.push("On foot".to_string());
+        }
+    }
+    if show_mission_status && snapshot.mission_active == Some(true) {
+        parts.push(telemetry_text(&snapshot.mission, 48).unwrap_or_else(|| "On a mission".to_string()));
+    }
+    let mut state = parts.join(" • ");
+    if state.chars().count() > 128 { state = state.chars().take(128).collect(); }
+    if state.is_empty() { state = DEFAULT_STATE.to_string(); }
+    PresenceConfig {
+        details: DEFAULT_DETAILS.to_string(),
+        state,
+        large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+        small_image_key: String::new(),
+        large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+        small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+    }
+}
+fn sha256_file(path: &std::path::Path) -> Option<String> {
+    let bytes = fs::read(path).ok()?;
+    Some(Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+fn path_is_reparse_point(path: &std::path::Path) -> bool {
+    let Ok(metadata) = fs::symlink_metadata(path) else { return false; };
+    if metadata.file_type().is_symlink() { return true; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 { return true; }
+    }
+    false
+}
+
+fn path_is_inside_game_folder(path: &std::path::Path) -> bool {
+    let mut current = Some(path);
+    while let Some(directory) = current {
+        if directory.join("game_scarlett_master.exe").is_file() { return true; }
+        current = directory.parent();
+    }
+    false
+}
+
+// Tequila loads native DLL/ASI mods from its own mods folder. RichP deploys
+// only its two managed integration files; it never replaces an existing hook
+// or re-enables a file the user disabled.
+fn install_tequila_components(process: &Process) {
+    let Some(executable) = process.exe() else { return; };
+    let Some(runtime_dir) = executable.parent() else { return; };
+    let package_dir = match app_dir() {
+        Ok(dir) => dir.join("game-integration"),
+        Err(_) => return,
+    };
+    let bundled_hook = package_dir.join("ViceHook.dll");
+    let bundled_plugin = package_dir.join("GtaRichPTelemetry.asi");
+    if !bundled_hook.is_file() || !bundled_plugin.is_file() { return; }
+
+    if std::env::var("LARP_NO_MODS").map(|value| value.trim() == "1").unwrap_or(false) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's LARP_NO_MODS=1 setting disables native mods; RichP left the installation untouched.");
+        }
+        return;
+    }
+    let default_mods_dir = runtime_dir.join("mods");
+    let mods_dir = std::env::var_os("LARP_MODS_DIR")
+        .filter(|value| !value.is_empty())
+        .map(|value| {
+            let path = PathBuf::from(value);
+            if path.is_absolute() { path } else { runtime_dir.join(path) }
+        })
+        .unwrap_or_else(|| default_mods_dir.clone());
+    if path_is_inside_game_folder(&mods_dir) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's mods folder resolves inside the GTA VI game directory. RichP will not bypass Tequila's game-folder safety restriction.");
+        }
+        return;
+    }
+    if path_is_reparse_point(&mods_dir)
+        || path_is_reparse_point(&mods_dir.join("disabled"))
+        || path_is_reparse_point(&mods_dir.join("removed"))
+    {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's mods, disabled or removed folder is a link/junction. RichP will not write through it.");
+        }
+        return;
+    }
+    if mods_dir.join("all-off.txt").exists()
+        || default_mods_dir.join("all-off.txt").exists()
+    {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila's all-off.txt disables native mods; RichP left the installation untouched.");
+        }
+        return;
+    }
+    if let Err(error) = fs::create_dir_all(&mods_dir) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning(&format!("Could not prepare Tequila's mods folder: {error}"));
+        }
+        return;
+    }
+
+    let disabled_dir = mods_dir.join("disabled");
+    let default_disabled_dir = default_mods_dir.join("disabled");
+    if path_is_reparse_point(&mods_dir)
+        || path_is_reparse_point(&disabled_dir)
+        || path_is_reparse_point(&mods_dir.join("removed"))
+        || disabled_dir.join("ViceHook.dll").exists()
+        || disabled_dir.join("GtaRichPTelemetry.asi").exists()
+        || default_disabled_dir.join("ViceHook.dll").exists()
+        || default_disabled_dir.join("GtaRichPTelemetry.asi").exists()
+    {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila has its mods disabled or has disabled one of the RichP integration files; RichP will not re-enable it.");
+        }
+        return;
+    }
+
+    let hook_path = mods_dir.join("ViceHook.dll");
+    if hook_path.with_extension("dll.off").exists() || hook_path.with_extension("dll.disabled").exists() {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("Tequila has ViceHook disabled; RichP will not re-enable it.");
+        }
+        return;
+    }
+    const VICEHOOK_036_SHA256: &str = "89f57942e101234732946901a0f1a494d11836335d24a78bf91e06b7d124819a";
+    if hook_path.exists() {
+        if sha256_file(&hook_path).as_deref() != Some(VICEHOOK_036_SHA256) {
+            if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+                log_warning("A different ViceHook.dll is already installed in Tequila. RichP left it untouched and skipped its telemetry plugin to avoid a loader/API conflict.");
+            }
+            return;
+        }
+    } else if let Err(error) = fs::copy(&bundled_hook, &hook_path) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning(&format!("Could not install RichP's bundled ViceHook runtime: {error}"));
+        }
+        return;
+    }
+
+    for name in ["LICENSE", "NOTICE.md"] {
+        let source = package_dir.join(name);
+        let destination = mods_dir.join(name);
+        if source.is_file() && !destination.exists() {
+            let _ = fs::copy(source, destination);
+        }
+    }
+
+    let plugin_path = mods_dir.join("GtaRichPTelemetry.asi");
+    if plugin_path.with_extension("asi.off").exists() || plugin_path.with_extension("asi.disabled").exists() {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning("GTA RichP's telemetry plugin is disabled in Tequila; RichP will not re-enable it.");
+        }
+        return;
+    }
+    if plugin_path.exists() {
+        if sha256_file(&plugin_path) != sha256_file(&bundled_plugin) {
+            if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+                log_warning("A different GTA RichP telemetry plugin file already exists in Tequila. RichP left it untouched and skipped this integration.");
+            }
+            return;
+        }
+    } else if let Err(error) = fs::copy(&bundled_plugin, &plugin_path) {
+        if !TEQUILA_CONFLICT_REPORTED.swap(true, Ordering::Relaxed) {
+            log_warning(&format!("Could not install GTA RichP's telemetry plugin: {error}"));
+        }
+        return;
+    }
+    if !TEQUILA_SETUP_REPORTED.swap(true, Ordering::Relaxed) {
+        log_event(&format!("GTA RichP's in-process telemetry integration is installed in {}.", mods_dir.display()));
+    }
+}
+
+fn tequila_integration_watcher() {
+    thread::spawn(|| {
+        let mut system = System::new();
+        loop {
+            system.refresh_processes();
+            if let Some(process) = system.processes().values().find(|process| {
+                process.name().eq_ignore_ascii_case("tequila.exe")
+            }) {
+                install_tequila_components(process);
+            }
+            thread::sleep(Duration::from_millis(500));
+        }
+    });
+}
+
+fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>, telemetry: Arc<Mutex<Option<GameTelemetry>>>) {
     thread::spawn(move || {
         let mut sys = System::new();
         let mut rpc: Option<DiscordIpcClient> = None;
         let mut started_at: Option<i64> = None;
         let mut was_running = false;
+        // Module enumeration and remote header reads are only needed when the
+        // process changes or periodically to detect a game update/reload.
+        // Avoid repeating the Windows probe on every Discord polling cycle.
+        let mut cached_build_probe: Option<(u32, Instant, game_reader::BuildProbe)> = None;
+        const BUILD_PROBE_REFRESH: Duration = Duration::from_secs(15);
         loop {
             sys.refresh_processes();
             // VODKA itself is not proof that GTA VI is running. Keep legacy
             // VODKA support through its in-game "Americas" window, while
             // configured GTA VI process names provide direct native detection.
-            let native_process_running = sys.processes().values().any(|process| {
+            let configured_game_process = sys.processes().values().find(|process| {
                 let name = process.name();
                 !game_detection::is_vodka_process_name(name)
+                    && !name.eq_ignore_ascii_case("tequila.exe")
                     && cfg.process_names.iter().any(|configured| {
                         !game_detection::is_vodka_process_name(configured)
+                            && !configured.eq_ignore_ascii_case("tequila.exe")
                             && name.eq_ignore_ascii_case(configured)
                     })
             });
+            let tequila_process = sys.processes().values().find(|process| {
+                process.name().eq_ignore_ascii_case("tequila.exe")
+            });
+            let native_game_process = configured_game_process.or(tequila_process);
+            let tequila_candidate = native_game_process
+                .map(|process| process.name().eq_ignore_ascii_case("tequila.exe"))
+                .unwrap_or(false);
+            let build_probe = native_game_process.map(|process| {
+                let pid = process.pid().as_u32();
+                let refresh = cached_build_probe.as_ref()
+                    .map(|(cached_pid, checked_at, probe)| {
+                        *cached_pid != pid
+                            || checked_at.elapsed() >= BUILD_PROBE_REFRESH
+                            || (tequila_candidate && matches!(probe, &game_reader::BuildProbe::UnsupportedImage))
+                    })
+                    .unwrap_or(true);
+                if refresh {
+                    cached_build_probe = Some((pid, Instant::now(), game_reader::inspect_process(pid)));
+                }
+                cached_build_probe.as_ref().map(|(_, _, probe)| probe.clone())
+                    .unwrap_or(game_reader::BuildProbe::ProcessUnavailable)
+            });
+            let native_process_running = if tequila_candidate {
+                matches!(build_probe.as_ref(), Some(game_reader::BuildProbe::SupportedImage(_)))
+            } else {
+                native_game_process.is_some()
+            };
+            if !native_process_running {
+                cached_build_probe = None;
+            }
             let americas_window_running = game_detection::has_americas_game_window();
             let running = native_process_running || americas_window_running;
             if running && !was_running {
@@ -387,7 +723,12 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 log_event("Game no longer detected.");
             }
             let enabled = PRESENCE_ENABLED.load(Ordering::Relaxed);
-            let custom_presence_enabled = CUSTOM_PRESENCE_ENABLED.load(Ordering::Relaxed);
+            let (custom_presence_enabled, automatic_activity_enabled, show_map_area, show_vehicle_activity, show_mission_status, telemetry_listener_available) =
+                state.lock().map(|current| (current.custom_presence_enabled, current.automatic_activity_enabled,
+                    current.show_map_area, current.show_vehicle_activity, current.show_mission_status, current.telemetry_listener_available))
+                    .unwrap_or((cfg.custom_presence_enabled, cfg.automatic_activity_enabled, cfg.show_map_area, cfg.show_vehicle_activity, cfg.show_mission_status, false));
+            let telemetry_snapshot = telemetry.lock().ok().and_then(|current| current.clone())
+                .filter(telemetry_is_fresh);
             let current_presence = if custom_presence_enabled {
                 presence.lock().map(|value| value.clone()).unwrap_or_else(|_| PresenceConfig {
                     details: cfg.details.clone(),
@@ -397,6 +738,17 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                     large_image_text: if cfg.custom_large_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_large_image_text.clone() },
                     small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
                 })
+            } else if automatic_activity_enabled {
+                telemetry_snapshot.as_ref()
+                    .map(|snapshot| automatic_presence(snapshot, show_map_area, show_vehicle_activity, show_mission_status))
+                    .unwrap_or_else(|| PresenceConfig {
+                        details: DEFAULT_DETAILS.to_string(),
+                        state: DEFAULT_STATE.to_string(),
+                        large_image_key: DEFAULT_IMAGE_KEY.to_string(),
+                        small_image_key: String::new(),
+                        large_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                        small_image_text: DEFAULT_IMAGE_TEXT.to_string(),
+                    })
             } else {
                 PresenceConfig {
                     details: DEFAULT_DETAILS.to_string(),
@@ -470,6 +822,28 @@ fn start_worker(cfg: Settings, state: Arc<Mutex<BackendState>>, presence: Arc<Mu
                 current.started_at = started_at;
                 current.message = message;
                 current.presence_enabled = enabled;
+                current.telemetry_connected = telemetry_snapshot.is_some();
+                current.telemetry_status = if telemetry_snapshot.is_some() {
+                    "Game telemetry connected".to_string()
+                } else if automatic_activity_enabled {
+                    match build_probe.as_ref() {
+                        Some(game_reader::BuildProbe::SupportedImage(image)) =>
+                            format!("GTA VI build image and PE64 headers validated ({image}); waiting for RichP in-process telemetry"),
+                        Some(game_reader::BuildProbe::AccessDeniedOrProbeFailed(reason)) =>
+                            format!("GTA VI detected; build identity probe unavailable: {reason}"),
+                        Some(game_reader::BuildProbe::UnsupportedImage) if tequila_candidate =>
+                            "Waiting for GTA VI to start inside Tequila".to_string(),
+                        Some(game_reader::BuildProbe::UnsupportedImage) =>
+                            "GTA VI detected, but its executable image does not match the supported build".to_string(),
+                        Some(game_reader::BuildProbe::ProcessUnavailable) | None if native_process_running =>
+                            "GTA VI detected; build identity is not yet available".to_string(),
+                        _ if telemetry_listener_available =>
+                            "Waiting for GTA RichP’s in-process telemetry bridge".to_string(),
+                        _ => "Automatic activity is enabled; waiting for GTA VI".to_string(),
+                    }
+                } else {
+                    "Automatic activity is disabled".to_string()
+                };
             }
             was_running = running;
             // Keep Discord IPC owned by this worker while reacting promptly to pause/resume.
@@ -484,8 +858,8 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32
     log_event(&format!("Preparing update installation{}.", tag.map(|value| format!(" for {value}")).unwrap_or_default()));
     let current_channel = installed_channel();
     let selected_channel = read_preferences().2;
-    if current_channel == "alpha" && selected_channel != "alpha" {
-        return Err("Alpha installations can only update to another Alpha release. Switching to Stable or Beta is disabled.".into());
+    if current_channel == "alpha" && selected_channel == "beta" {
+        return Err("Alpha installations can return to Stable, but cannot switch directly to Beta.".into());
     }
     if selected_channel == "alpha" && current_channel != "alpha" {
         if current_channel != "stable" || !alpha_opt_in_enabled() {
@@ -494,13 +868,14 @@ fn install_update(tag: Option<&str>, allow_downgrade: bool, application_pid: u32
     }
     let release = match tag { Some(value) => ota::release_by_tag(value, &selected_channel)?, None => ota::latest_release(&selected_channel)? };
     log_event(&format!("Selected update package {}.", release.tag));
-    if current_channel == "alpha" && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
+    if current_channel == "alpha" && selected_channel == "alpha" && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION")) {
         return Err("Alpha installations can only install a newer Alpha build. Downgrades are disabled.".into());
     }
     let transitioning_to_alpha = current_channel == "stable" && selected_channel == "alpha" && alpha_opt_in_enabled();
     let returning_from_beta_to_stable = current_channel == "beta" && selected_channel == "stable"
         && ota::is_prerelease(env!("CARGO_PKG_VERSION"));
-    if !allow_downgrade && !transitioning_to_alpha && !returning_from_beta_to_stable
+    let returning_from_alpha_to_stable = current_channel == "alpha" && selected_channel == "stable";
+    if !allow_downgrade && !transitioning_to_alpha && !returning_from_beta_to_stable && !returning_from_alpha_to_stable
         && !ota::is_newer(&release.tag, env!("CARGO_PKG_VERSION"))
     {
         return Ok(format!("You are already using the latest version ({})", env!("CARGO_PKG_VERSION")));
@@ -552,13 +927,33 @@ fn respond(stream: &mut TcpStream, result: Result<serde_json::Value, String>) {
         Ok(value) => serde_json::json!({"ok":true,"data":value}),
         Err(error) => serde_json::json!({"ok":false,"error":error}),
     };
-    let _ = writeln!(stream, "{}", payload);
-    let _ = stream.flush();
+    if let Err(error) = writeln!(stream, "{}", payload).and_then(|_| stream.flush()) {
+        log_warning(&format!("Could not send backend command response: {error}"));
+    }
 }
 fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<Mutex<PresenceConfig>>) {
-    let cloned = match stream.try_clone() { Ok(v) => v, Err(_) => return };
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let peer = stream.peer_addr().map(|value| value.to_string()).unwrap_or_else(|_| "unknown client".into());
+    let cloned = match stream.try_clone() {
+        Ok(v) => v,
+        Err(error) => {
+            log_warning(&format!("Could not prepare backend request from {peer}: {error}"));
+            return;
+        }
+    };
     let mut line = String::new();
-    if BufReader::new(cloned).read_line(&mut line).is_err() { return; }
+    match BufReader::new(cloned).read_line(&mut line) {
+        Ok(0) => {
+            log_warning(&format!("Backend client {peer} disconnected before sending a command."));
+            return;
+        }
+        Ok(_) => {}
+        Err(error) => {
+            log_warning(&format!("Could not read backend request from {peer}: {error}"));
+            return;
+        }
+    }
     let request: Request = match serde_json::from_str(&line) {
         Ok(v) => v, Err(e) => { log_warning(&format!("Rejected malformed client request: {e}")); respond(&mut stream, Err(format!("Invalid request: {e}"))); return; }
     };
@@ -574,6 +969,36 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             if let Ok(mut current) = state.lock() { current.presence_enabled = enabled; }
             log_event(if enabled { "Discord presence resumed by user." } else { "Discord presence pause requested; clearing activity." });
             Ok(serde_json::json!({"presence_enabled":enabled}))
+        }
+        "set_automatic_activity" => {
+            let values = request.value.as_ref().and_then(|value| value.as_object())
+                .ok_or_else(|| "Automatic activity settings are missing.".to_string());
+            values.and_then(|values| {
+                let enabled = values.get("enabled").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Automatic activity enabled value is missing.".to_string())?;
+                let show_map_area = values.get("show_map_area").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Map Area setting is missing.".to_string())?;
+                let show_vehicle_activity = values.get("show_vehicle_activity").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Vehicle Activity setting is missing.".to_string())?;
+                let show_mission_status = values.get("show_mission_status").and_then(|value| value.as_bool())
+                    .ok_or_else(|| "Mission Status setting is missing.".to_string())?;
+                write_settings(|settings| {
+                    settings["automatic_activity_enabled"] = serde_json::Value::from(enabled);
+                    settings["show_map_area"] = serde_json::Value::from(show_map_area);
+                    settings["show_vehicle_activity"] = serde_json::Value::from(show_vehicle_activity);
+                    settings["show_mission_status"] = serde_json::Value::from(show_mission_status);
+                    Ok(())
+                })?;
+                if let Ok(mut current) = state.lock() {
+                    current.automatic_activity_enabled = enabled;
+                    current.show_map_area = show_map_area;
+                    current.show_vehicle_activity = show_vehicle_activity;
+                    current.show_mission_status = show_mission_status;
+                }
+                log_event(if enabled { "Automatic game activity enabled." } else { "Automatic game activity disabled." });
+                Ok(serde_json::json!({"automatic_activity_enabled":enabled,"show_map_area":show_map_area,
+                    "show_vehicle_activity":show_vehicle_activity,"show_mission_status":show_mission_status}))
+            })
         }
         "set_custom_presence_enabled" => {
             let enabled = request.value.as_ref().and_then(|value| value.as_bool())
@@ -750,6 +1175,11 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
             let index = request.value.and_then(|v| v.as_u64()).ok_or_else(|| "Language index is missing.".to_string()).and_then(|v| usize::try_from(v).map_err(|e|e.to_string()));
             index.and_then(|i| save_language(i).map(|_| { if let Ok(mut s)=state.lock(){s.language=i;} serde_json::json!({"language":i,"name":LANGUAGES[i]}) }))
         }
+        "set_minimize_to_tray" => {
+            let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Minimize to system tray value is missing.".to_string());
+            enabled.and_then(|value| write_settings(|settings| { settings["minimize_to_tray"] = serde_json::Value::from(value); Ok(()) })
+                .map(|_| { if let Ok(mut current)=state.lock(){current.minimize_to_tray=value;} log_event(if value { "Closing the window will minimize GTA RichP to the system tray." } else { "Closing the window will exit GTA RichP." }); serde_json::json!({"minimize_to_tray":value}) }))
+        }
         "set_startup" => {
             let enabled = request.value.and_then(|v| v.as_bool()).ok_or_else(|| "Startup value is missing.".to_string());
             enabled.and_then(|v| set_startup(v).map(|_| {if let Ok(mut s)=state.lock(){s.start_with_windows=v;}serde_json::json!({"start_with_windows":v})}))
@@ -769,13 +1199,6 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 serde_json::json!({"update_channel":value})
             }))
         }
-        "list_available_channels" => {
-            ota::releases().map(|items| {
-                let supported = |channel: &str| items.iter().any(|release|
-                    ota::is_supported_release(&release.tag) && ota::matches_channel(&release.tag, channel));
-                serde_json::json!({"stable":supported("stable"),"beta":supported("beta"),"alpha":supported("alpha")})
-            })
-        },
         "list_releases" => {
             let channel = state.lock().map(|s| s.update_channel.clone()).unwrap_or_else(|_| "stable".into());
             log_event(&format!("Checking GitHub release history for the {channel} channel."));
@@ -795,7 +1218,7 @@ fn handle(mut stream: TcpStream, state: Arc<Mutex<BackendState>>, presence: Arc<
                 serde_json::json!({
                 "tag":r.tag,"name":r.name,"url":r.page_url,
                 "available":ota::is_newer(&r.tag,env!("CARGO_PKG_VERSION"))
-                    || (channel == "stable" && installed_channel() == "beta" && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
+                    || (channel == "stable" && (installed_channel() == "beta" || installed_channel() == "alpha") && ota::is_prerelease(env!("CARGO_PKG_VERSION")))
                     || (channel == "alpha" && installed_channel() == "stable" && alpha_opt_in_enabled())
                 })
             })
@@ -835,8 +1258,9 @@ fn main() {
         Err(error) => { log_error(&format!("Could not load backend settings: {error}")); return; }
     };
     log_event("Backend settings loaded successfully.");
-    let (language, startup, channel) = read_preferences();
+    let (language, startup, channel, minimize_to_tray) = read_preferences();
     CUSTOM_PRESENCE_ENABLED.store(cfg.custom_presence_enabled, Ordering::Relaxed);
+    let telemetry = Arc::new(Mutex::new(None::<GameTelemetry>));
     let presence = Arc::new(Mutex::new(PresenceConfig {
         details: cfg.details.clone(),
         state: cfg.state.clone(),
@@ -846,8 +1270,13 @@ fn main() {
         small_image_text: if cfg.custom_small_image_text.trim().is_empty() { cfg.large_image_text.clone() } else { cfg.custom_small_image_text.clone() },
     }));
     let state = Arc::new(Mutex::new(BackendState {
+        backend_protocol: 2,
         presence_enabled: true, custom_presence_enabled: cfg.custom_presence_enabled,
-        language, start_with_windows: startup,
+        automatic_activity_enabled: cfg.automatic_activity_enabled,
+        show_map_area: cfg.show_map_area, show_vehicle_activity: cfg.show_vehicle_activity,
+        show_mission_status: cfg.show_mission_status,
+        telemetry_status: "Waiting for GTA RichP’s in-process telemetry bridge".to_string(),
+        language, start_with_windows: startup, minimize_to_tray,
         version: env!("CARGO_PKG_VERSION").to_string(), update_channel: channel.clone(), installed_channel: installed_channel(),
         details: cfg.details.clone(), state: cfg.state.clone(),
         large_image_key: if cfg.custom_large_image_key.trim().is_empty() { cfg.large_image_key.clone() } else { cfg.custom_large_image_key.clone() },
@@ -857,7 +1286,9 @@ fn main() {
         ..Default::default()
     }));
     log_event(&format!("Backend service started (version {}, installed channel {}, update channel {}).", env!("CARGO_PKG_VERSION"), installed_channel(), channel));
-    start_worker(cfg, state.clone(), presence.clone());
+    tequila_integration_watcher();
+    telemetry_receiver(state.clone(), telemetry.clone());
+    start_worker(cfg, state.clone(), presence.clone(), telemetry);
     let listener = match TcpListener::bind(ADDRESS) {
         Ok(v) => v,
         Err(error) => { log_error(&format!("Could not bind local backend listener: {error}")); return; }
@@ -868,9 +1299,94 @@ fn main() {
             Ok(stream) => stream,
             Err(error) => { log_warning(&format!("Incoming local client connection failed: {error}")); continue; }
         };
+        let peer = stream.peer_addr().map(|value| value.to_string()).unwrap_or_else(|_| "unknown client".into());
+        log_event(&format!("Accepted backend TCP connection from {peer}."));
         let shared = state.clone();
         let shared_presence = presence.clone();
         thread::spawn(move || handle(stream, shared, shared_presence));
+    }
+}
+
+#[cfg(test)]
+mod telemetry_tests {
+    use super::{automatic_presence, telemetry_is_fresh, GameTelemetry};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn sample() -> GameTelemetry {
+        GameTelemetry {
+            protocol_version: 1,
+            game_build: "test-build".to_string(),
+            sequence: 1,
+            timestamp_unix_ms: SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64,
+            game_running: true,
+            player_available: true,
+            area: Some("Vice City".to_string()),
+            in_vehicle: Some(true),
+            vehicle: Some("Sports car".to_string()),
+            mission_active: Some(true),
+            mission: Some("Story mission".to_string()),
+        }
+    }
+
+    #[test]
+    fn accepts_only_fresh_supported_game_snapshots() {
+        let snapshot = sample();
+        assert!(telemetry_is_fresh(&snapshot));
+        let mut stale = sample();
+        stale.timestamp_unix_ms = 1;
+        assert!(!telemetry_is_fresh(&stale));
+        let mut unsupported = sample();
+        unsupported.protocol_version = 2;
+        assert!(!telemetry_is_fresh(&unsupported));
+        let mut unavailable = sample();
+        unavailable.player_available = false;
+        assert!(!telemetry_is_fresh(&unavailable));
+    }
+
+    #[test]
+    fn rejects_future_timestamps_beyond_clock_skew_tolerance() {
+        let mut snapshot = sample();
+        snapshot.timestamp_unix_ms += 6_000;
+        assert!(!telemetry_is_fresh(&snapshot));
+    }
+
+    #[test]
+    fn rejects_invalid_build_identity_and_zero_sequence() {
+        let mut blank_build = sample();
+        blank_build.game_build = "   ".to_string();
+        assert!(!telemetry_is_fresh(&blank_build));
+
+        let mut oversized_build = sample();
+        oversized_build.game_build = "x".repeat(65);
+        assert!(!telemetry_is_fresh(&oversized_build));
+
+        let mut zero_sequence = sample();
+        zero_sequence.sequence = 0;
+        assert!(!telemetry_is_fresh(&zero_sequence));
+    }
+
+    #[test]
+    fn rejects_snapshots_when_game_or_player_is_unavailable() {
+        let mut game_stopped = sample();
+        game_stopped.game_running = false;
+        assert!(!telemetry_is_fresh(&game_stopped));
+
+        let mut player_unavailable = sample();
+        player_unavailable.player_available = false;
+        assert!(!telemetry_is_fresh(&player_unavailable));
+    }
+
+    #[test]
+    fn automatic_presence_respects_independent_activity_options() {
+        let snapshot = sample();
+        let all = automatic_presence(&snapshot, true, true, true);
+        assert!(all.state.contains("Vice City"));
+        assert!(all.state.contains("Sports car"));
+        assert!(all.state.contains("Story mission"));
+        let map_only = automatic_presence(&snapshot, true, false, false);
+        assert_eq!(map_only.state, "Vice City");
+        let none = automatic_presence(&snapshot, false, false, false);
+        assert_eq!(none.state, super::DEFAULT_STATE);
     }
 }
 

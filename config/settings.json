@@ -13,5 +13,11 @@
   "large_image_key": "gta6",
   "large_image_text": "Grand Theft Auto VI",
   "language": 0,
-  "update_channel": "stable"
+  "update_channel": "stable",
+  "custom_presence_enabled": true,
+  "minimize_to_tray": true,
+  "automatic_activity_enabled": false,
+  "show_map_area": true,
+  "show_vehicle_activity": true,
+  "show_mission_status": true
 }
