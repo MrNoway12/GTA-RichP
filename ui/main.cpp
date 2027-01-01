@@ -425,6 +425,10 @@ class Window final : public QMainWindow {
         setProperty("gtaLightMode",light);
         update();
     }
+    void applySidebarTheme(bool light) {
+        if(!sidebar) return;
+        sidebar->setStyleSheet(light ? "QFrame#sidebar{background:#E8EFF1;border-right:1px solid #C7D3D7;} QFrame#sidebar #sidebarStatus{background:#FFFFFF;border:1px solid #C8D4D8;border-radius:10px;}" : "QFrame#sidebar{background:#0D171E;border-right:1px solid #1D3039;} QFrame#sidebar #sidebarStatus{background:#111F27;border:1px solid #203640;border-radius:10px;}");
+    }
     void rebuildLanguage() {
         const int current = pages->currentIndex();
         while (pages->count()) { QWidget *w=pages->widget(0); pages->removeWidget(w); w->deleteLater(); }
@@ -435,6 +439,7 @@ class Window final : public QMainWindow {
         if(channelCombo){const auto channelState=request("get_state").value("data").toObject();channelCombo->blockSignals(true);channelCombo->setCurrentIndex(channelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
         selectPage(current);
         applyTheme(QSettings().value("appearance/light_mode",false).toBool());
+        applySidebarTheme(QSettings().value("appearance/light_sidebar",false).toBool());
     }
     QJsonObject request(const QString &command, const QJsonValue &value = QJsonValue()) {
         QTcpSocket socket;
@@ -1039,7 +1044,16 @@ class Window final : public QMainWindow {
         themeCopy->addWidget(label("Light Mode","font-size:12px;font-weight:700;color:#EAF1F3;"));
         themeCopy->addWidget(label("Switch the application to a brighter colour scheme.","font-size:10px;color:#8FA4AD;"));
         themeLayout->addLayout(themeCopy,1);themeLayout->addWidget(lightMode,0,Qt::AlignVCenter);
-        appearanceLayout->addWidget(themeRow);appearanceLayout->addStretch();
+        appearanceLayout->addWidget(themeRow);
+        auto *lightSidebar=new QCheckBox;lightSidebar->setCursor(Qt::PointingHandCursor);
+        lightSidebar->setStyleSheet(lightMode->styleSheet());
+        lightSidebar->setChecked(QSettings().value("appearance/light_sidebar",false).toBool());
+        auto *sidebarRow=card();auto *sidebarLayout=new QHBoxLayout(sidebarRow);sidebarLayout->setContentsMargins(16,12,16,12);sidebarLayout->setSpacing(12);
+        auto *sidebarCopy=new QVBoxLayout;sidebarCopy->setSpacing(3);
+        sidebarCopy->addWidget(label("Light Sidebar","font-size:12px;font-weight:700;color:#EAF1F3;"));
+        sidebarCopy->addWidget(label("Use a light sidebar independently of the main application theme.","font-size:10px;color:#8FA4AD;"));
+        sidebarLayout->addLayout(sidebarCopy,1);sidebarLayout->addWidget(lightSidebar,0,Qt::AlignVCenter);
+        appearanceLayout->addWidget(sidebarRow);appearanceLayout->addStretch();
         auto *telemetry=placeholderSettingsPage("Telemetry","Telemetry settings are a UI foundation for a future release.");
         auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
         auto *updater=makeUpdaterSettingsPage();
@@ -1056,6 +1070,7 @@ class Window final : public QMainWindow {
         });
         connect(autoUpdates,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("updates/automatic_checks",enabled);if(enabled){const auto result=request("check_update");if(updaterState)updaterState->setText(result.value("ok").toBool()?(result.value("data").toObject().value("available").toBool()?"Update available":"Up to date"):"Unavailable");}});
         connect(lightMode,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("appearance/light_mode",enabled);applyTheme(enabled);});
+        connect(lightSidebar,&QCheckBox::toggled,this,[this](bool enabled){QSettings().setValue("appearance/light_sidebar",enabled);applySidebarTheme(enabled);});
         sectionButtons[0]->setChecked(true);
         return page;
     }
@@ -1428,6 +1443,7 @@ public:
             QCheckBox::indicator { width:17px; height:17px; }
         )");
         applyTheme(QSettings().value("appearance/light_mode",false).toBool());
+        applySidebarTheme(QSettings().value("appearance/light_sidebar",false).toBool());
         setupTray();
         const auto finalChannelState=request("get_state").value("data").toObject();
         if(channelCombo){channelCombo->blockSignals(true);channelCombo->setCurrentIndex(finalChannelState.value("update_channel").toString()=="beta" ? 1 : 0);channelCombo->blockSignals(false);}
