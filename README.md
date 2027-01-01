@@ -22,7 +22,7 @@ v0.5.9 completes the Settings and interface-consistency foundation. It adds a de
 
 The release also improves theme consistency and readability across the interface, including Custom Rich Presence input fields, Patch Notes, selected Settings navigation items and Home System Overview artwork. Settings navigation and icon presentation have been refined, and the in-app Patch Notes now document the v0.5.9 changes.
 
-**Next phase:** v0.6.x development will take place on the Beta channel (develop). This phase will bring the live GTA VI telemetry / Rich Presence work currently being explored in the separate Alpha channel into Beta for integration and validation. Alpha remains a separate experimental channel, and Beta work will not be promoted to Stable until it has been tested and approved.
+**Beta development:** v0.6.0-beta.1 is the first Beta build based on the v0.5.9 Stable baseline. It introduces the selected Live Activity telemetry foundation, moves Discord Presence pause/resume controls into Home under System Overview, replaces the old Presence page with Live Activity, and adds an independent Light Sidebar preference. Custom Presence retains priority. Current telemetry reports player availability and on-foot / in-vehicle state; map area and mission details are not yet available. This is a development build, not a Stable release.
 
 See the [GitHub Releases](https://github.com/MrNoway12/GTA-RichP/releases) page for downloads and release-specific notes.
 
@@ -46,9 +46,9 @@ GTA RichP keeps its release channels separate:
 |---|---|---|
 | **Stable** | `main` | Production releases for general use. |
 | **Beta** | `develop` | Preview builds and development work. |
-| **Alpha** | Explicit opt-in from Stable | Public experimental builds for community testing. |
+| **Alpha** | Private experimental branch | Internal experimentation and future feature research; no further public Alpha releases are planned. |
 
-Stable, Beta and Alpha use separate release discovery and validation. Beta builds must retain Beta branding; Stable builds must retain Stable branding. Alpha is a public experimental channel, kept separate from Stable and Beta. Once Alpha is installed, the updater stays within that channel rather than silently switching the installation to another release channel.
+Stable and Beta use separate release discovery and validation. Beta builds must retain Beta branding; Stable builds must retain Stable branding. The Alpha branch is now reserved for private experimentation and is not part of the public release flow.
 
 ## Roadmap
 
@@ -61,7 +61,7 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | **v0.5.7-hf1** | Release workflow hotfix | Correct the false-positive Windows release branding check while retaining executable-level Stable, Beta and Alpha verification. |
 | **v0.5.8** | Home dashboard and UI foundation | Delivered: redesigned Home dashboard, Leonida banner, live status cards, System Overview, custom artwork, updated application branding and layout refinements. Launcher and updater work remains ongoing. |
 | **v0.5.9** | Settings and UI consistency | Delivered: Settings workspace, General preferences, Beta Appearance page with persistent Light Mode, disabled Telemetry and Map foundations, improved theme contrast, refreshed icons and readable Patch Notes. |
-| **v0.6.x** | Beta telemetry and live Rich Presence integration | Planned for develop Beta: bring the live GTA VI telemetry / Rich Presence work currently being explored in Alpha into the Beta integration and validation track. Stable promotion requires testing and approval. |
+| **v0.6.x** | Beta Live Activity and telemetry | In progress on `develop`: selected telemetry foundation, Live Activity workspace, Home presence controls, and independent sidebar appearance. Expand and validate telemetry before any Stable promotion. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
 | **v0.8.x** | Game integration preparation | Prepare broader game integration based on validated and permitted data sources. |
 | **v0.9.x** | Optimisation and architecture | Improve performance, simplify architecture, address remaining edge cases and complete regression testing. |
@@ -131,7 +131,7 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.8 | Introduced the redesigned Home dashboard, Leonida banner, status cards, System Overview, custom artwork, updated palm-tree branding and UI refinements. |
 | v0.5.9 | Added the Settings workspace and General preferences, Beta Appearance with persistent Light Mode, improved theme consistency and contrast, refreshed Settings and System Overview icons, and updated in-app Patch Notes. |
 
-### Beta and Release Candidate history
+### Beta development history
 
 Beta and Release Candidate builds are previews from the `develop` line and are not Stable releases.
 
@@ -148,9 +148,9 @@ Beta and Release Candidate builds are previews from the `develop` line and are n
 | v0.5.0-rc.1 | Rebranded the application to GTA RichP and consolidated release notes. |
 | v0.5.0-rc.2 | Added the Custom Presence master toggle and completed executable-name changes. |
 
-### Alpha history
+### Alpha development
 
-Alpha is a separate public experimental channel. Its release notes are published with each Alpha release and are not part of the Stable release history.
+The `alpha` branch is reserved for private experimental work. No further public Alpha releases are planned.
 
 ## Credits
 
