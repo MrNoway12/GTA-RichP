@@ -16,11 +16,13 @@ No Rust, Cargo or Qt installation is required to run a packaged release. Keep th
 
 ## Current Stable release
 
-**v0.5.8 is the latest Stable release.**
+**v0.5.9 is the latest Stable release.**
 
-v0.5.8 introduces the redesigned Home dashboard and the foundation for a broader multi-page interface refresh. It adds the Leonida banner, Game Status, Discord Rich Presence and Monitoring cards, System Overview items for GTA VI Integration, Telemetry, Map Services and Updater status, dedicated dashboard artwork, updated palm-tree branding and refined layout details. Monitoring, telemetry and map functionality are UI foundations for future work, not completed services.
+v0.5.9 completes the Settings and interface-consistency foundation. It adds a dedicated Settings workspace with General preferences for language, Windows startup and automatic update checks, while retaining the system-tray minimise control as a clearly marked placeholder. Appearance is introduced as a **Beta** feature with an immediate, persistent Light Mode toggle; Dark Mode remains the default. Telemetry and Map are visible as disabled foundations for later work. The existing updater controls remain available for update checks and release-channel management.
 
-The v0.5.9 development branch is focused on Settings and interface consistency. Its Settings workspace introduces the General preferences and foundations for Appearance, Telemetry and Map. The Updater section provides release-channel selection and manual update checks; version selection and downgrade controls remain planned.
+The release also improves theme consistency and readability across the interface, including Custom Rich Presence input fields, Patch Notes, selected Settings navigation items and Home System Overview artwork. Settings navigation and icon presentation have been refined, and the in-app Patch Notes now document the v0.5.9 changes.
+
+**Next phase:** v0.6.x development will take place on the Beta channel (develop). This phase will bring the live GTA VI telemetry / Rich Presence work currently being explored in the separate Alpha channel into Beta for integration and validation. Alpha remains a separate experimental channel, and Beta work will not be promoted to Stable until it has been tested and approved.
 
 See the [GitHub Releases](https://github.com/MrNoway12/GTA-RichP/releases) page for downloads and release-specific notes.
 
@@ -58,8 +60,8 @@ The roadmap is a forward-looking summary. Scope may be refined as development an
 | **v0.5.7** | Repository and project cleanup | Delivered: refreshed README and documentation, reorganised release notes, cleaned up Windows portable packaging and updated GitHub Actions dependencies. |
 | **v0.5.7-hf1** | Release workflow hotfix | Correct the false-positive Windows release branding check while retaining executable-level Stable, Beta and Alpha verification. |
 | **v0.5.8** | Home dashboard and UI foundation | Delivered: redesigned Home dashboard, Leonida banner, live status cards, System Overview, custom artwork, updated application branding and layout refinements. Launcher and updater work remains ongoing. |
-| **v0.5.9** | Settings and UI consistency | In development: Settings workspace inspired by the v1.0 concept, General preferences, disabled Appearance, Telemetry and Map foundations, and expanded Updater controls. |
-| **v0.6.x** | Discord Rich Presence integration | Prepare the next phase of live GTA VI activity detection and Discord Rich Presence integration. The work will enter Beta for implementation testing and validation before Stable release. |
+| **v0.5.9** | Settings and UI consistency | Delivered: Settings workspace, General preferences, Beta Appearance page with persistent Light Mode, disabled Telemetry and Map foundations, improved theme contrast, refreshed icons and readable Patch Notes. |
+| **v0.6.x** | Beta telemetry and live Rich Presence integration | Planned for develop Beta: bring the live GTA VI telemetry / Rich Presence work currently being explored in Alpha into the Beta integration and validation track. Stable promotion requires testing and approval. |
 | **v0.7.x** | Feature expansion | Expand the companion app, including the planned in-app map. |
 | **v0.8.x** | Game integration preparation | Prepare broader game integration based on validated and permitted data sources. |
 | **v0.9.x** | Optimisation and architecture | Improve performance, simplify architecture, address remaining edge cases and complete regression testing. |
@@ -127,6 +129,7 @@ The GitHub Actions workflow is the authoritative reference for the Windows build
 | v0.5.7 | Reorganised project documentation and release notes, refreshed the README and roadmap, cleaned up Windows portable packaging and updated GitHub Actions dependencies to Node.js 24. |
 | v0.5.7-hf1 | Fixed the Windows tagged-release workflow's false-positive branding check while preserving executable-level channel verification. |
 | v0.5.8 | Introduced the redesigned Home dashboard, Leonida banner, status cards, System Overview, custom artwork, updated palm-tree branding and UI refinements. |
+| v0.5.9 | Added the Settings workspace and General preferences, Beta Appearance with persistent Light Mode, improved theme consistency and contrast, refreshed Settings and System Overview icons, and updated in-app Patch Notes. |
 
 ### Beta and Release Candidate history
 
