@@ -310,8 +310,6 @@ QString translated(int language, const QString &source) {
         {"Delete this saved profile?",{"Delete this saved profile?","Supprimer ce profil enregistré ?","¿Eliminar este perfil guardado?","Dieses gespeicherte Profil löschen?","Удалить этот сохранённый профиль?","删除此保存的配置文件？","この保存済みプロファイルを削除しますか？"}},
         {"Version ",{"Version ","Version ","Versión ","Version ","Версия ","版本 ","バージョン "}},
         {" is available. Download and install it now?",{" is available. Download and install it now?"," est disponible. La télécharger et l’installer maintenant ?"," está disponible. ¿Descargarla e instalarla ahora?"," ist verfügbar. Jetzt herunterladen und installieren?"," доступна. Скачать и установить сейчас?"," 已推出。现在下载并安装？"," が利用可能です。今すぐダウンロードしてインストールしますか？"}}
-    };
-
         {"The backend file gta-rp-backend.exe is missing.",{"The backend file gta-rp-backend.exe is missing.","Le fichier backend gta-rp-backend.exe est introuvable.","No se encuentra el archivo de backend gta-rp-backend.exe.","Die Backend-Datei gta-rp-backend.exe fehlt.","Файл серверной части gta-rp-backend.exe не найден.","缺少后端文件 gta-rp-backend.exe。","バックエンドファイル gta-rp-backend.exe が見つかりません。"}},
         {"The background service could not be started.",{"The background service could not be started.","Impossible de démarrer le service en arrière-plan.","No se pudo iniciar el servicio en segundo plano.","Der Hintergrunddienst konnte nicht gestartet werden.","Не удалось запустить фоновую службу.","无法启动后台服务。","バックグラウンドサービスを起動できませんでした。"}},
         {"Connected",{"Connected","Connecté","Conectado","Verbunden","Подключено","已连接","接続済み"}},
@@ -338,6 +336,8 @@ QString translated(int language, const QString &source) {
         {"Discord Rich Presence is live",{"Discord Rich Presence is live","Discord Rich Presence est actif","Discord Rich Presence está activo","Discord Rich Presence ist aktiv","Discord Rich Presence активен","Discord Rich Presence 正在显示","Discord Rich Presenceは有効です"}},
         {"Waiting for Discord desktop",{"Waiting for Discord desktop","En attente de l’application Discord","Esperando a la aplicación de Discord","Warte auf die Discord-Desktop-App","Ожидание приложения Discord","正在等待 Discord 桌面应用","Discordデスクトップアプリを待機中"}},
         {"Waiting for GTA VI",{"Waiting for GTA VI","En attente de GTA VI","Esperando a GTA VI","Warte auf GTA VI","Ожидание GTA VI","正在等待 GTA VI","GTA VIを待機中"}},
+    };
+
     const int index = qBound(0, language, 6);
     return words.contains(source) ? words.value(source).value(index, source) : source;
 }
