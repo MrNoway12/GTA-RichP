@@ -311,6 +311,26 @@ QString translated(int language, const QString &source) {
         {"Version ",{"Version ","Version ","Versión ","Version ","Версия ","版本 ","バージョン "}},
         {" is available. Download and install it now?",{" is available. Download and install it now?"," est disponible. La télécharger et l’installer maintenant ?"," está disponible. ¿Descargarla e instalarla ahora?"," ist verfügbar. Jetzt herunterladen und installieren?"," доступна. Скачать и установить сейчас?"," 已推出。现在下载并安装？"," が利用可能です。今すぐダウンロードしてインストールしますか？"}}
     };
+
+        {"The backend file gta-rp-backend.exe is missing.",{"The backend file gta-rp-backend.exe is missing.","Le fichier backend gta-rp-backend.exe est introuvable.","No se encuentra el archivo de backend gta-rp-backend.exe.","Die Backend-Datei gta-rp-backend.exe fehlt.","Файл серверной части gta-rp-backend.exe не найден.","缺少后端文件 gta-rp-backend.exe。","バックエンドファイル gta-rp-backend.exe が見つかりません。"}},
+        {"The background service could not be started.",{"The background service could not be started.","Impossible de démarrer le service en arrière-plan.","No se pudo iniciar el servicio en segundo plano.","Der Hintergrunddienst konnte nicht gestartet werden.","Не удалось запустить фоновую службу.","无法启动后台服务。","バックグラウンドサービスを起動できませんでした。"}},
+        {"Connected",{"Connected","Connecté","Conectado","Verbunden","Подключено","已连接","接続済み"}},
+        {"Reset custom presence to the application defaults?",{"Reset custom presence to the application defaults?","Rétablir les paramètres par défaut de Custom Presence ?","¿Restablecer Custom Presence a los valores predeterminados de la aplicación?","Custom Presence auf die App-Standardwerte zurücksetzen?","Сбросить Custom Presence к настройкам приложения по умолчанию?","将 Custom Presence 重置为应用默认设置？","Custom Presenceをアプリの既定値にリセットしますか？"}},
+        {"SETTINGS",{"SETTINGS","PARAMÈTRES","AJUSTES","EINSTELLUNGEN","НАСТРОЙКИ","设置","設定"}},
+        {"Map",{"Map","Carte","Mapa","Karte","Карта","地图","マップ"}},
+        {"Startup setting",{"Startup setting","Paramètre de démarrage","Configuración de inicio","Starteinstellung","Параметр запуска","启动设置","起動設定"}},
+        {"Stable",{"Stable","Stable","Estable","Stable","Стабильная","稳定版","Stable"}},
+        {"Beta",{"Beta","Bêta","Beta","Beta","Бета","测试版","ベータ"}},
+        {"GTA RichP",{"GTA RichP","GTA RichP","GTA RichP","GTA RichP","GTA RichP","GTA RichP","GTA RichP"}},
+        {"RELEASE NOTES  /  CHANGE HISTORY",{"RELEASE NOTES  /  CHANGE HISTORY","NOTES DE VERSION  /  HISTORIQUE","NOTAS DE LA VERSIÓN  /  HISTORIAL","VERSIONSHINWEISE  /  ÄNDERUNGSHISTORIE","ПРИМЕЧАНИЯ К ВЫПУСКУ  /  ИСТОРИЯ ИЗМЕНЕНИЙ","发行说明  /  更新历史","リリースノート  /  変更履歴"}},
+        {"WORKSPACE",{"WORKSPACE","ESPACE DE TRAVAIL","ESPACIO DE TRABAJO","ARBEITSBEREICH","РАБОЧАЯ ОБЛАСТЬ","工作区","ワークスペース"}},
+        {"UPDATER",{"UPDATER","MISE À JOUR","ACTUALIZADOR","UPDATER","ОБНОВЛЕНИЕ","更新程序","アップデーター"}},
+        {"Game telemetry connected",{"Game telemetry connected","Télémétrie du jeu connectée","Telemetría del juego conectada","Spieltelemetrie verbunden","Телеметрия игры подключена","游戏遥测已连接","ゲームテレメトリーに接続しました"}},
+        {"Automatic activity is disabled",{"Automatic activity is disabled","L’activité automatique est désactivée","La actividad automática está desactivada","Automatische Aktivität ist deaktiviert","Автоматическая активность отключена","自动活动已禁用","自動アクティビティは無効です"}},
+        {"Waiting for GTA RichP’s in-process telemetry bridge",{"Waiting for GTA RichP’s in-process telemetry bridge","En attente du pont de télémétrie intégré à GTA RichP","Esperando el puente de telemetría integrado de GTA RichP","Warte auf die integrierte Telemetriebrücke von GTA RichP","Ожидание встроенного моста телеметрии GTA RichP","正在等待 GTA RichP 进程内遥测桥接","GTA RichPのプロセス内テレメトリーブリッジを待機中"}},
+        {"Automatic activity is enabled; waiting for GTA VI",{"Automatic activity is enabled; waiting for GTA VI","L’activité automatique est activée ; en attente de GTA VI","La actividad automática está activada; esperando a GTA VI","Automatische Aktivität aktiviert; warte auf GTA VI","Автоматическая активность включена; ожидание GTA VI","自动活动已启用；正在等待 GTA VI","自動アクティビティが有効です。GTA VIを待機中"}},
+        {"Waiting for GTA VI to start inside Tequila",{"Waiting for GTA VI to start inside Tequila","En attente du démarrage de GTA VI dans Tequila","Esperando a que GTA VI se inicie dentro de Tequila","Warte darauf, dass GTA VI in Tequila gestartet wird","Ожидание запуска GTA VI в Tequila","正在等待 GTA VI 在 Tequila 中启动","Tequila内でGTA VIが起動するのを待機中"}},
+        {"GTA VI detected, but its executable image does not match the supported build",{"GTA VI detected, but its executable image does not match the supported build","GTA VI détecté, mais son image exécutable ne correspond pas à la version prise en charge.","Se ha detectado GTA VI, pero su imagen ejecutable no coincide con la versión compatible.","GTA VI erkannt, aber das ausführbare Abbild entspricht nicht der unterstützten Version.","GTA VI обнаружена, но исполняемый образ не соответствует поддерживаемой сборке.","已检测到 GTA VI，但其可执行映像与受支持版本不匹配","GTA VIを検出しましたが、実行イメージが対応ビルドと一致しません"}},
     const int index = qBound(0, language, 6);
     return words.contains(source) ? words.value(source).value(index, source) : source;
 }
