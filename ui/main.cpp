@@ -121,6 +121,23 @@ QString translated(int language, const QString &source) {
         {"Version selection and downgrade controls will be introduced as the updater evolves.",{"Version selection and downgrade controls will be introduced as the updater evolves.","La sélection de version et les options de rétrogradation seront ajoutées ultérieurement.","La selección de versiones y las opciones para volver a una versión anterior llegarán más adelante.","Versionsauswahl und Downgrade-Steuerung folgen in einer späteren Version.","Выбор версии и управление откатом появятся в будущих версиях.","版本选择和降级控制将在更新程序后续迭代中推出。","バージョン選択とダウングレード機能は今後追加されます。"}},
         {"Telemetry settings are a UI foundation for a future release.",{"Telemetry settings are a UI foundation for a future release.","Les paramètres de télémétrie constituent une base d’interface pour une prochaine version.","Los ajustes de telemetría son una base de interfaz para una versión futura.","Die Telemetrieeinstellungen bilden die UI-Grundlage für eine zukünftige Version.","Настройки телеметрии — основа интерфейса для будущего выпуска.","遥测设置是未来版本的界面基础。","テレメトリー設定は今後のリリースに向けたUI基盤です。"}},
         {"Map settings are a UI foundation for a future release.",{"Map settings are a UI foundation for a future release.","Les paramètres de carte constituent une base d’interface pour une prochaine version.","Los ajustes del mapa son una base de interfaz para una versión futura.","Die Karteneinstellungen bilden die UI-Grundlage für eine zukünftige Version.","Настройки карты — основа интерфейса для будущего выпуска.","地图设置是未来版本的界面基础。","マップ設定は今後のリリースに向けたUI基盤です。"}},
+        {"Configure GTA RichP to your preferences.",{"Configure GTA RichP to your preferences.","Configurez GTA RichP selon vos préférences.","Configura GTA RichP según tus preferencias.","Passe GTA RichP an deine Vorlieben an.","Настройте GTA RichP в соответствии со своими предпочтениями.","根据您的偏好配置 GTA RichP。","GTA RichPを好みに合わせて設定します。"}},
+        {"Appearance (BETA)",{"Appearance (BETA)","Apparence (BETA)","Apariencia (BETA)","Darstellung (BETA)","Внешний вид (BETA)","外观（BETA）","外観（BETA）"}},
+        {"Telemetry (Coming soon)",{"Telemetry (Coming soon)","Télémétrie (bientôt disponible)","Telemetría (próximamente)","Telemetrie (demnächst)","Телеметрия (скоро)","遥测（即将推出）","テレメトリー（近日公開）"}},
+        {"Map (Coming soon)",{"Map (Coming soon)","Carte (bientôt disponible)","Mapa (próximamente)","Karte (demnächst)","Карта (скоро)","地图（即将推出）","マップ（近日公開）"}},
+        {"Launch GTA RichP automatically when Windows starts.",{"Launch GTA RichP automatically when Windows starts.","Lancer automatiquement GTA RichP au démarrage de Windows.","Iniciar GTA RichP automáticamente al arrancar Windows.","GTA RichP automatisch starten, wenn Windows hochfährt.","Автоматически запускать GTA RichP при запуске Windows.","Windows 启动时自动启动 GTA RichP。","Windowsの起動時にGTA RichPを自動起動します。"}},
+        {"Visual preview only. System-tray minimise behaviour is not enabled yet.",{"Visual preview only. System-tray minimise behaviour is not enabled yet.","Aperçu visuel uniquement. La réduction dans la zone de notification n’est pas encore activée.","Solo vista previa. La función de minimizar en la bandeja del sistema aún no está activada.","Nur eine visuelle Vorschau. Das Minimieren in den Infobereich ist noch nicht aktiviert.","Только визуальный предварительный просмотр. Сворачивание в системный трей пока не включено.","仅为视觉预览。最小化到系统托盘的功能尚未启用。","表示のみのプレビューです。システムトレイへの最小化機能はまだ有効ではありません。"}},
+        {"Coming soon — planned for a future release.",{"Coming soon — planned for a future release.","Bientôt disponible — prévu dans une prochaine version.","Próximamente: previsto para una futura versión.","Demnächst verfügbar — für eine zukünftige Version geplant.","Скоро — запланировано для будущего выпуска.","即将推出——计划在未来版本中提供。","近日公開 — 今後のリリースで実装予定です。"}},
+        {"General",{"General","Général","General","Allgemein","Общие","常规","一般"}},
+        {"Update check",{"Update check","Recherche de mises à jour","Comprobación de actualizaciones","Update-Prüfung","Проверка обновлений","更新检查","更新確認"}},
+        {"You are already using the latest available release on this channel.",{"You are already using the latest available release on this channel.","Vous utilisez déjà la version disponible la plus récente sur ce canal.","Ya estás usando la versión disponible más reciente de este canal.","Du verwendest bereits die neueste verfügbare Version in diesem Kanal.","Вы уже используете последнюю доступную версию этого канала.","您已在使用此通道中最新的可用版本。","このチャンネルで利用可能な最新リリースをすでに使用しています。"}},
+        {"Update available",{"Update available","Mise à jour disponible","Actualización disponible","Update verfügbar","Доступно обновление","有可用更新","アップデートがあります"}},
+        {"Update failed",{"Update failed","Échec de la mise à jour","Error al actualizar","Update fehlgeschlagen","Не удалось обновить","更新失败","更新に失敗しました"}},
+        {"Open GTA RichP",{"Open GTA RichP","Ouvrir GTA RichP","Abrir GTA RichP","GTA RichP öffnen","Открыть GTA RichP","打开 GTA RichP","GTA RichPを開く"}},
+        {"Exit",{"Exit","Quitter","Salir","Beenden","Выход","退出","終了"}},
+        {"Unavailable",{"Unavailable","Indisponible","No disponible","Nicht verfügbar","Недоступно","不可用","利用不可"}},
+        {"Up to date",{"Up to date","À jour","Actualizado","Auf dem neuesten Stand","Обновлено","已是最新版本","最新の状態"}},
+        {"Automatic checks off",{"Automatic checks off","Vérifications automatiques désactivées","Comprobaciones automáticas desactivadas","Automatische Prüfungen deaktiviert","Автоматическая проверка отключена","自动检查已关闭","自動確認はオフです"}}
         {"Show Vehicle Activity",{"Show Vehicle Activity","Afficher l’activité du véhicule","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать активность транспорта","显示载具活动","車両アクティビティを表示"}},
         {"Live Activity",{"Live Activity","Activité en direct","Actividad en directo","Live-Aktivität","Активность в реальном времени","实时活动","ライブアクティビティ"}},
         {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
@@ -1064,7 +1081,7 @@ class Window final : public QMainWindow {
         auto *menu=card(); menu->setFixedWidth(190);
         auto *menuLayout=new QVBoxLayout(menu); menuLayout->setContentsMargins(9,10,9,10); menuLayout->setSpacing(5);
         auto *contentStack=new QStackedWidget;
-        const QStringList sections={"General","Appearance (BETA)","Telemetry (Coming soon)","Map (Coming soon)",text("Updater")};
+        const QStringList sections={text("General"),text("Appearance (BETA)"),text("Telemetry (Coming soon)"),text("Map (Coming soon)"),text("Updater")};
         QList<QPushButton*> sectionButtons;
         auto cleanSettingsLogo = [](const QString &resource) {
             QImage image=QPixmap(resource).toImage().convertToFormat(QImage::Format_ARGB32);
@@ -1096,7 +1113,7 @@ class Window final : public QMainWindow {
                 if(!cleaned.isNull()) button->setIcon(QIcon(cleaned));
             }
             button->setIconSize(QSize(19,19));
-            if(i==2||i==3){button->setEnabled(false);button->setToolTip("Coming soon — planned for a future release.");}
+            if(i==2||i==3){button->setEnabled(false);button->setToolTip(text("Coming soon — planned for a future release."));}
             sectionButtons.push_back(button); menuLayout->addWidget(button);
         }
         // Connect only after the complete button list exists. Capturing the list
@@ -1124,7 +1141,7 @@ class Window final : public QMainWindow {
         addSetting(text("Language"),text("Choose the language used throughout the app."),languageRow);
         startupCheck=new QCheckBox;startupCheck->setCursor(Qt::PointingHandCursor);startupCheck->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
         addSetting(text("Start with Windows"),text("Launch GTA RichP automatically when Windows starts."),startupCheck);
-        auto *minimiseDummy=new QCheckBox;minimiseDummy->setCursor(Qt::PointingHandCursor);minimiseDummy->setToolTip("Visual preview only. System-tray minimise behaviour is not enabled yet.");
+        auto *minimiseDummy=new QCheckBox;minimiseDummy->setCursor(Qt::PointingHandCursor);minimiseDummy->setToolTip(text("Visual preview only. System-tray minimise behaviour is not enabled yet."));
         minimiseDummy->setStyleSheet("QCheckBox::indicator{width:34px;height:18px;border-radius:9px;background:#31434B;} QCheckBox::indicator:checked{background:#35D6C5;} QCheckBox::indicator:unchecked{background:#31434B;}");
         addSetting(text("Minimise to system tray"),text("Keep the application running in the background."),minimiseDummy);
         auto *autoUpdates=new QCheckBox;autoUpdates->setCursor(Qt::PointingHandCursor);
@@ -1154,7 +1171,7 @@ class Window final : public QMainWindow {
         sidebarLayout->addLayout(sidebarCopy,1);sidebarLayout->addWidget(lightSidebar,0,Qt::AlignVCenter);
         appearanceLayout->addWidget(sidebarRow);appearanceLayout->addStretch();
         auto *telemetry=placeholderSettingsPage(text("Telemetry"),"Telemetry settings are a UI foundation for a future release.");
-        auto *map=placeholderSettingsPage("Map","Map settings are a UI foundation for a future release.");
+        auto *map=placeholderSettingsPage(text("Map"),text("Map settings are a UI foundation for a future release."));
         auto *updater=makeUpdaterSettingsPage();
         contentStack->addWidget(general);contentStack->addWidget(updater);contentStack->addWidget(appearance);
         workspace->addWidget(menu,0,Qt::AlignTop);
@@ -1208,13 +1225,13 @@ class Window final : public QMainWindow {
         auto *checkButton=action(text("Check for updates"),true);checkButton->setFixedWidth(150);
         connect(checkButton,&QPushButton::clicked,this,[this]{
             const auto checked=request("check_update");
-            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,text("Update check"),checked.value("error").toString());return;}
             const auto data=checked.value("data").toObject();
-            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP",text("You are already using the latest available release on this channel."));return;}
             if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
                 const auto installed=request("install_update",QCoreApplication::applicationPid());
                 if(installed.value("ok").toBool()){QMessageBox::information(this,text("Updater"),installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
-                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
+                else QMessageBox::warning(this,text("Update failed"),installed.value("error").toString());
             }
         });
         checkLayout->addWidget(checkButton,0,Qt::AlignLeft);layout->addWidget(checkCard);
@@ -1318,7 +1335,7 @@ class Window final : public QMainWindow {
     }
     void setupTray() {
         tray=new QSystemTrayIcon(QIcon(QDir(QCoreApplication::applicationDirPath()).filePath("icon.ico")),this);
-        auto *menu=new QMenu(this); auto *open=menu->addAction("Open GTA RichP"); auto *quit=menu->addAction("Exit");
+        auto *menu=new QMenu(this); auto *open=menu->addAction(text("Open GTA RichP")); auto *quit=menu->addAction(text("Exit"));
         connect(open,&QAction::triggered,this,[this]{show();raise();activateWindow();});
         connect(quit,&QAction::triggered,this,[this]{exiting=true;request("shutdown");qApp->quit();});
         tray->setContextMenu(menu);tray->setToolTip("GTA RichP");tray->show();
@@ -1401,13 +1418,13 @@ public:
         QAction *checkNow=manageMenu->addAction("Check for updates now");
         connect(checkNow,&QAction::triggered,this,[this]{
             const auto checked=request("check_update");
-            if(!checked.value("ok").toBool()){QMessageBox::warning(this,"Update check",checked.value("error").toString());return;}
+            if(!checked.value("ok").toBool()){QMessageBox::warning(this,text("Update check"),checked.value("error").toString());return;}
             const auto data=checked.value("data").toObject();
-            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP","You're already using the latest available release on this channel.");return;}
+            if(!data.value("available").toBool()){QMessageBox::information(this,"GTA RichP",text("You are already using the latest available release on this channel."));return;}
             if(QMessageBox::question(this,"Update available","Version "+data.value("tag").toString()+" is available. Download and install it now?")==QMessageBox::Yes){
                 const auto installed=request("install_update",QCoreApplication::applicationPid());
                 if(installed.value("ok").toBool()){QMessageBox::information(this,text("Updater"),installed.value("data").toObject().value("message").toString());exiting=true;request("shutdown");qApp->quit();}
-                else QMessageBox::warning(this,"Update failed",installed.value("error").toString());
+                else QMessageBox::warning(this,text("Update failed"),installed.value("error").toString());
             }
         });
         manageMenu->addSeparator();
@@ -1571,20 +1588,20 @@ public:
             if (!updaterState) return;
             const auto update = request("check_update");
             if (!update.value("ok").toBool()) {
-                updaterState->setText("Unavailable");
+                updaterState->setText(text("Unavailable"));
                 updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#FF6875;");
             } else if (update.value("data").toObject().value("available").toBool()) {
-                updaterState->setText("Update available");
+                updaterState->setText(text("Update available"));
                 updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#F5C76A;");
             } else {
-                updaterState->setText("Up to date");
+                updaterState->setText(text("Up to date"));
                 updaterState->setStyleSheet("font-size:10px;font-weight:750;color:#5BE09B;");
             }
         };
         connect(&updaterStatusTimer,&QTimer::timeout,this,[this,refreshUpdater]{if(QSettings().value("updates/automatic_checks",true).toBool())refreshUpdater();});
         updaterStatusTimer.start(60000);
         if(QSettings().value("updates/automatic_checks",true).toBool())refreshUpdater();
-        else if(updaterState)updaterState->setText("Automatic checks off");
+        else if(updaterState)updaterState->setText(text("Automatic checks off"));
         applyState();
         if(languageCombo){languageCombo->blockSignals(true);languageCombo->setCurrentIndex(language);languageCombo->blockSignals(false);}
     }
