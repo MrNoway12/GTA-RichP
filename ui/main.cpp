@@ -137,7 +137,7 @@ QString translated(int language, const QString &source) {
         {"Exit",{"Exit","Quitter","Salir","Beenden","Выход","退出","終了"}},
         {"Unavailable",{"Unavailable","Indisponible","No disponible","Nicht verfügbar","Недоступно","不可用","利用不可"}},
         {"Up to date",{"Up to date","À jour","Actualizado","Auf dem neuesten Stand","Обновлено","已是最新版本","最新の状態"}},
-        {"Automatic checks off",{"Automatic checks off","Vérifications automatiques désactivées","Comprobaciones automáticas desactivadas","Automatische Prüfungen deaktiviert","Автоматическая проверка отключена","自动检查已关闭","自動確認はオフです"}}
+        {"Automatic checks off",{"Automatic checks off","Vérifications automatiques désactivées","Comprobaciones automáticas desactivadas","Automatische Prüfungen deaktiviert","Автоматическая проверка отключена","自动检查已关闭","自動確認はオフです"}},
         {"Show Vehicle Activity",{"Show Vehicle Activity","Afficher l’activité du véhicule","Mostrar actividad del vehículo","Fahrzeugaktivität anzeigen","Показывать активность транспорта","显示载具活动","車両アクティビティを表示"}},
         {"Live Activity",{"Live Activity","Activité en direct","Actividad en directo","Live-Aktivität","Активность в реальном времени","实时活动","ライブアクティビティ"}},
         {"Custom Presence",{"Custom Presence","Présence personnalisée","Presencia personalizada","Benutzerdefinierte Präsenz","Пользовательский статус","自定义状态","カスタムプレゼンス"}},
